@@ -631,12 +631,12 @@
     font: 600 11px var(--mono); color: var(--ink-2); background: var(--paper-2);
   }
   .hit .cn, .cn.hit { background: rgba(var(--red-rgb), .14); color: var(--red); }
-  .chunk { display: grid; grid-template-columns: 36px minmax(0, 1fr) 80px; gap: 12px; align-items: start; padding: 10px 14px; cursor: pointer; }
+  .chunk { display: grid; grid-template-columns: 36px minmax(0, 1fr) 92px; gap: 12px; align-items: start; padding: 10px 14px; cursor: pointer; }
   .chunk + .chunk { border-top: 1px solid var(--paper-2); }
   .chunk:hover, .vrow:hover, .rrow:hover { background: rgba(var(--shadow-rgb), .025); }
   .chunk-text { font-size: 14px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
   .chunk-text .ov { background: rgba(var(--neg-rgb), .14); border-radius: 3px; }
-  .chunk-len { font: 12px var(--mono); color: var(--ink-3); text-align: right; padding-top: 2px; }
+  .chunk-len { font: 12px var(--mono); color: var(--ink-3); text-align: right; padding-top: 2px; white-space: nowrap; }
   .sel { background: rgba(var(--shadow-rgb), .055) !important; box-shadow: inset 3px 0 0 var(--ink-3); }
   .vrow, .vhead { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: center; padding: 9px 14px; }
   .vrow { cursor: pointer; }
@@ -675,6 +675,15 @@
   .cite { display: inline-grid; place-items: center; min-width: 22px; height: 18px; padding: 0 4px; margin: 0 1px; border-radius: 4px; vertical-align: 1px;
     font: 600 10.5px var(--mono); color: var(--red); background: rgba(var(--red-rgb), .12); cursor: help; }
   .cite.miss { color: var(--ink-3); background: var(--paper-2); }
+  .semchart { padding: 10px 14px 4px; border-bottom: 1px solid var(--paper-2); }
+  .sem-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--ink-3); }
+  .sem-head span:first-child { color: var(--ink-2); font-weight: 500; }
+  .sem { display: block; width: 100%; height: auto; margin-top: 4px; }
+  .sem .axis { stroke: var(--paper-2); }
+  .sem .bar { fill: var(--stone-2); }
+  .sem .cutbar { fill: rgb(var(--red-rgb)); }
+  .sem .thr { stroke: var(--ink-3); stroke-dasharray: 4 3; }
+  .sem .tick { font: 10.5px var(--mono); fill: var(--ink-3); }
   .vec-head { font: 12px var(--mono); color: var(--ink-2); word-break: break-all; }
   /* Retrieval row: the search method and Top k, and one line on what the method does */
   /* RAG tab: the documents, then the index */
@@ -772,7 +781,7 @@
     </div>
     <!-- Retrieval: RAG on or off, who writes the search text, and how many chunks go to the model. -->
     <div class="opts sysrow">
-      <details class="opt" id="optRet" open>
+      <details class="opt" id="optRet">
         <summary><span class="chev"></span><span class="opt-title">Retrieval</span><span class="opt-state" id="stRet"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="RAG" data-tip="On: the harness searches the documents and gives the chunks to the model. Off: the model gets only the conversation, as on a plain chat.">i</span><span class="seg" id="rag" role="group" aria-label="RAG"><button data-v="off" aria-pressed="false">Off</button><button data-v="on" aria-pressed="true">On</button></span></span></summary>
         <div class="sampling">
           <div class="ctl ctl-seg">
@@ -838,16 +847,20 @@
       </div>
       <div class="settings">
         <div class="ctl">
-          <div class="ctl-label"><span>Split by</span><span class="info" tabindex="0" data-tip-title="Split by" data-tip="How the documents are cut into chunks. Paragraphs: a cut at each empty line. Sentences: a cut after . ! or ?. Fixed size: a cut after a set number of characters.">i</span></div>
-          <span class="seg" id="split" role="group" aria-label="Split by"><button data-v="para" aria-pressed="true">Paragraphs</button><button data-v="sent" aria-pressed="false">Sentences</button><button data-v="fixed" aria-pressed="false">Fixed size</button></span>
+          <div class="ctl-label"><span>Chunking strategies</span><span class="info" tabindex="0" data-tip-title="Chunking strategies" data-tip="How the documents are cut into chunks.&#10;Paragraphs|A cut at each empty line.&#10;Sentences|A cut after . ! or ?, and at each line break.&#10;Fixed size|A cut after a set number of characters.&#10;Recursive|Paragraphs, then lines, sentences and words, until each piece fits the chunk size. Small pieces join up to the chunk size.&#10;Semantic|Embeds each sentence. A cut where two adjacent sentences are far apart: the topic changes.">i</span></div>
+          <span class="seg" id="split" role="group" aria-label="Chunking strategies"><button data-v="para" aria-pressed="true">Paragraphs</button><button data-v="sent" aria-pressed="false">Sentences</button><button data-v="fixed" aria-pressed="false">Fixed size</button><button data-v="recursive" aria-pressed="false">Recursive</button><button data-v="semantic" aria-pressed="false">Semantic</button></span>
         </div>
         <div class="ctl grow" id="sizeCtl" hidden>
-          <div class="ctl-label"><span>Chunk size</span><span class="info" tabindex="0" data-tip-title="Chunk size" data-tip="The maximum number of characters in one chunk. A cut moves back to a space, so words stay whole.">i</span></div>
+          <div class="ctl-label"><span>Chunk size</span><span class="info" tabindex="0" data-tip-title="Chunk size" data-tip="The maximum number of characters in one chunk. Fixed size: a cut moves back to a space, so words stay whole. Recursive: a cut is at a paragraph, line, sentence or word.">i</span></div>
           <div class="ctl-row"><input id="size" type="range" min="80" max="1000" step="20" value="240"><output id="sizeOut">240</output></div>
         </div>
         <div class="ctl grow" id="overlapCtl" hidden>
-          <div class="ctl-label"><span>Overlap</span><span class="info" tabindex="0" data-tip-title="Overlap" data-tip="The number of characters that repeat from the end of one chunk at the start of the next chunk. A fact cut at a border is then complete in one chunk.">i</span></div>
+          <div class="ctl-label"><span>Overlap</span><span class="info" tabindex="0" data-tip-title="Overlap" data-tip="The number of characters that repeat from the end of one chunk at the start of the next chunk. A fact cut at a border is then complete in one chunk. Recursive repeats only whole pieces: a sentence or words that fit in the overlap.">i</span></div>
           <div class="ctl-row"><input id="overlap" type="range" min="0" max="200" step="10" value="40"><output id="overlapOut">40</output></div>
+        </div>
+        <div class="ctl grow" id="cutCtl" hidden>
+          <div class="ctl-label"><span>Breakpoint</span><span class="info" tabindex="0" data-tip-title="Breakpoint (percentile)" data-tip="The harness measures the distance between each two adjacent sentences: 1 − cosine similarity. A cut is at each distance above this percentile of all distances. 90: a cut at the largest 10% of the distances. Lower: more and smaller chunks.">i</span></div>
+          <div class="ctl-row"><input id="cut" type="range" min="50" max="99" step="1" value="80"><output id="cutOut">80</output></div>
         </div>
         <div class="ctl">
           <div class="ctl-label"><span>Task prefixes</span><span class="info" tabindex="0" data-tip-title="Task prefixes" data-tip="Some embedding models expect a short text in front of the search text and in front of each chunk, for example &quot;task: search result | query: &quot;. With the prefixes, the search is usually better. Set them per model on the Settings page.">i</span></div>
@@ -867,7 +880,7 @@
             <ul>
             <li>Small chunks are precise, but a sentence such as "It is closed on Sunday" can lose what "it" means.</li>
             <li>Large chunks keep the context, but one vector must then carry many topics.</li>
-            <li>With Fixed size, the overlap (shaded) repeats the end of a chunk at the start of the next one. A fact cut at a border is then complete in one chunk.</li></ul>
+            <li>With Fixed size and Recursive, the overlap (shaded) repeats the end of a chunk at the start of the next one. A fact cut at a border is then complete in one chunk.</li></ul>
             <details class="more"><summary>More</summary><p>Most real tools set a maximum size in tokens and an overlap, and try to cut at a paragraph or sentence border first. Some tools also cut by document headings, by changes in meaning (with an embedding model), or with an LLM that selects the cut points. These give better borders, but the idea is the same: each chunk must hold one complete fact.</p></details></div>
           <div id="chunksBody"><span class="empty">Click Build index, or send a message, to see the chunks.</span></div>
         </div>
@@ -1185,7 +1198,7 @@ const SYSTEM_EXAMPLES = [
 ];
 
 // ---- Settings (remembered in this browser)
-const S_DEFAULT = { tab: "chat", rag: "on", method: "last", topk: 3, temp: 0, maxTokens: 1500, split: "para", size: 240, overlap: 40, prefix: "on" };
+const S_DEFAULT = { tab: "chat", rag: "on", method: "last", topk: 3, temp: 0, maxTokens: 1500, split: "para", size: 240, overlap: 40, cut: 80, prefix: "on" };
 const S = { ...S_DEFAULT };
 try { Object.assign(S, JSON.parse(localStorage.getItem("ragPage") || "{}")); } catch {}
 const keep = () => { try { localStorage.setItem("ragPage", JSON.stringify(S)); } catch {} };
@@ -1268,6 +1281,8 @@ function chunkText(text, how, size, overlap) {
   } else if (how === "sent") {
     // A sentence ends at . ! or ? followed by a space, or at a line break. "1.1" and "9:00" stay whole.
     for (const m of text.matchAll(/(?:[^\n.!?]|[.!?](?![.!?"')\]]*(?:\s|$)))+[.!?]*["')\]]*/g)) add(m.index, m.index + m[0].length);
+  } else if (how === "recursive") {
+    recursiveChunks(text, size, overlap).forEach(([a, b, ov]) => add(a, b, ov));
   } else {
     // Windows of `size` characters. A cut moves back to the last space, so words stay whole.
     let start = 0, prevEnd = 0;
@@ -1284,6 +1299,43 @@ function chunkText(text, how, size, overlap) {
   }
   return out;
 }
+// Recursive: split at the first separator; a piece that is still too large splits at the next one.
+// Then adjacent pieces join while the chunk fits `size`. Returns [start, end, overlap] for each chunk.
+const SEPS = [/\n\s*\n/g, /\n/g, /(?<=[.!?]["')\]]*)\s+/g, /\s+/g];
+function recursiveChunks(text, size, overlap) {
+  const atoms = [];
+  const split = (s, e, lvl) => {
+    if (text.slice(s, e).trim().length <= size) { if (text.slice(s, e).trim()) atoms.push([s, e]); return; }
+    if (lvl >= SEPS.length) { for (let i = s; i < e; i += size) atoms.push([i, Math.min(e, i + size)]); return; }
+    const re = new RegExp(SEPS[lvl].source, "g"), cuts = [];
+    for (const m of text.slice(s, e).matchAll(re)) { const c = s + m.index + m[0].length; if (c < e) cuts.push(c); }
+    if (!cuts.length) return split(s, e, lvl + 1);
+    [s, ...cuts].forEach((a, i) => split(a, cuts[i] ?? e, lvl + 1));
+  };
+  split(0, text.length, 0);
+  const out = [], len = (a, b) => text.slice(a, b).trim().length;
+  let cs = null, ce = 0, i0 = 0, prevEnd = 0;
+  atoms.forEach(([s, e], i) => {
+    if (cs === null) { cs = s; ce = e; i0 = i; return; }
+    if (len(cs, e) <= size) { ce = e; return; }
+    out.push([cs, ce, Math.max(0, prevEnd - cs)]); prevEnd = ce;
+    // The overlap: the last whole pieces of this chunk that fit in `overlap` characters, and in the next chunk.
+    let ns = s, ni = i;
+    for (let j = i - 1; j > i0 && overlap; j--) { if (len(atoms[j][0], ce) > overlap || len(atoms[j][0], e) > size) break; ns = atoms[j][0]; ni = j; }
+    cs = ns; ce = e; i0 = ni;
+  });
+  if (cs !== null) out.push([cs, ce, Math.max(0, prevEnd - cs)]);
+  return out;
+}
+// Semantic: the distance between each two adjacent sentence vectors; a cut where it is above the percentile `pct`.
+function semanticCuts(vecs, pct) {
+  const d = vecs.slice(1).map((v, i) => 1 - cosine(vecs[i], v));
+  if (!d.length) return { d, thr: 0, cuts: [] };
+  const sorted = [...d].sort((a, b) => a - b), x = (sorted.length - 1) * pct / 100, lo = Math.floor(x);
+  const thr = sorted[lo] + (sorted[Math.min(lo + 1, sorted.length - 1)] - sorted[lo]) * (x - lo);
+  return { d, thr, cuts: d.map((v, i) => v > thr ? i : -1).filter(i => i >= 0) };
+}
+let semCache = null;  // { key, vecs }: the sentence vectors, so that a new breakpoint does not embed them again
 async function embed(model, texts, signal) {
   const out = [];
   for (let i = 0; i < texts.length; i += 64) {
@@ -1303,17 +1355,38 @@ function wanted() {
   if (!docs.trim()) throw new Error("The RAG tab has no documents. Paste some, or choose an example.");
   if (docs.length > 30000) throw new Error("The documents are too long: the maximum is 30,000 characters.");
   if (!model) throw new Error("Select an embedding model.");
+  if (how === "semantic") {
+    const sents = chunkText(docs, "sent");
+    if (sents.length > 300) throw new Error(`${sents.length} sentences: the maximum for Semantic is 300.`);
+    return { model, how, sents, docs, pre, key: JSON.stringify([model, pre?.doc || "", "semantic", S.cut, sents.map(c => c.text)]) };
+  }
   const chunks = chunkText(docs, how, size, overlap);
   if (chunks.length > 300) throw new Error(`${chunks.length} chunks: the maximum is 300. Use larger chunks.`);
   return { model, how, chunks, pre, key: JSON.stringify([model, pre?.doc || "", chunks.map(c => c.text)]) };
+}
+// Semantic: embed the sentences, then join adjacent sentences up to each cut.
+async function semanticChunks(w, signal) {
+  const skey = JSON.stringify([w.model, w.pre?.doc || "", w.sents.map(c => c.text)]);
+  if (semCache?.key !== skey) semCache = { key: skey, vecs: await embed(w.model, w.sents.map(c => (w.pre?.doc || "") + c.text), signal) };
+  const sem = semanticCuts(semCache.vecs, S.cut), chunks = [];
+  let first = 0;
+  [...sem.cuts, w.sents.length - 1].forEach(last => {
+    const a = w.sents[first], b = w.sents[last];
+    chunks.push({ text: w.docs.slice(a.start, b.start + b.text.length), start: a.start, overlap: 0, sents: [first, last] });
+    first = last + 1;
+  });
+  return { chunks, sem: { d: sem.d, thr: sem.thr, cuts: sem.cuts, pct: S.cut, n: w.sents.length } };
 }
 // The index for the documents on the RAG tab. built: false when the same index exists already.
 async function ensureIndex(signal) {
   const w = wanted();
   if (index?.key === w.key) return { built: false };
-  const sent = w.chunks.map(c => (w.pre?.doc || "") + c.text), t0 = performance.now();
+  const t0 = performance.now();
+  let sem = null;
+  if (w.how === "semantic") ({ chunks: w.chunks, sem } = await semanticChunks(w, signal));
+  const sent = w.chunks.map(c => (w.pre?.doc || "") + c.text);
   const vectors = await embed(w.model, sent, signal);
-  index = { key: w.key, model: w.model, how: w.how, chunks: w.chunks, vectors, sent, ms: performance.now() - t0, prefix: w.pre?.doc || "" };
+  index = { key: w.key, model: w.model, how: w.how, chunks: w.chunks, vectors, sent, sem, ms: performance.now() - t0, prefix: w.pre?.doc || "" };
   index.tokens = await countTokens(w.model, w.chunks.map(c => c.text));
   sel = -1;
   renderIndex();
@@ -1430,7 +1503,7 @@ var chatId = null, viewing = null;
 const docsName = () => EXAMPLES.find(e => e.text === $("docs").value)?.name || "Custom";
 function chatSettings() {
   return { model: $("chatModel").value, embModel: $("embModel").value, system: $("system").value, rag: S.rag, method: S.method, topk: S.topk,
-    temp: S.temp, maxTokens: S.maxTokens, split: S.split, size: S.size, overlap: S.overlap, prefix: S.prefix, docs: $("docs").value, docsName: docsName(), ctxSize: ctxSize() };
+    temp: S.temp, maxTokens: S.maxTokens, split: S.split, size: S.size, overlap: S.overlap, cut: S.cut, prefix: S.prefix, docs: $("docs").value, docsName: docsName(), ctxSize: ctxSize() };
 }
 async function saveChat() {
   const turns = chat.filter(t => t.user);
@@ -1825,7 +1898,9 @@ function renderChat(hold) {
     const sent = t.steps.filter(s => s.type === "reply" && s.usage && t.steps.some(r => r.type === "request" && r.call === s.call && r.purpose !== "rewrite")).map(s => s.usage)[0]?.prompt_tokens;
     const made = used.reduce((a, u) => a + (u.completion_tokens || 0), 0), live = !t.done && ti === last;
     let out = `<div class="bubble user">${esc(t.user)}</div>`;
-    if (sent) out += `<div class="tok-meta user"><span tabindex="0" data-tip-title="Tokens sent" data-tip="What the harness sent in the first answer call for this message: the system prompt, the earlier messages, the chunks and your message.">↑ ${fmtTok(sent)} tokens</span></div>`;
+    // The line is always there, so the cards under it do not move when the count comes in.
+    out += sent ? `<div class="tok-meta user"><span tabindex="0" data-tip-title="Tokens sent" data-tip="What the harness sent in the first answer call for this message: the system prompt, the earlier messages, the chunks and your message.">↑ ${fmtTok(sent)} tokens</span></div>`
+      : `<div class="tok-meta user" aria-hidden="true">&nbsp;</div>`;
     out += cards + ans;
     if (live) out += `<div class="tok-meta assistant" id="liveMeta">${liveText(t)}</div>`;
     else if (t.answer != null && t.t1) out += Composer.ansBar(ti, `<div class="tok-meta assistant"><span tabindex="0" data-tip-title="Time" data-tip="From Send to the answer: the searches and all the model calls of this message.">${fmtSecs((t.t1 - t.t0) / 1000)}</span> · <span tabindex="0" data-tip-title="Tokens generated" data-tip="What the model wrote for this message, in all its model calls.">↓ ${fmtTok(made)} tokens</span></div>`);
@@ -1879,20 +1954,37 @@ function chatMd() {
 function renderIndex() {
   const note = $("idxNote");
   let w = null; try { w = wanted(); } catch (e) { note.innerHTML = `<span class="stale">${esc(e.message)}</span>`; }
-  if (w) note.innerHTML = !index ? `${plural(w.chunks.length, "chunk")} · not built yet` : index.key === w.key ? `Built: ${plural(index.chunks.length, "chunk")} with ${esc(index.model)}`
+  if (w) note.innerHTML = !index ? `${w.chunks ? plural(w.chunks.length, "chunk") : plural(w.sents.length, "sentence")} · not built yet` : index.key === w.key ? `Built: ${plural(index.chunks.length, "chunk")} with ${esc(index.model)}`
     : `<span class="stale">The documents, the split or the model changed.</span> The next message builds the index again.`;
   if (!index) { $("idxStats").innerHTML = ""; return; }
   const ch = index.chunks, tk = index.tokens, hits = new Set(lastQ?.key === index.key ? (chat.filter(t => t.hits).at(-1)?.hits || []) : []);
   $("idxStats").innerHTML = `<span>chunks <b>${ch.length}</b></span><span>numbers per vector <b>${index.vectors[0].length}</b></span><span>built in <b>${msTxt(index.ms)}</b></span>`;
   const avg = Math.round(ch.reduce((s, c) => s + c.text.length, 0) / ch.length), avgTk = tk && Math.round(tk.reduce((s, n) => s + n, 0) / tk.length);
-  const how = { para: "paragraphs", sent: "sentences", fixed: "fixed size" }[index.how];
+  const how = { para: "paragraph", sent: "sentence", fixed: "fixed-size", recursive: "recursive", semantic: "semantic" }[index.how];
   $("chunksSub").textContent = `documents → ${ch.length} chunks`;
-  $("chunksBody").innerHTML = `<div class="card"><div class="card-head"><h3>Chunks</h3><span>${ch.length} chunks · split by ${how} · ${tk ? `${avgTk} tokens / ` : ""}${avg} characters on average</span>
+  $("chunksBody").innerHTML = `<div class="card"><div class="card-head"><h3>Chunks</h3><span>${ch.length} chunks · ${how} chunking · ${tk ? `${avgTk} tokens / ` : ""}${avg} characters on average</span>
       <span class="right">blue number = sent in the last search · grey bar = selected</span></div>
+    ${index.sem ? semChart(index.sem) : ""}
     ${ch.map((c, i) => `<div class="chunk${hits.has(i) ? " hit" : ""}${i === sel ? " sel" : ""}" data-c="${i}">${cnum(i, hits.has(i))}
       <div class="chunk-text">${c.overlap ? `<span class="ov" data-tip-title="Overlap" data-tip="This text is also at the end of chunk #${i}.">${esc(c.text.slice(0, c.overlap))}</span>` : ""}${esc(c.text.slice(c.overlap))}</div>
-      <span class="chunk-len">${tk ? `${tk[i]} tokens<br>` : ""}${c.text.length} chars</span></div>`).join("")}</div>`;
+      <span class="chunk-len">${tk ? `${tk[i]} tokens<br>` : ""}${c.text.length} chars${c.sents ? `<br>${plural(c.sents[1] - c.sents[0] + 1, "sentence")}` : ""}</span></div>`).join("")}</div>`;
   renderVectors(hits);
+}
+// Semantic: one bar per border between two adjacent sentences. Its height is the distance; a red bar is a cut.
+function semChart(m) {
+  const W = 800, H = 130, L = 40, R = 12, T = 14, B = 26, n = m.d.length;
+  if (!n) return "";
+  const top = Math.max(m.thr * 1.15, ...m.d, 0.05), y = v => T + (H - T - B) * (1 - v / top), bw = (W - L - R) / n;
+  const cut = new Set(m.cuts), ty = y(m.thr);
+  const bars = m.d.map((v, i) => `<rect class="${cut.has(i) ? "cutbar" : "bar"}" x="${(L + i * bw + bw * 0.15).toFixed(1)}" y="${y(v).toFixed(1)}" width="${Math.max(1, bw * 0.7).toFixed(1)}" height="${(H - B - y(v)).toFixed(1)}"><title>Sentences ${i + 1} → ${i + 2}: distance ${v.toFixed(3)}${cut.has(i) ? " · cut" : ""}</title></rect>`).join("");
+  return `<div class="semchart"><div class="sem-head"><span>Distance between adjacent sentences</span><span>${plural(m.n, "sentence")} · breakpoint p${m.pct} = ${m.thr.toFixed(3)} · ${plural(m.cuts.length, "cut")}</span></div>
+    <svg class="sem" viewBox="0 0 ${W} ${H}" role="img" aria-label="Distance between adjacent sentences">
+      <line class="axis" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/>
+      <text class="tick" x="${L - 6}" y="${T + 4}" text-anchor="end">${top.toFixed(2)}</text><text class="tick" x="${L - 6}" y="${H - B + 4}" text-anchor="end">0</text>
+      ${bars}
+      <line class="thr" x1="${L}" x2="${W - R}" y1="${ty.toFixed(1)}" y2="${ty.toFixed(1)}"/>
+      <text class="tick" x="${L}" y="${H - 8}">sentence 1</text><text class="tick" x="${W - R}" y="${H - 8}" text-anchor="end">sentence ${m.n}</text>
+    </svg></div>`;
 }
 let scale = 1;
 function renderVectors(hits) {
@@ -1951,13 +2043,15 @@ $("copyVec").onclick = e => { e.preventDefault(); e.stopPropagation();
 }));
 function syncDocCtl() {
   ["split", "prefix"].forEach(id => document.querySelectorAll(`#${id} button`).forEach(b => b.setAttribute("aria-pressed", b.dataset.v === S[id])));
-  $("sizeCtl").hidden = $("overlapCtl").hidden = S.split !== "fixed";
-  $("size").value = S.size; $("overlap").value = S.overlap;
-  $("sizeOut").textContent = S.size; $("overlapOut").textContent = S.overlap;
-  ["size", "overlap"].forEach(id => { const r = $(id); r.style.setProperty("--fill", ((r.value - r.min) / (r.max - r.min) * 100) + "%"); });
+  $("sizeCtl").hidden = $("overlapCtl").hidden = !["fixed", "recursive"].includes(S.split);
+  $("cutCtl").hidden = S.split !== "semantic";
+  $("size").value = S.size; $("overlap").value = S.overlap; $("cut").value = S.cut;
+  $("sizeOut").textContent = S.size; $("overlapOut").textContent = S.overlap; $("cutOut").textContent = S.cut;
+  ["size", "overlap", "cut"].forEach(id => { const r = $(id); r.style.setProperty("--fill", ((r.value - r.min) / (r.max - r.min) * 100) + "%"); });
 }
 $("size").oninput = e => { S.size = +e.target.value; keep(); syncDocCtl(); renderIndex(); };
 $("overlap").oninput = e => { S.overlap = +e.target.value; keep(); syncDocCtl(); renderIndex(); };
+$("cut").oninput = e => { S.cut = +e.target.value; keep(); syncDocCtl(); renderIndex(); };
 
 // ---- Documents: examples, saved documents (/rag-docs), copy. Invented documents, so the model cannot know the answers.
 const EXAMPLES = [

@@ -236,7 +236,17 @@ Open **RAG** in the sidebar. The page is a playground for retrieval-augmented ge
 
 The page has two tabs:
 
-- **RAG:** the documents (examples, or paste your own), **Split by**, **Chunk size**, **Overlap** and **Task prefixes**. **Build index** cuts the documents into chunks and embeds each chunk. A message also builds the index when the documents changed. The index shows the chunks and their vectors; **Q** is the last search text of the chat.
+- **RAG:** the documents (examples, or paste your own), **Chunking strategies**, **Chunk size**, **Overlap**, **Breakpoint** and **Task prefixes**. **Chunking strategies** has five options:
+
+  | Strategy | Where a cut is |
+  |---|---|
+  | **Paragraphs** | At each empty line. |
+  | **Sentences** | After `.` `!` or `?`, and at each line break. |
+  | **Fixed size** | After **Chunk size** characters; a cut moves back to a space. **Overlap** repeats the end of a chunk at the start of the next. |
+  | **Recursive** | At paragraphs, then lines, sentences and words, until each piece fits **Chunk size**. Small pieces join up to **Chunk size**. |
+  | **Semantic** | The embedding model embeds each sentence. A cut where the distance between two adjacent sentences is above the **Breakpoint** percentile. A chart shows each distance and the cuts. |
+
+  **Build index** cuts the documents into chunks and embeds each chunk. A message also builds the index when the documents changed. The index shows the chunks and their vectors; **Q** is the last search text of the chat.
 - **Chat:** the same layout as on the Skills page: **New**, **Archived**, **System prompt**, **Retrieval** and **Inference parameters**. Under each message, one card per model call (closed at first, with a one-line summary) shows each step with **Details**: the search text, the cosine similarity of each chunk and a map of the vectors, the context in the prompt, the chat template and the tokens. Chunk numbers in the answer show the chunk text.
 
 **Retrieval** turns RAG on or off, sets **Top k chunks**, and selects who writes the search text (**Search with**):
