@@ -280,6 +280,9 @@
     opacity: 0; transform: translateY(2px); transition: opacity .12s, transform .12s;
   }
   #tip.show { opacity: 1; transform: none; }
+  #tip .tl { display: grid; grid-template-columns: 92px 1fr; gap: 10px; margin-top: 6px; }
+  #tip .tl em { font-style: normal; color: var(--tip-fg); }
+  .info.sm { width: 15px; height: 15px; font-size: 10px; margin-left: 6px; vertical-align: 1px; }
   #tip b { display: block; font-weight: 600; margin-bottom: 4px; }
   #tip code { display: inline-block; font: 12px var(--mono); color: var(--tip-code); margin-bottom: 6px; white-space: pre; }
   #tip span { display: block; color: var(--tip-sub); }
@@ -647,7 +650,9 @@ document.addEventListener("mouseover", e => {
   const el = e.target.closest("[data-tip]");
   if (!el) return tip.classList.remove("show");
   const code = el.dataset.tipCode ? `<code>${esc(el.dataset.tipCode)}</code>` : "";
-  tip.innerHTML = `<b>${esc(el.dataset.tipTitle || "")}</b>${code}<span>${esc(el.dataset.tip)}</span>`;
+  // One line per row of the tip. "Name|text": the name in its own column, so a list of options reads as a table.
+  tip.innerHTML = `<b>${esc(el.dataset.tipTitle || "")}</b>${code}` + el.dataset.tip.split("\n").map(l => { const i = l.indexOf("|"), k = l.slice(0, i), v = i > 0 && i <= 24 && !k.includes(":") ? l.slice(i + 1) : null;  // a short name, so "a | b" in a text stays text
+    return v != null ? `<span class="tl"><em>${esc(k)}</em><span>${esc(v)}</span></span>` : `<span>${esc(l)}</span>`; }).join("");
   tip.classList.add("show");
   const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
   tip.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + "px";

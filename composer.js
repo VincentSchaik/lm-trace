@@ -117,7 +117,7 @@
       // Reasoning: always in the menu for a chat model, so it does not come and go as you pick a model.
       // A model with one setting (or none) shows it greyed out: Off for a model without reasoning.
       const seg = (opts, cur, dis) => `<span class="seg${dis ? " dis" : ""}" role="group" aria-label="Reasoning">${opts.map(o => `<button type="button"${dis ? " disabled" : ` data-reason="${esc(o)}"`} aria-pressed="${cur === o}">${o === "on" ? "On" : o === "off" ? "Off" : esc(o)}</button>`).join("")}</span>`;
-      const rTip = (tip) => `<span tabindex="0" data-tip-title="Reasoning" data-tip="${tip}">Reasoning</span>`;
+      const rTip = (tip) => `<span>Reasoning<span class="info sm" tabindex="0" data-tip-title="Reasoning" data-tip="${tip}">i</span></span>`;
       const reasonRow = kind !== "llm" || !k ? ""
         : !r ? `<div class="frow">${rTip("This model does not think before it answers. LM Studio has no reasoning setting for it, so Reasoning is Off.")}${seg(["off", "on"], "off", true)}</div>`
         : r.allowed_options.length > 1 ? `<div class="frow">${rTip("The model thinks before it answers. LM Studio says which settings this model allows. Off sends reasoning_effort: none in the request.")}${seg(r.allowed_options, reasonOf(k), false)}</div>`

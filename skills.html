@@ -242,6 +242,9 @@
     opacity: 0; transform: translateY(2px); transition: opacity .12s, transform .12s;
   }
   #tip.show { opacity: 1; transform: none; }
+  #tip .tl { display: grid; grid-template-columns: 92px 1fr; gap: 10px; margin-top: 6px; }
+  #tip .tl em { font-style: normal; color: var(--tip-fg); }
+  .info.sm { width: 15px; height: 15px; font-size: 10px; margin-left: 6px; vertical-align: 1px; }
   #tip b { display: block; font-weight: 600; margin-bottom: 4px; }
   #tip span { display: block; color: var(--tip-sub); }
 
@@ -520,6 +523,16 @@
   /* One card per model call; one row per event: who, what, meta, Details */
   .callcard { border: 1px solid var(--line); border-radius: 8px; background: var(--field); overflow: hidden; flex: none; }
   .callcard-hd { padding: 7px 14px; background: var(--paper); border-bottom: 1px solid var(--line); font-size: 12.5px; color: var(--ink-3); }
+  /* A model call starts closed: its header shows a one-line summary. Open it for the rows. */
+  details.callcard > summary { list-style: none; cursor: pointer; user-select: none; display: flex; align-items: center; gap: 8px; min-width: 0; }
+  details.callcard > summary::-webkit-details-marker { display: none; }
+  details.callcard:not([open]) > summary { border-bottom: 0; }
+  details.callcard > summary:hover, details.callcard > summary:hover .chev { color: var(--red); }
+  details.callcard > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+  details.callcard[open] > summary .chev { transform: rotate(90deg); }
+  details.callcard > summary .chev { width: 12px; height: 12px; }
+  .cc-title { color: var(--ink-2); font-weight: 500; white-space: nowrap; }
+  .cc-sum { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ev + .ev { border-top: 1px solid var(--paper-2); }
   .ev > summary, .ev-row { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto 70px; gap: 12px; align-items: baseline; padding: 9px 14px; font-size: 13.5px; line-height: 1.5; }
   .ev > summary { list-style: none; cursor: pointer; }
@@ -923,7 +936,7 @@
         <summary><span class="chev"></span><span class="opt-title">Inference parameters</span><span class="opt-state" id="stInf"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Inference parameters" data-tip="Temperature and Max tokens go with each request (temperature, max_tokens) and can change for every message. Context length is set when LM Studio loads the model: a new length needs a reload (↻).">i</span></span></summary>
         <div class="sampling">
           <div class="ctl">
-            <div class="ctl-label"><label for="temp">Temperature</label><span class="info" tabindex="0" data-tip-title="Temperature" data-tip="0: the model always picks the most likely token, so each run is the same. Higher: more random. The model may think more or less, call a tool that is not needed, or write a call with wrong arguments.">i</span></div>
+            <div class="ctl-label"><label for="temp">Temperature</label><span class="info" tabindex="0" data-tip-title="Temperature" data-tip="How random the choice of the next token is.&#10;0|The model always picks the most likely token, so each run is the same.&#10;Higher|More random. The model may think more or less, call a tool that is not needed, or write a call with wrong arguments.">i</span></div>
             <div class="ctl-row"><input type="range" id="temp" min="0" max="2" step="0.1" aria-describedby="tempV"><output id="tempV"></output></div>
           </div>
           <div class="ctl">
@@ -942,7 +955,7 @@
         <summary><span class="chev"></span><span class="opt-title">Harness</span><span class="opt-state" id="stHarness"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Harness" data-tip="The loop around the model, here run by LM Trace: it reads each tool call, checks it, runs the tool and calls the model again, up to Max model calls.">i</span></span></summary>
         <div class="sampling">
           <div class="ctl ctl-seg">
-            <div class="ctl-label"><span>Harness</span><span class="info" tabindex="0" data-tip-title="Harness" data-tip="The program around the model. On: it reads the tool call in the reply, checks it, runs the tool and sends the result back. Off: nothing reads the reply, so a tool call stays text and no tool runs.">i</span></div>
+            <div class="ctl-label"><span>Harness</span><span class="info" tabindex="0" data-tip-title="Harness" data-tip="The program around the model.&#10;On|It reads the tool call in the reply, checks it, runs the tool and sends the result back.&#10;Off|Nothing reads the reply, so a tool call stays text and no tool runs.">i</span></div>
             <div class="ctl-row"><span class="seg" id="harness" role="group" aria-label="Harness"><button data-v="off" aria-pressed="false">Off</button><button data-v="on" aria-pressed="true">On</button></span></div>
           </div>
           <div class="ctl ctl-calls">
@@ -1515,6 +1528,7 @@ function chatMd() {
       const h = `Model call ${st.call ?? 1}`;
       if (h !== head) { out.push("", `### ${h}`); head = h; }
       const el = document.createElement("div"); el.innerHTML = rowHtml(st, `x${ti}.${si}`);
+      el.querySelectorAll(".info").forEach(x => x.remove());  // the i icons are not text
       el.querySelectorAll(".layer-tag").forEach(tag => { tag.textContent = ` (${tag.textContent})`; });  // "Reading file: x (Resources)"
       el.querySelectorAll(".ev").forEach(ev => {
         const who = plain(ev.querySelector(".who")?.innerHTML), what = plain(ev.querySelector(".what")?.innerHTML), meta = plain(ev.querySelector(".meta")?.innerHTML);
@@ -1895,8 +1909,8 @@ const STAGE = {
   2: ["Activation", "Activation · Instructions layer: the body of SKILL.md and the list of its files join the context."],
   3: ["Execution", "Execution · Resources layer: the model follows the instructions and reads a file or runs a script of the skill, only when it needs it."],
 };
-const stageTag = L => `<span class="layer-tag L-${L}" tabindex="0" data-tip-title="${STAGE[L][0]}" data-tip="${esc(STAGE[L][1])}">${STAGE[L][0]}</span>`;
-const tipSpan = (label, title, tip) => `<span tabindex="0" data-tip-title="${esc(title)}" data-tip="${esc(tip)}">${esc(label)}</span>`;
+const stageTag = L => `<span class="layer-tag L-${L}">${STAGE[L][0]}</span>`;  // the stages are explained on the Skills tab
+const tipSpan = (label, title, tip) => `${esc(label)}<span class="info sm" tabindex="0" data-tip-title="${esc(title)}" data-tip="${esc(tip)}">i</span>`;
 const KIND = {
   native: ["Native format", "Native tool use: the model learned tools in training. LM Studio puts the tools into its chat template, with the special tool tokens of the model. Click Details to see what the model gets."],
   lmnote: ["Default format", "Default tool use: the model did not learn tools in training. LM Studio adds a text note with the tools and the [TOOL_REQUEST] format. The model must follow it as plain text."],
@@ -1934,12 +1948,12 @@ function rowHtml(s, k) {
     if (s.wait) return row(k, "Model", `<span class="busy-dot" aria-hidden="true"></span><span data-since="${s.t0}">Generating tokens…</span>`, "", "");
     const cut = s.finish === "length";
     const n = s.usage?.completion_tokens ?? 0;
-    const meta = tipSpan(cut ? `${plural(n, "token")} · cut` : plural(n, "token"), "Tokens", `The model generates ${s.usage?.completion_tokens ?? "?"} tokens. finish_reason: ${s.finish || "?"} (tool_calls: it writes a tool call; stop: it is finished; length: it reaches Max tokens, ${s.max}).`);
+    const meta = tipSpan(cut ? `${plural(n, "token")} · cut` : plural(n, "token"), "Tokens", `The model generates ${s.usage?.completion_tokens ?? "?"} tokens. finish_reason: ${s.finish || "?"}.\ntool_calls|It writes a tool call.\nstop|It is finished.\nlength|It reaches Max tokens (${s.max}).`);
     return row(k, "Model", tipped("Generating tokens", "The model generates the reply, one token at a time."), meta, bodyOf(s, k), cut ? "bad" : "");
   }
   if (s.type === "json") {
     return parsedRow(k + "p", s.msg || {})
-      + row(k, "LM Studio", tipped("Serializing JSON", "Writes the chat completion response in the format of the OpenAI Chat Completions API, a de facto standard. LM Studio, llama.cpp, Ollama and vLLM use it."), tipSpan(`finish_reason: ${esc(s.finish || "?")}`, "finish_reason", "Why the model stops: tool_calls (it writes a tool call), stop (it is finished) or length (Max tokens)."), jsonOf(s));
+      + row(k, "LM Studio", tipped("Serializing JSON", "Writes the chat completion response in the format of the OpenAI Chat Completions API, a de facto standard. LM Studio, llama.cpp, Ollama and vLLM use it."), tipSpan(`finish_reason: ${esc(s.finish || "?")}`, "finish_reason", "Why the model stops.\ntool_calls|It writes a tool call.\nstop|It is finished.\nlength|It reaches Max tokens."), jsonOf(s));
   }
   if (s.type === "nothing") return row(k, "Harness", tipped("Off", "The harness is off. Nothing reads the tool call, so no tool runs."), "", "", "bad");
   if (s.type === "parse") {
@@ -1997,7 +2011,27 @@ function rowHtml(s, k) {
 function pendingRow(p) {
   return `<div class="ev pending"><div class="ev-row"><span class="who">${esc(p.next.who)}</span><span class="what">${esc(p.next.text)}</span><span class="meta"></span><span class="more btns"><button type="button" class="btn ghost" data-gate="deny" title="Do not run the tool. The model gets: the tool was denied.">Deny</button><button type="button" class="btn" data-gate="ok">Allow</button></span></div></div>`;
 }
-const callCard = (call, rows) => `<section class="callcard"><div class="callcard-hd">Model call ${call}</div>${rows}</section>`;
+// A model call starts closed: its header shows a one-line summary. A call that waits for Allow or Deny is open.
+function callSum(steps) {
+  const p = [];
+  for (const s of steps) {
+    if (s.type === "reply" && s.usage) p.push(`${plural(s.usage.completion_tokens || 0, "token")}${s.finish === "length" ? " · cut" : ""}`);
+    else if (s.type === "parse") p.push(s.calls.length ? `tool call ${s.calls.map(c => c.name || "?").join(", ")}` : s.cut && !cleanText(s.text) ? "no answer" : "answer");
+    else if (s.type === "check" && s.checks.some(c => c.errors.length)) p.push("validation error");
+    else if (s.type === "decide" && !s.ok) p.push("denied");
+    else if (s.type === "discover") p.push(`skill list · Discovery`);
+    else if (s.type === "activate" && !s.dup) p.push(`/${s.name} · Activation`);
+    else if (s.type === "run" && !s.wait) { const nm = s.c.name, a = s.args || {};
+      p.push(`${nm === "load_skill" ? `load_skill ${a.name}` : nm === "read_skill_file" ? `read ${a.path}` : `run ${a.path}`}${s.r.ok ? "" : ": failed"}${s.r.dup ? "" : ` · ${nm === "load_skill" ? "Activation" : "Execution"}`}`); }
+    else if (s.type === "stop") p.push("stopped");
+  }
+  return p.join(" · ");
+}
+const callCard = (key, call, steps, rows, open) => {
+  const live = steps.some(s => s.wait), bad = steps.some(s => s.failed);
+  return `<details class="callcard" data-key="${key}"${open || openKeys.has(key) ? " open" : ""}><summary class="callcard-hd"><span class="chev"></span><span class="cc-title">Model call ${call}</span>`
+    + `<span class="cc-sum">${live ? '<span class="busy-dot" aria-hidden="true"></span>' : ""}${esc(bad ? "Failed" : callSum(steps))}</span></summary>${rows}</details>`;
+};
 const fmt = t => esc(t).replace(/\*\*(.+?)\*\*/g, "$1").replace(/^(\s*)[*-]\s+/gm, "$1• ");
 // Time and tokens under a message, in the style of a coding agent: 5.5 s · ↓ 1.4k tokens.
 const fmtSecs = x => `${x < 10 ? x.toFixed(1) : Math.round(x)} s`;
@@ -2018,10 +2052,11 @@ function renderChat(hold) {
     t.steps.forEach((s, si) => {
       const cls = Date.now() - s.born < 400 ? " new" : "";
       const h = rowHtml(s, `${ti}.${si}`).replace(/^<(details|div) class="ev/, m => m + cls);
-      groups.set(s.call, (groups.get(s.call) || "") + h);
+      const g = groups.get(s.call) || { rows: "", steps: [] };
+      g.rows += h; g.steps.push(s); groups.set(s.call, g);
     });
-    if (ti === last && pending) groups.set(pending.next.call, (groups.get(pending.next.call) || "") + pendingRow(pending));
-    const cards = [...groups].map(([c, rows]) => callCard(c, rows)).join("");
+    if (ti === last && pending) { const g = groups.get(pending.next.call) || { rows: "", steps: [] }; g.rows += pendingRow(pending); g.ask = true; groups.set(pending.next.call, g); }
+    const cards = [...groups].map(([c, g]) => callCard(`${ti}c${c}`, c, g.steps, g.rows, g.ask)).join("");
     const ans = t.answer != null ? `<div class="bubble assistant${t.answer ? " mdv" : ""}">${t.answer ? mdView(t.answer) : '<span class="ph">No answer.</span>'}</div>`
       : t.done && t.stopped ? `<div class="bubble assistant"><span class="ph">Stopped.</span></div>` : "";
     // Like a coding agent: ↑ under your message, the tokens sent in the first model call (system prompt, tool
@@ -2032,7 +2067,9 @@ function renderChat(hold) {
     const sent = used[0]?.prompt_tokens, made = used.reduce((a, u) => a + (u.completion_tokens || 0), 0);
     const live = !t.done && ti === last;
     let out = `<div class="bubble user">${esc(t.user)}</div>`;
-    if (sent) out += `<div class="tok-meta user"><span tabindex="0" data-tip-title="Tokens sent" data-tip="What the harness sent in the first model call for this message: the system prompt, the tool definitions, the earlier messages and your message.">↑ ${fmtTok(sent)} tokens</span></div>`;
+    // The line is always there, so the cards under it do not move when the count comes in.
+    out += sent ? `<div class="tok-meta user"><span tabindex="0" data-tip-title="Tokens sent" data-tip="What the harness sent in the first model call for this message: the system prompt, the tool definitions, the earlier messages and your message.">↑ ${fmtTok(sent)} tokens</span></div>`
+      : `<div class="tok-meta user" aria-hidden="true">&nbsp;</div>`;
     out += cards + ans + (t.answer ? draftBar(ti, t.answer) : "");
     if (live) out += `<div class="tok-meta assistant" id="liveMeta">${liveText(t)}</div>`;
     else if (t.answer != null && t.t1) out += Composer.ansBar(ti, `<div class="tok-meta assistant"><span tabindex="0" data-tip-title="Time" data-tip="From Send to the answer: all the model calls and tool calls of this message. With Permissions set to Ask every time, it also counts the time the page waited for you.">${fmtSecs((t.t1 - t.t0) / 1000)}</span> · <span tabindex="0" data-tip-title="Tokens generated" data-tip="What the model wrote for this message, in all its model calls: ${used.length > 1 ? "the tool calls and the answer" : "the answer"}.${used.length > 1 ? ` The answer alone is ${(used.at(-1)?.completion_tokens || 0).toLocaleString()} tokens.` : ""}">↓ ${fmtTok(made)} tokens</span></div>`);
@@ -2046,7 +2083,8 @@ function renderChat(hold) {
     + `<span title="The model calls of this chat: the harness calls the model once, then again after each tool result">Model calls <b>${stats.calls}</b></span>${ctxHtml()}`;
   estimateCtx();
 }
-document.addEventListener("toggle", e => { const d = e.target; if (d.matches?.("details.x, details.ev")) d.open ? openKeys.add(d.dataset.key) : openKeys.delete(d.dataset.key); }, true);
+document.addEventListener("click", e => { if (e.target.closest("summary .info")) e.preventDefault(); }, true);
+document.addEventListener("toggle", e => { const d = e.target; if (d.matches?.("details.x, details.ev, details.callcard")) d.open ? openKeys.add(d.dataset.key) : openKeys.delete(d.dataset.key); }, true);
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-gate]");
   if (!b || !pending) return;
@@ -2880,7 +2918,9 @@ document.body.append(tip);
 document.addEventListener("mouseover", e => {
   const el = e.target.closest("[data-tip]");
   if (!el) return tip.classList.remove("show");
-  tip.innerHTML = `<b>${esc(el.dataset.tipTitle || "")}</b><span>${esc(el.dataset.tip)}</span>`;
+  // One line per row of the tip. "Name|text": the name in its own column, so a list of options reads as a table.
+  tip.innerHTML = `<b>${esc(el.dataset.tipTitle || "")}</b>` + el.dataset.tip.split("\n").map(l => { const i = l.indexOf("|"), k = l.slice(0, i), v = i > 0 && i <= 24 && !k.includes(":") ? l.slice(i + 1) : null;  // a short name, so "a | b" in a text stays text
+    return v != null ? `<span class="tl"><em>${esc(k)}</em><span>${esc(v)}</span></span>` : `<span>${esc(l)}</span>`; }).join("");
   tip.classList.add("show");
   const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
   tip.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + "px";

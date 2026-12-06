@@ -60,6 +60,9 @@
     opacity: 0; transform: translateY(2px); transition: opacity .12s, transform .12s;
   }
   #tip.show { opacity: 1; transform: none; }
+  #tip .tl { display: grid; grid-template-columns: 92px 1fr; gap: 10px; margin-top: 6px; }
+  #tip .tl em { font-style: normal; color: var(--tip-fg); }
+  .info.sm { width: 15px; height: 15px; font-size: 10px; margin-left: 6px; vertical-align: 1px; }
   #tip b { display: block; font-weight: 600; margin-bottom: 4px; }
   #tip code { display: inline-block; font: 12px var(--mono); color: var(--tip-code); margin-bottom: 6px; }
   #tip span { display: block; color: var(--tip-sub); }
@@ -444,11 +447,11 @@
         <summary><span class="chev"></span><span class="opt-title">Inference parameters</span><span class="opt-state" id="stInf"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Inference parameters" data-tip="Sent with each request: how the next token is chosen and when the answer stops.">i</span></span></summary>
         <div class="inf-set">
           <div class="ctl">
-            <div class="ctl-label"><span>Temperature</span><span class="info" tabindex="0" data-tip-title="Temperature" data-tip="How random the choice of the next token is. 0 = always the most likely token. A higher value gives more varied answers.">i</span></div>
+            <div class="ctl-label"><span>Temperature</span><span class="info" tabindex="0" data-tip-title="Temperature" data-tip="How random the choice of the next token is.&#10;0|Always the most likely token.&#10;Higher|More varied answers.">i</span></div>
             <div class="ctl-row"><input id="temp" type="range" min="0" max="2" step="0.1" value="1"><output id="tempOut">1.0</output></div>
           </div>
           <div class="ctl">
-            <div class="ctl-label"><span>Sampling</span><span class="info" tabindex="0" data-tip-title="Sampling" data-tip="Which tokens the model can choose from. Top-k: only the k most likely tokens. Top-p: only the most likely tokens that together have the probability p. At temperature 0, these change nothing.">i</span>
+            <div class="ctl-label"><span>Sampling</span><span class="info" tabindex="0" data-tip-title="Sampling" data-tip="Which tokens the model can choose from.&#10;Top-k|Only the k most likely tokens.&#10;Top-p|Only the most likely tokens that together have the probability p.&#10;At temperature 0, these change nothing.">i</span>
               <label class="radio"><input type="radio" name="samp" value="k" checked> Top-k</label>
               <label class="radio"><input type="radio" name="samp" value="p"> Top-p</label>
             </div>
@@ -645,8 +648,10 @@ document.body.append(tip);
 document.addEventListener("mouseover", e => {
   const el = e.target.closest("[data-tip]");
   if (!el) return tip.classList.remove("show");
-  const code = "tipPlain" in el.dataset ? "" : `<code>${esc(el.textContent.replace(/↵/g, ""))}</code>`;
-  tip.innerHTML = `<b>${esc(el.dataset.tipTitle || "")}</b>${code}<span>${esc(el.dataset.tip)}</span>`;
+  const code = "tipPlain" in el.dataset || el.classList.contains("info") ? "" : `<code>${esc(el.textContent.replace(/↵/g, ""))}</code>`;
+  // One line per row of the tip. "Name|text": the name in its own column, so a list of options reads as a table.
+  tip.innerHTML = `<b>${esc(el.dataset.tipTitle || "")}</b>${code}` + el.dataset.tip.split("\n").map(l => { const i = l.indexOf("|"), k = l.slice(0, i), v = i > 0 && i <= 24 && !k.includes(":") ? l.slice(i + 1) : null;  // a short name, so "a | b" in a text stays text
+    return v != null ? `<span class="tl"><em>${esc(k)}</em><span>${esc(v)}</span></span>` : `<span>${esc(l)}</span>`; }).join("");
   tip.classList.add("show");
   const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
   tip.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + "px";
