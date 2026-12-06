@@ -137,7 +137,6 @@
   .ctl-row input[type=range] { flex: 1; width: 0; min-width: 70px; }
   .ctl output { font: 500 15px var(--mono); color: var(--ink); min-width: 36px; }
   .ctl[hidden] { display: none; }
-  .tipped { cursor: help; text-decoration: underline dotted var(--stone-2); text-underline-offset: 4px; }
   .chat-set { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 24px; padding: 0 0 14px; }
   .chat-set .ctl { flex: 1 1 200px; max-width: 280px; }
   .chat-hint { flex-basis: 100%; font-size: 12.5px; line-height: 1.5; }
@@ -240,6 +239,9 @@
     opacity: 0; transform: translateY(2px); transition: opacity .12s, transform .12s;
   }
   #tip.show { opacity: 1; transform: none; }
+  #tip .tl { display: grid; grid-template-columns: 92px 1fr; gap: 10px; margin-top: 6px; }
+  #tip .tl em { font-style: normal; color: var(--tip-fg); }
+  .info.sm { width: 15px; height: 15px; font-size: 10px; margin-left: 6px; vertical-align: 1px; }
   #tip b { display: block; font-weight: 600; margin-bottom: 4px; }
   #tip span { display: block; color: var(--tip-sub); }
 
@@ -891,8 +893,8 @@ function bubbleHtml(t) {
 function laneShell(lane) {
   const sel = (id, list) => `<select id="${id}${lane.id}" class="field">${list.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("")}</select>`;
   $("lane" + lane.id).innerHTML = `<div class="lane-head"><span class="lane-badge">${lane.id}</span>
-      <label class="pick stm"><span class="tipped" data-tip-title="Short-term memory" data-tip="What the harness sends from this chat. None: only the new message. Full history: all messages. Trimming: only the last turns. Summary: a running summary in place of the old messages.">Short-term memory</span>${sel("stm", STM_OPTS)}</label>
-      <label class="pick ltm"><span class="tipped" data-tip-title="Long-term memory" data-tip="What the harness sends from the saved facts. Memory files: the index of all facts in the system prompt, as Claude Code does. RAG: only the facts nearest to the message, found with a vector search in Chroma.">Long-term memory</span>${sel("ltm", LTM_OPTS)}</label><span class="info lane-info" tabindex="0" id="explain${lane.id}" data-tip-title="What this side sends">i</span></div>
+      <label class="pick stm"><span>Short-term memory<span class="info sm" tabindex="0" data-tip-title="Short-term memory" data-tip="What the harness sends from this chat.&#10;None|Only the new message.&#10;Full history|All messages.&#10;Trimming|Only the last turns.&#10;Summary|A running summary in place of the old messages.">i</span></span>${sel("stm", STM_OPTS)}</label>
+      <label class="pick ltm"><span>Long-term memory<span class="info sm" tabindex="0" data-tip-title="Long-term memory" data-tip="What the harness sends from the saved facts.&#10;Off|No saved facts.&#10;Memory files|The index of all facts in the system prompt, as Claude Code does.&#10;RAG|Only the facts nearest to the message, found with a vector search in Chroma.">i</span></span>${sel("ltm", LTM_OPTS)}</label><span class="info lane-info" tabindex="0" id="explain${lane.id}" data-tip-title="What this side sends">i</span></div>
     <div class="chatlog" id="log${lane.id}"></div>
     <div class="lane-foot" id="foot${lane.id}"></div>
     <div class="lane-sum" id="sum${lane.id}"></div>`;
@@ -1103,7 +1105,9 @@ document.body.append(tip);
 document.addEventListener("mouseover", e => {
   const el = e.target.closest("[data-tip]");
   if (!el) return tip.classList.remove("show");
-  tip.innerHTML = `<b>${esc(el.dataset.tipTitle || "")}</b><span>${esc(el.dataset.tip)}</span>`;
+  // One line per row of the tip. "Name|text": the name in its own column, so a list of options reads as a table.
+  tip.innerHTML = `<b>${esc(el.dataset.tipTitle || "")}</b>` + el.dataset.tip.split("\n").map(l => { const i = l.indexOf("|"), k = l.slice(0, i), v = i > 0 && i <= 24 && !k.includes(":") ? l.slice(i + 1) : null;  // a short name, so "a | b" in a text stays text
+    return v != null ? `<span class="tl"><em>${esc(k)}</em><span>${esc(v)}</span></span>` : `<span>${esc(l)}</span>`; }).join("");
   tip.classList.add("show");
   const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
   tip.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + "px";

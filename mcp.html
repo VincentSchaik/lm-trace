@@ -242,6 +242,9 @@
     opacity: 0; transform: translateY(2px); transition: opacity .12s, transform .12s;
   }
   #tip.show { opacity: 1; transform: none; }
+  #tip .tl { display: grid; grid-template-columns: 92px 1fr; gap: 10px; margin-top: 6px; }
+  #tip .tl em { font-style: normal; color: var(--tip-fg); }
+  .info.sm { width: 15px; height: 15px; font-size: 10px; margin-left: 6px; vertical-align: 1px; }
   #tip b { display: block; font-weight: 600; margin-bottom: 4px; }
   #tip span { display: block; color: var(--tip-sub); }
 
@@ -520,6 +523,16 @@
   /* One card per model call; one row per event: who, what, meta, Details */
   .callcard { border: 1px solid var(--line); border-radius: 8px; background: var(--field); overflow: hidden; flex: none; }
   .callcard-hd { padding: 7px 14px; background: var(--paper); border-bottom: 1px solid var(--line); font-size: 12.5px; color: var(--ink-3); }
+  /* A model call starts closed: its header shows a one-line summary. Open it for the rows. */
+  details.callcard > summary { list-style: none; cursor: pointer; user-select: none; display: flex; align-items: center; gap: 8px; min-width: 0; }
+  details.callcard > summary::-webkit-details-marker { display: none; }
+  details.callcard:not([open]) > summary { border-bottom: 0; }
+  details.callcard > summary:hover, details.callcard > summary:hover .chev { color: var(--red); }
+  details.callcard > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+  details.callcard[open] > summary .chev { transform: rotate(90deg); }
+  details.callcard > summary .chev { width: 12px; height: 12px; }
+  .cc-title { color: var(--ink-2); font-weight: 500; white-space: nowrap; }
+  .cc-sum { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ev + .ev { border-top: 1px solid var(--paper-2); }
   .ev > summary, .ev-row { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto 70px; gap: 12px; align-items: baseline; padding: 9px 14px; font-size: 13.5px; line-height: 1.5; }
   .ev > summary { list-style: none; cursor: pointer; }
@@ -1043,7 +1056,7 @@
         <summary><span class="chev"></span><span class="opt-title">Inference parameters</span><span class="opt-state" id="stInf"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Inference parameters" data-tip="Temperature and Max tokens go with each request (temperature, max_output_tokens) and can change for every message. Context length is set when LM Studio loads the model: a new length needs a reload (↻).">i</span></span></summary>
         <div class="sampling">
       <div class="ctl">
-        <div class="ctl-label"><label for="temp">Temperature</label><span class="info" tabindex="0" data-tip-title="Temperature" data-tip="0: the model always picks the most likely token, so each run is the same. Higher: more random.">i</span></div>
+        <div class="ctl-label"><label for="temp">Temperature</label><span class="info" tabindex="0" data-tip-title="Temperature" data-tip="How random the choice of the next token is.&#10;0|The model always picks the most likely token, so each run is the same.&#10;Higher|More random.">i</span></div>
         <div class="ctl-row"><input type="range" id="temp" min="0" max="2" step="0.1" aria-describedby="tempV"><output id="tempV"></output></div>
       </div>
       <div class="ctl">
@@ -1177,7 +1190,9 @@ document.body.append(tip);
 document.addEventListener("mouseover", e => {
   const el = e.target.closest("[data-tip]");
   if (!el) return tip.classList.remove("show");
-  tip.innerHTML = `<b>${esc(el.dataset.tipTitle || "")}</b><span>${esc(el.dataset.tip)}</span>`;
+  // One line per row of the tip. "Name|text": the name in its own column, so a list of options reads as a table.
+  tip.innerHTML = `<b>${esc(el.dataset.tipTitle || "")}</b>` + el.dataset.tip.split("\n").map(l => { const i = l.indexOf("|"), k = l.slice(0, i), v = i > 0 && i <= 24 && !k.includes(":") ? l.slice(i + 1) : null;  // a short name, so "a | b" in a text stays text
+    return v != null ? `<span class="tl"><em>${esc(k)}</em><span>${esc(v)}</span></span>` : `<span>${esc(l)}</span>`; }).join("");
   tip.classList.add("show");
   const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
   tip.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + "px";
@@ -1846,6 +1861,24 @@ setInterval(() => {
   document.querySelectorAll("[data-live]").forEach(el => { el.textContent = liveSecs(+el.dataset.live); });
   const el = document.getElementById("liveMeta"), t = chat.at(-1); if (el && t) el.textContent = liveText(t);
 }, 250);
+// The one-line summary of a card: the servers and tools found, the tokens, the tool calls and their results.
+function groupSum(rows) {
+  const plainOf = h => { const el = document.createElement("div"); el.innerHTML = h || ""; return el.textContent.replace(/\s+/g, " ").trim(); };
+  const p = [], conn = rows.filter(r => r.kind === "connect").length;
+  const nTools = rows.filter(r => r.kind === "tools").reduce((a, r) => a + (parseInt(plainOf(r.meta).replace(/,/g, "")) || 0), 0);
+  if (conn) p.push(`${conn} MCP server${conn > 1 ? "s" : ""}${nTools ? ` · ${nTools} tools` : ""}`);
+  for (const r of rows) {
+    if (r.who === "LM Trace" && r.what === "Sending request") p.push(plainOf(r.meta));
+    else if (r.what === "Loading model") p.push("loading model");
+    else if (r.what === "Thinking") p.push("thinking");
+    else if (r.kind === "call") p.push(`tools/call ${r.tool}`);
+    else if (r.kind === "result") p.push(`result ${plainOf(r.meta)}`);
+    else if (r.what === "Tool call failed") p.push("tool call failed");
+    else if (r.what === "Ending turn") p.push(`answer${r.meta ? ` · ${plainOf(r.meta)}` : ""}`);
+    else if (r.kind === "close") p.push("notifications/cancelled");
+  }
+  return [...new Set(p)].join(" · ");
+}
 function turnHtml(turn, ti) {
   let out = `<div class="bubble user">${esc(turn.user)}</div>`;
   if (turn.attached?.length) out += `<div class="tok-meta user">+ ${turn.attached.map(a => esc(a.title)).join(", ")} (resource${turn.attached.length > 1 ? "s" : ""})</div>`;
@@ -1859,13 +1892,17 @@ function turnHtml(turn, ti) {
   // a negative delay from the clock keeps the blink in step across redraws.
   const dot = `<span class="busy-dot" aria-hidden="true" style="animation-delay:-${Date.now() % 1000}ms"></span>`;
   const liveRow = r => ({ ...r, what: dot + r.what.replace('<span class="busy-dot" aria-hidden="true"></span>', ""), meta: `<span data-live="${r.t}">${liveSecs(r.t)}</span>` });
-  for (const g of groups) {
+  // Each card starts closed: its header shows a one-line summary. Open it for the rows.
+  for (const [gi, g] of groups.entries()) {
     const rows = g.rows.map(([i, r]) => rowHtml(i === liveIdx ? liveRow(r) : r, `${ti}.${i}`)).join("");
-    out += `<section class="callcard"><div class="callcard-hd">${g.rows[0][1].kind === "close" ? "After the turn" : g.grp === "disc" ? "Discovery" : g.call ? `Model call ${g.call}` : "Request"}</div>${rows}</section>`;
+    const title = g.rows[0][1].kind === "close" ? "After the turn" : g.grp === "disc" ? "Discovery" : g.call ? `Model call ${g.call}` : "Request";
+    const key = `${ti}g${gi}`, isLive = g.rows.some(([i]) => i === liveIdx), bad = g.rows.some(([, r]) => r.cls === "bad");
+    out += `<details class="callcard" data-key="${key}"${openKeys.has(key) ? " open" : ""}><summary class="callcard-hd"><span class="chev"></span><span class="cc-title">${title}</span>`
+      + `<span class="cc-sum">${isLive ? dot : ""}${esc(bad && !g.rows.some(([, r]) => r.kind === "result") ? "Failed" : groupSum(g.rows.map(([, r]) => r)))}</span></summary>${rows}</details>`;
   }
   if (live) out += `<div class="tok-meta assistant" id="liveMeta">${liveText(turn)}</div>`;
   if (turn.answer) out += `<div class="bubble assistant md">${md(turn.answer.trim())}</div>`;
-  if (turn.stats) { const s = turn.stats, pr = promptToks(turn); const meta = `<div class="tok-meta assistant" data-tip-title="Tokens" data-tip="Prompt tokens of each model call. Call 1: input_tokens, from LM Studio. LM Studio reports only the first call, so this page counts the prompt of each later call with the tokenizer of the model (~). Output tokens: total_output_tokens (reasoning_output_tokens of them are thinking) and tokens_per_second, from LM Studio. The time is measured by this page.">${pr.length > 1 ? "Prompt tokens: " + pr.map((n, i) => `call ${i + 1} ${i ? (n == null ? "…" : "~" + n.toLocaleString()) : s.input_tokens?.toLocaleString()}`).join(" + ") : s.input_tokens?.toLocaleString() + " prompt tokens"} · ${s.total_output_tokens?.toLocaleString()} output tokens${s.reasoning_output_tokens ? ` (${s.reasoning_output_tokens} thinking)` : ""} · ${s.tokens_per_second ? s.tokens_per_second.toFixed(1) + " tok/s" : ""} · ${fmtS(turn.ms || 0)}</div>`; out += turn.answer ? Composer.ansBar(ti, meta) : meta; }
+  if (turn.stats) { const s = turn.stats, pr = promptToks(turn); const meta = `<div class="tok-meta assistant" data-tip-title="Tokens" data-tip="The tokens of this message.&#10;Prompt|Of each model call. Call 1: input_tokens, from LM Studio. LM Studio reports only the first call, so this page counts each later call with the tokenizer of the model (~).&#10;Output|total_output_tokens (reasoning_output_tokens of them are thinking) and tokens_per_second, from LM Studio.&#10;Time|Measured by this page.">${pr.length > 1 ? "Prompt tokens: " + pr.map((n, i) => `call ${i + 1} ${i ? (n == null ? "…" : "~" + n.toLocaleString()) : s.input_tokens?.toLocaleString()}`).join(" + ") : s.input_tokens?.toLocaleString() + " prompt tokens"} · ${s.total_output_tokens?.toLocaleString()} output tokens${s.reasoning_output_tokens ? ` (${s.reasoning_output_tokens} thinking)` : ""} · ${s.tokens_per_second ? s.tokens_per_second.toFixed(1) + " tok/s" : ""} · ${fmtS(turn.ms || 0)}</div>`; out += turn.answer ? Composer.ansBar(ti, meta) : meta; }
   if (turn.error) out += `<div class="error">${esc(turn.error)}${turn.fix && !busy ? ` <button type="button" class="linkbtn" data-act="ctx" data-model="${esc(turn.fix.model)}" data-n="${turn.fix.n}">Reload ${esc(turn.fix.model)} with ${turn.fix.n.toLocaleString()} tokens</button>` : ""}</div>`;
   return out;
 }

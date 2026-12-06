@@ -782,7 +782,7 @@
     <!-- Retrieval: RAG on or off, who writes the search text, and how many chunks go to the model. -->
     <div class="opts sysrow">
       <details class="opt" id="optRet">
-        <summary><span class="chev"></span><span class="opt-title">Retrieval</span><span class="opt-state" id="stRet"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="RAG" data-tip="On: the harness searches the documents and gives the chunks to the model. Off: the model gets only the conversation, as on a plain chat.">i</span><span class="seg" id="rag" role="group" aria-label="RAG"><button data-v="off" aria-pressed="false">Off</button><button data-v="on" aria-pressed="true">On</button></span></span></summary>
+        <summary><span class="chev"></span><span class="opt-title">Retrieval</span><span class="opt-state" id="stRet"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="RAG" data-tip="Retrieval-augmented generation.&#10;On|The harness searches the documents and gives the chunks to the model.&#10;Off|The model gets only the conversation, as on a plain chat.">i</span><span class="seg" id="rag" role="group" aria-label="RAG"><button data-v="off" aria-pressed="false">Off</button><button data-v="on" aria-pressed="true">On</button></span></span></summary>
         <div class="sampling">
           <div class="ctl ctl-seg">
             <div class="ctl-label"><span>Search with</span><span class="info" tabindex="0" data-tip-title="Search with" data-tip="Who writes the search text.&#10;Last message|Naive RAG. Your message as typed.&#10;Rewrite|Query contextualization. A model call writes a standalone question.&#10;Tool|Agentic RAG. The model searches when it needs to.">i</span></div>
@@ -800,7 +800,7 @@
         <summary><span class="chev"></span><span class="opt-title">Inference parameters</span><span class="opt-state" id="stInf"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Inference parameters" data-tip="Temperature and Max tokens go with each request (temperature, max_tokens) and can change for every message. Context length is set when LM Studio loads the model: a new length needs a reload (↻).">i</span></span></summary>
         <div class="sampling">
           <div class="ctl">
-            <div class="ctl-label"><label for="temp">Temperature</label><span class="info" tabindex="0" data-tip-title="Temperature" data-tip="0: the model always picks the most likely token, so each run is the same. Higher: more random.">i</span></div>
+            <div class="ctl-label"><label for="temp">Temperature</label><span class="info" tabindex="0" data-tip-title="Temperature" data-tip="How random the choice of the next token is.&#10;0|The model always picks the most likely token, so each run is the same.&#10;Higher|More random.">i</span></div>
             <div class="ctl-row"><input type="range" id="temp" min="0" max="2" step="0.1" aria-describedby="tempV"><output id="tempV"></output></div>
           </div>
           <div class="ctl">
@@ -851,7 +851,7 @@
           <span class="seg" id="split" role="group" aria-label="Chunking strategies"><button data-v="para" aria-pressed="true">Paragraphs</button><button data-v="sent" aria-pressed="false">Sentences</button><button data-v="fixed" aria-pressed="false">Fixed size</button><button data-v="recursive" aria-pressed="false">Recursive</button><button data-v="semantic" aria-pressed="false">Semantic</button></span>
         </div>
         <div class="ctl grow" id="sizeCtl" hidden>
-          <div class="ctl-label"><span>Chunk size</span><span class="info" tabindex="0" data-tip-title="Chunk size" data-tip="The maximum number of characters in one chunk. Fixed size: a cut moves back to a space, so words stay whole. Recursive: a cut is at a paragraph, line, sentence or word.">i</span></div>
+          <div class="ctl-label"><span>Chunk size</span><span class="info" tabindex="0" data-tip-title="Chunk size" data-tip="The maximum number of characters in one chunk.&#10;Fixed size|A cut moves back to a space, so words stay whole.&#10;Recursive|A cut is at a paragraph, line, sentence or word.">i</span></div>
           <div class="ctl-row"><input id="size" type="range" min="80" max="1000" step="20" value="240"><output id="sizeOut">240</output></div>
         </div>
         <div class="ctl grow" id="overlapCtl" hidden>
@@ -859,7 +859,7 @@
           <div class="ctl-row"><input id="overlap" type="range" min="0" max="200" step="10" value="40"><output id="overlapOut">40</output></div>
         </div>
         <div class="ctl grow" id="cutCtl" hidden>
-          <div class="ctl-label"><span>Breakpoint</span><span class="info" tabindex="0" data-tip-title="Breakpoint (percentile)" data-tip="The harness measures the distance between each two adjacent sentences: 1 − cosine similarity. A cut is at each distance above this percentile of all distances. 90: a cut at the largest 10% of the distances. Lower: more and smaller chunks.">i</span></div>
+          <div class="ctl-label"><span>Breakpoint</span><span class="info" tabindex="0" data-tip-title="Breakpoint (percentile)" data-tip="The distance between two adjacent sentences is 1 − cosine similarity. A cut is at each distance above this percentile of all distances.&#10;90|A cut at the largest 10% of the distances.&#10;Lower|More and smaller chunks.">i</span></div>
           <div class="ctl-row"><input id="cut" type="range" min="50" max="99" step="1" value="80"><output id="cutOut">80</output></div>
         </div>
         <div class="ctl">
@@ -1797,13 +1797,13 @@ function rowHtml(s, k) {
   if (s.type === "reply") {
     if (s.wait) return row(k, "Model", `<span class="busy-dot" aria-hidden="true"></span><span data-since="${s.t0}">Generating tokens…</span>`, "", "");
     const cut = s.finish === "length", n = s.usage?.completion_tokens ?? 0;
-    const meta = tipSpan(cut ? `${plural(n, "token")} · cut` : plural(n, "token"), "Tokens", `The model generates ${n} tokens. finish_reason: ${s.finish || "?"} (tool_calls: it writes a tool call; stop: it is finished; length: it reaches Max tokens, ${s.max}).`);
+    const meta = tipSpan(cut ? `${plural(n, "token")} · cut` : plural(n, "token"), "Tokens", `The model generates ${n} tokens. finish_reason: ${s.finish || "?"}.\ntool_calls|It writes a tool call.\nstop|It is finished.\nlength|It reaches Max tokens (${s.max}).`);
     const raw = s.raw != null ? textView(s.raw, s.model, k + "r", s.msg) : `<p class="hint-s">The raw text is not available (needs the model log). The text from the API:</p><pre class="raw">${esc(s.msg.content || "")}</pre>`;
     return row(k, "Model", tipped("Generating tokens", "The model generates the reply, one token at a time."), meta, `<p class="lbl">${tipped("Output tokens", "What the model writes, token by token.")}</p>${raw}`, cut ? "bad" : "");
   }
   if (s.type === "json") {
     return parsedRow(k + "p", s.msg || {})
-      + row(k, "LM Studio", tipped("Serializing JSON", "Writes the response in the format of the OpenAI Chat Completions API."), tipSpan(`finish_reason: ${esc(s.finish || "?")}`, "finish_reason", "Why the model stops: tool_calls (it writes a tool call), stop (it is finished) or length (Max tokens)."), `<pre class="pre">${esc(JSON.stringify(s.msg, null, 2))}</pre>`);
+      + row(k, "LM Studio", tipped("Serializing JSON", "Writes the response in the format of the OpenAI Chat Completions API."), tipSpan(`finish_reason: ${esc(s.finish || "?")}`, "finish_reason", "Why the model stops.\ntool_calls|It writes a tool call.\nstop|It is finished.\nlength|It reaches Max tokens."), `<pre class="pre">${esc(JSON.stringify(s.msg, null, 2))}</pre>`);
   }
   if (s.type === "nosearch") return row(k, "Harness", tipped("No search: RAG is off", "The harness sends only the conversation. The model can use only what it learned in training."), "", "");
   if (s.type === "norewrite") return row(k, "Harness", tipped("No rewrite: first message", "There is no earlier message to fill in, so the harness searches with your message as typed. Rewrite starts at the second message."), "", "");
@@ -2384,7 +2384,7 @@ document.addEventListener("mouseover", e => {
   const el = e.target.closest("[data-tip]");
   if (!el) return tip.classList.remove("show");
   // One line per row of the tip. "Name|text": the name in its own column, so a list of options reads as a table.
-  tip.innerHTML = `<b>${esc(el.dataset.tipTitle || "")}</b>` + el.dataset.tip.split("\n").map(l => { const [k, v] = l.split("|");
+  tip.innerHTML = `<b>${esc(el.dataset.tipTitle || "")}</b>` + el.dataset.tip.split("\n").map(l => { const i = l.indexOf("|"), k = l.slice(0, i), v = i > 0 && i <= 24 && !k.includes(":") ? l.slice(i + 1) : null;  // a short name, so "a | b" in a text stays text
     return v != null ? `<span class="tl"><em>${esc(k)}</em><span>${esc(v)}</span></span>` : `<span>${esc(l)}</span>`; }).join("");
   tip.classList.add("show");
   const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
