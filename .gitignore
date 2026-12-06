@@ -33,3 +33,7 @@ skills/
 skills-meta.json
 skill-prompts.json
 skill-chats/
+
+# The RAG page: its archived chats and saved questions.
+rag-chats/
+rag-prompts.json

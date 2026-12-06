@@ -47,11 +47,12 @@ def lms_headers():
 PORT = int(os.environ.get("PORT", "8765"))
 # Saved lists: user prompts and system prompts, one JSON file each.
 LISTS = {k: os.path.join(ROOT, k.strip("/") + ".json") for k in ("/prompts", "/system-prompts", "/few-shot", "/schemas", "/presets",
-                                                                   "/embed-texts", "/rag-docs", "/rag-questions", "/tools", "/model-formats", "/embed-prefixes", "/tool-prompts", "/mcp-prompts", "/mcp-meta", "/skill-prompts")}
+                                                                   "/embed-texts", "/rag-docs", "/rag-questions", "/tools", "/model-formats", "/embed-prefixes", "/tool-prompts", "/mcp-prompts", "/mcp-meta", "/skill-prompts", "/rag-prompts")}
 # Saved chats of the Tools page: one JSON file each, view only. The id is the file name.
 CHATS = os.path.join(ROOT, "chats")
 # Saved chats of the MCP page: the same format, in their own folder.
-CHAT_STORES = {"/chats/": CHATS, "/mcp-chats/": os.path.join(ROOT, "mcp-chats"), "/skill-chats/": os.path.join(ROOT, "skill-chats")}
+CHAT_STORES = {"/chats/": CHATS, "/mcp-chats/": os.path.join(ROOT, "mcp-chats"), "/skill-chats/": os.path.join(ROOT, "skill-chats"),
+               "/rag-chats/": os.path.join(ROOT, "rag-chats")}
 CHAT_ID = re.compile(r"^[0-9a-z-]{1,40}$")
 
 
@@ -1002,9 +1003,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if skills_lab.is_binary(p):
                 return self._json(200, {"binary": True, "type": skills_lab.mime_of(p), "size": os.path.getsize(p)})
             return self._json(200, {"text": open(p, encoding="utf-8", errors="replace").read(skills_lab.MAX_FILE), "type": skills_lab.mime_of(p)})
-        if self.path in ("/chats", "/mcp-chats", "/skill-chats"):
+        if self.path in ("/chats", "/mcp-chats", "/skill-chats", "/rag-chats"):
             return self._json(200, chat_list(CHAT_STORES[self.path + "/"]))
-        if self.path.startswith(("/chats/", "/mcp-chats/", "/skill-chats/")):
+        if self.path.startswith(("/chats/", "/mcp-chats/", "/skill-chats/", "/rag-chats/")):
             f = chat_path(self.path)
             try:
                 with open(f) as h:
@@ -1087,7 +1088,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             global sdk_client
             sdk_client = None  # the Tokenizer logs in again with the new token
             return self._json(200, {"set": bool(TOKEN), "source": "file" if TOKEN else None})
-        if self.path.startswith(("/chats/", "/mcp-chats/", "/skill-chats/")):
+        if self.path.startswith(("/chats/", "/mcp-chats/", "/skill-chats/", "/rag-chats/")):
             f = chat_path(self.path)
             if not f:
                 return self._json(400, {"error": "bad chat id"})
