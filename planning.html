@@ -390,6 +390,11 @@
   .rx-flow { border: 1px solid var(--line); border-radius: 8px; background: var(--field); overflow: hidden; }
   .rx-trial-h { padding: 6px 14px; background: var(--paper); border-bottom: 1px solid var(--line); font: 600 11px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
   .rx-flow .ev > summary, .rx-flow .ev-row { grid-template-columns: 128px minmax(0, 1fr) auto 70px; }
+  .rx-crits { display: inline-flex; flex-wrap: wrap; gap: 4px 6px; margin-left: 10px; vertical-align: 1px; }
+  .rx-c { font: 500 11.5px/18px var(--sans); padding: 0 7px; border-radius: 9px; background: var(--paper-2); color: var(--ink-2); white-space: nowrap; }
+  .rx-c.ok { background: rgba(var(--red-rgb), .1); color: var(--red); }
+  .rx-c.no { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
+  .rx-conflict { margin: 6px 0; }
   .rx-flow .ev.now .what { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-3); }
   .rx-flow .ev.now .ev-row { background: rgba(var(--red-rgb), .04); }
   .rx-audit { border-bottom: 0; padding: 4px 0; }
@@ -1524,8 +1529,19 @@ function newChat() {
 // Self-Reflection writes a lesson for the long-term memory, and the next trial starts with it (reflexion.js).
 const RX_TEXT_DEFAULT = { eval: Reflexion.EVAL_PROMPT, refl: Reflexion.REFL_PROMPT };
 let rxText = { ...RX_TEXT_DEFAULT };
-try { Object.assign(rxText, JSON.parse(localStorage.getItem("planRxText") || "{}")); } catch {}
-const keepRx = () => { try { localStorage.setItem("planRxText", JSON.stringify(rxText)); } catch {} };
+// Only your own edits are stored: a stored default would not update when the default changes. The Evaluator default
+// before the four criteria is read as the default too.
+const RX_OLD_EVAL = Reflexion.EVAL_PROMPT.replace(/  "criteria": \{[\s\S]*?\n  \},\n/, "");
+try {
+  const st = JSON.parse(localStorage.getItem("planRxText") || "{}");
+  if (typeof st.eval === "string" && st.eval !== RX_OLD_EVAL) rxText.eval = st.eval;
+  if (typeof st.refl === "string") rxText.refl = st.refl;
+} catch {}
+const keepRx = () => {
+  const own = Object.fromEntries(Object.entries(rxText).filter(([k, v]) => v !== RX_TEXT_DEFAULT[k]));
+  try { Object.keys(own).length ? localStorage.setItem("planRxText", JSON.stringify(own)) : localStorage.removeItem("planRxText"); } catch {}
+};
+keepRx();
 let lessons = [], lessonsFile = "reflexion-memory/lessons.md";
 // Reflexion On: each message of the Chat tab runs as trials (set in the Reflexion tab). A function: renderChat can run before this line.
 function rxOn() { return S.reflexion === "on"; }
@@ -1667,7 +1683,7 @@ function rxRowHtml(s, k, model) {
     if (s.error) return row(k, "Harness", tipped("Reading the verdict", "The harness reads the JSON of the Evaluator."), "No verdict", `<p class="hint-s">${esc(s.error)} The loop ends.</p>`, "bad");
     const e = s.e, line = (key, v) => `<span class="tao-k">${esc(key)}</span><span class="tao-v">${esc(v)}</span>`;
     return row(k, "Harness", tipped("Reading the verdict", "The harness reads verdict from the JSON. PASS ends the loop. FAIL starts Self-Reflection."),
-      `<span class="rx-v">${verdictBadge(e)}</span>`, `<div class="tao rx-audit">${line("Rationale", e.rationale)}${line("Failed criterion", CRIT[e.failed_criterion] || e.failed_criterion)}${line("Remediation", e.remediation ?? "null")}</div>`);
+      `<span class="rx-v">${verdictBadge(e)}</span>`, `${critTable(e.criteria)}<div class="tao rx-audit">${line("Rationale", e.rationale)}${line("Failed criterion", CRIT[e.failed_criterion] || e.failed_criterion)}${line("Remediation", e.remediation ?? "null")}</div>`);
   }
   if (s.type === "lesson") {
     if (!s.text) return row(k, "Harness", "Saving lesson", "Empty reply: nothing saved", "", "bad");
@@ -1717,6 +1733,9 @@ function rxEntryHtml(run, ri, last) {
 }
 // ---- The workflow in the Reflexion tab: per task, the steps of each trial in time order, one row per step, with the
 // role that does it first (Long-term memory, Actor, Environment, Short-term memory, Evaluator, Self-Reflection).
+// The four criteria of the rubric: one mark each (✓ PASS, ✗ FAIL), and a table with the evidence.
+const critChips = cs => !cs ? "" : `<span class="rx-crits">${cs.map(c => `<span class="rx-c ${c.result === "PASS" ? "ok" : c.result === "FAIL" ? "no" : ""}" title="${esc(c.name)}: ${esc(c.result)}">${c.result === "PASS" ? "✓" : c.result === "FAIL" ? "✗" : "?"} ${esc(c.name)}</span>`).join("")}</span>`;
+const critTable = cs => !cs ? "" : `<div class="tao rx-audit">${cs.map(c => `<span class="tao-k">${c.result === "PASS" ? "✓" : c.result === "FAIL" ? "✗" : "?"} ${esc(c.name)}</span><span class="tao-v">${esc(c.evidence || "–")}</span>`).join("")}</div>`;
 function rxFlowRows(run, ri, tr, ti) {
   const key = `rf${ri}t${ti}`, live = !run.done && ti === run.trials.length - 1, a = tr.actor, rows = [];
   const wait = (who, what) => `<div class="ev now"><div class="ev-row"><span class="who">${who}</span><span class="what"><span class="busy-dot" aria-hidden="true"></span>${what}</span><span class="meta"></span><span class="more"></span></div></div>`;
@@ -1749,8 +1768,10 @@ function rxFlowRows(run, ri, tr, ti) {
   if (verdict.error) { rows.push(row(`${key}v`, "Evaluator", "Gives no verdict", "", `<p class="hint-s">${esc(verdict.error)}</p>${evDetail()}`, "bad")); return rows.join(""); }
   const e = verdict.e, pass = e.verdict === "PASS";
   rows.push(row(`${key}v`, "Evaluator", tipped(`Internal feedback: reward ${pass ? 1 : 0}`,
-    "The Evaluator reads the task and the trajectory and answers: how well did the Actor do? PASS is a reward of 1 and stops the loop; FAIL is 0."),
-    `<span class="rx-v">${verdictBadge(e)}</span>`, `<div class="tao rx-audit"><span class="tao-k">Rationale</span><span class="tao-v">${esc(e.rationale)}</span>${e.remediation ? `<span class="tao-k">Remediation</span><span class="tao-v">${esc(e.remediation)}</span>` : ""}</div>${evDetail()}`));
+    "The Evaluator reads the task and the trajectory and answers: how well did the Actor do? It judges each criterion of the rubric, then gives the verdict. PASS is a reward of 1 and stops the loop; FAIL is 0.") + critChips(e.criteria),
+    `<span class="rx-v">${verdictBadge(e)}</span>`, critTable(e.criteria)
+      + (e.conflict ? `<p class="hint-s rx-conflict">The verdict is PASS, but a criterion is FAIL. The rubric says: if any single criterion is violated, the verdict must be FAIL. The harness follows the verdict, as the model wrote it.</p>` : "")
+      + `<div class="tao rx-audit"><span class="tao-k">Rationale</span><span class="tao-v">${esc(e.rationale)}</span>${e.remediation ? `<span class="tao-k">Remediation</span><span class="tao-v">${esc(e.remediation)}</span>` : ""}</div>${evDetail()}`, e.conflict ? "bad" : ""));
   if (pass) { rows.push(row(`${key}p`, "Harness", "Stops the loop: the Evaluator says PASS", "", "")); return rows.join(""); }
   const lesson = tr.refl.steps.find(s => s.type === "lesson");
   if (!lesson) { if (live) rows.push(wait("Self-Reflection", "Writes a lesson…")); return rows.join(""); }

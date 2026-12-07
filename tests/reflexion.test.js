@@ -12,7 +12,7 @@ test("fill: each {{name}} becomes its value; an unknown name stays", () => {
 test("parseVerdict: JSON with text around it, and small differences", () => {
   const r = R.parseVerdict('Here it is:\n{"rationale": "ok", "failed_criterion": "Task Completion", "verdict": "fail", "remediation": "Round up."}');
   assert.equal(r.error, null);
-  assert.deepEqual(r.e, { rationale: "ok", failed_criterion: "TASK_COMPLETION", verdict: "FAIL", remediation: "Round up." });
+  assert.deepEqual(r.e, { criteria: null, rationale: "ok", failed_criterion: "TASK_COMPLETION", verdict: "FAIL", remediation: "Round up.", conflict: false });
   assert.equal(R.parseVerdict('{"rationale": "", "failed_criterion": "NONE", "verdict": "PASS", "remediation": "null"}').e.remediation, null);
 });
 
@@ -48,4 +48,12 @@ test("withContext: the task alone, or with the text of the earlier conversation"
   const h = [{ role: "user", content: "It's $80. Add 20% tip." }, { role: "assistant", content: "", tool_calls: [{}] }, { role: "tool", content: "16" },
     { role: "user", content: "OBSERVATION: 96" }, { role: "assistant", content: "The total\nis $96." }];
   assert.equal(R.withContext("Add 15% instead.", h), "Add 15% instead.\n(Earlier conversation, for context:\nUser: It's $80. Add 20% tip.\nAssistant: The total is $96.)");
+});
+
+test("parseVerdict: the four criteria, and a PASS that breaks the rule", () => {
+  const c = { faithfulness: { result: "PASS", evidence: "a" }, tool_validity: { result: "fail", evidence: "b" }, constraint_adherence: { result: "PASS", evidence: "c" }, task_completion: { result: "PASS", evidence: "d" } };
+  const r = R.parseVerdict(JSON.stringify({ criteria: c, rationale: "x", failed_criterion: "NONE", verdict: "PASS", remediation: null }));
+  assert.deepEqual(r.e.criteria.map(x => x.name + ":" + x.result), ["Faithfulness:PASS", "Tool validity:FAIL", "Constraints:PASS", "Task completion:PASS"]);
+  assert.equal(r.e.conflict, true);
+  assert.deepEqual(Object.keys(R.EVAL_SCHEMA.properties), ["criteria", "rationale", "failed_criterion", "verdict", "remediation"]);
 });

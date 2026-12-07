@@ -28,6 +28,12 @@ Audit each criterion objectively. Do not calculate numbers yourself: check each 
 # OUTPUT SCHEMA
 Return strictly valid JSON with keys in this exact sequence:
 {
+  "criteria": {
+    "faithfulness": { "result": "<PASS | FAIL>", "evidence": "<string: short, specific>" },
+    "tool_validity": { "result": "<PASS | FAIL>", "evidence": "<string: short, specific>" },
+    "constraint_adherence": { "result": "<PASS | FAIL>", "evidence": "<string: short, specific>" },
+    "task_completion": { "result": "<PASS | FAIL>", "evidence": "<string: short, specific>" }
+  },
   "rationale": "<string: 1-2 sentences auditing rubric compliance with specific evidence>",
   "failed_criterion": "<NONE | FAITHFULNESS | TOOL_VALIDITY | CONSTRAINT_ADHERENCE | TASK_COMPLETION>",
   "verdict": "<PASS | FAIL>",
@@ -35,16 +41,20 @@ Return strictly valid JSON with keys in this exact sequence:
 }`;
 
   const CRITERIA = ["NONE", "FAITHFULNESS", "TOOL_VALIDITY", "CONSTRAINT_ADHERENCE", "TASK_COMPLETION"];
+  // The four criteria of the rubric, each judged on its own before the verdict: key in the JSON, and its name.
+  const RUBRIC = [["faithfulness", "Faithfulness"], ["tool_validity", "Tool validity"], ["constraint_adherence", "Constraints"], ["task_completion", "Task completion"]];
+  const CHECK = { type: "object", properties: { result: { type: "string", enum: ["PASS", "FAIL"] }, evidence: { type: "string" } }, required: ["result", "evidence"], additionalProperties: false };
   // response_format of the Evaluator request: LM Studio only lets the model write JSON that fits this schema.
   const EVAL_SCHEMA = {
     type: "object",
     properties: {
+      criteria: { type: "object", properties: Object.fromEntries(RUBRIC.map(([k]) => [k, CHECK])), required: RUBRIC.map(([k]) => k), additionalProperties: false },
       rationale: { type: "string" },
       failed_criterion: { type: "string", enum: CRITERIA },
       verdict: { type: "string", enum: ["PASS", "FAIL"] },
       remediation: { type: ["string", "null"] },
     },
-    required: ["rationale", "failed_criterion", "verdict", "remediation"],
+    required: ["criteria", "rationale", "failed_criterion", "verdict", "remediation"],
     additionalProperties: false,
   };
 
@@ -91,7 +101,15 @@ and give a more concrete step. Do not solve the task yourself.
     let crit = String(e.failed_criterion ?? "NONE").trim().toUpperCase().replace(/[\s&-]+/g, "_");
     if (!CRITERIA.includes(crit)) crit = verdict === "PASS" ? "NONE" : crit || "NONE";
     const rem = e.remediation == null || /^(null|none|n\/a)?$/i.test(String(e.remediation).trim()) ? null : String(e.remediation);
-    return { e: { rationale: String(e.rationale ?? ""), failed_criterion: crit, verdict, remediation: rem }, error: null };
+    // The four criteria, if the reply has them (an older prompt may not). conflict: a criterion FAILs, but the verdict
+    // is PASS, against the rule of the rubric.
+    const c = e.criteria && typeof e.criteria === "object" ? e.criteria : null;
+    const criteria = c ? RUBRIC.map(([key, name]) => {
+      const x = c[key] || {}, r = String(x.result ?? "").trim().toUpperCase();
+      return { key, name, result: r === "PASS" || r === "FAIL" ? r : "?", evidence: String(x.evidence ?? "") };
+    }) : null;
+    const conflict = !!criteria && verdict === "PASS" && criteria.some(x => x.result === "FAIL");
+    return { e: { criteria, rationale: String(e.rationale ?? ""), failed_criterion: crit, verdict, remediation: rem, conflict }, error: null };
   }
 
   // ---- Long-term memory: reflexion-memory/lessons.md. One section per task; one line per lesson, newest last.
@@ -140,7 +158,7 @@ and give a more concrete step. Do not solve the task yourself.
 
   const stamp = (d = new Date()) => { const p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
 
-  const api = { EVAL_PROMPT, EVAL_SCHEMA, REFL_PROMPT, CRITERIA, withContext, fill, slots, taskKey, oneLine, parseVerdict, parseLessons, formatLessons, lessonsFor, lessonsBlock, stamp };
+  const api = { EVAL_PROMPT, EVAL_SCHEMA, REFL_PROMPT, CRITERIA, RUBRIC, withContext, fill, slots, taskKey, oneLine, parseVerdict, parseLessons, formatLessons, lessonsFor, lessonsBlock, stamp };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.Reflexion = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
