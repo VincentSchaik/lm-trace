@@ -804,7 +804,7 @@
   <div class="tabbox">
   <div class="tabs" role="tablist" aria-label="Views">
     <button type="button" role="tab" data-tab="chat" aria-selected="true">Chat</button>
-    <button type="button" role="tab" data-tab="reflexion" aria-selected="false">Reflexion<span class="cnt" id="rxTabState"></span></button>
+    <button type="button" role="tab" data-tab="reflexion" aria-selected="false">Reflexion</button>
     <button type="button" role="tab" data-tab="tools" aria-selected="false">Tools</button>
   </div>
 
@@ -1193,7 +1193,6 @@ function renderSampling() {
 function renderRowStates() {
   $("stInf").textContent = [`Temperature ${(+S.temp).toFixed(1)}`, `Max tokens ${S.maxTokens.toLocaleString()}`, ctxSummary].filter(Boolean).join(" · ");
   $("stHarness").textContent = `Keep going ${S.keepGoing === "on" ? "On" : "Off"} · Max model calls ${S.maxCalls}`;
-  if ($("rxTabState")) $("rxTabState").textContent = rxOn() ? "On" : "";
 }
 function setSeg(id, v) {
   S[id] = v;
@@ -1727,7 +1726,7 @@ function renderRxRows() {
 // Reflexion On or Off: its settings show inside the row; the examples and the Tool list follow (no ask_user in a trial).
 function applyRx() {
   document.querySelector(".tabbox").classList.toggle("rx", rxOn());
-  $("rxChip").hidden = !rxOn(); $("rxTabState").textContent = rxOn() ? "On" : "";
+  $("rxChip").hidden = !rxOn();
   renderStarters(); syncSave(); renderToolList(); renderRxRows(); renderChat(true);
 }
 function renderMem() {
