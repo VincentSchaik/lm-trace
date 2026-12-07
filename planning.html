@@ -387,26 +387,15 @@
   .rx-run-hd { display: flex; align-items: baseline; gap: 12px; font-size: 13.5px; }
   .rx-task { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .rx-run-hd .rx-v { margin-left: auto; white-space: nowrap; font-size: 12.5px; }
-  .rx-trial { border: 1px solid var(--line); border-radius: 8px; background: var(--field); overflow: hidden; }
-  .rx-trial-hd { display: flex; align-items: baseline; gap: 10px; padding: 7px 14px; background: var(--paper); border-bottom: 1px solid var(--line); font-size: 12.5px; color: var(--ink-3); }
-  .rx-trial-n { font-weight: 600; color: var(--ink); }
-  .rx-in-n { margin-left: auto; }
-  .rx-grid { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 8px 12px; padding: 10px 14px; font-size: 13.5px; line-height: 1.5; }
-  .rx-k { color: var(--ink-3); }
-  .rx-val { overflow-wrap: anywhere; }
-  .rx-val .badge { margin-right: 6px; }
-  .rx-val .rx-crit { margin-right: 6px; }
-  .rx-asks { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-3); }
-  .rx-asks svg { color: var(--red); }
-  .rx-wait { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-3); }
-  .rx-det { border-top: 1px solid var(--paper-2); padding: 2px 14px; }
-  .rx-det-bd { padding: 4px 0 10px; display: grid; gap: 6px; }
-  .rx-det-bd .ev { border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
-  .rx-det-bd .ev + .ev { border-top: 1px solid var(--line); }
+  .rx-flow { border: 1px solid var(--line); border-radius: 8px; background: var(--field); overflow: hidden; }
+  .rx-trial-h { padding: 6px 14px; background: var(--paper); border-bottom: 1px solid var(--line); font: 600 11px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+  .rx-flow .ev > summary, .rx-flow .ev-row { grid-template-columns: 128px minmax(0, 1fr) auto 70px; }
+  .rx-flow .ev.now .what { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-3); }
+  .rx-flow .ev.now .ev-row { background: rgba(var(--red-rgb), .04); }
   .rx-audit { border-bottom: 0; padding: 4px 0; }
   .rx-audit .tao-v { white-space: pre-wrap; }
   .pre.rx-lesson { white-space: pre-wrap; }
-  @media (max-width: 640px) { .rx-grid { grid-template-columns: 1fr; gap: 2px; } .rx-k { margin-top: 6px; } }
+  @media (max-width: 640px) { .rx-flow .ev > summary, .rx-flow .ev-row { grid-template-columns: minmax(0, 1fr) auto; } }
   .bubble .wait, .bubble .ph { color: var(--ink-3); }
 
   /* One card per step. Head: number, step, book step, one-line result. Body: the real data. */
@@ -963,7 +952,7 @@
   </section>
   <!-- The results of Reflexion: per task in the chat, one card per trial -->
   <section class="panel" aria-label="Reflexion results">
-    <div class="panel-head"><h2>Results</h2><span class="sub">The trials of each task in the chat</span></div>
+    <div class="panel-head"><h2>Workflow</h2><span class="sub">Each step of each trial, in order</span></div>
     <div class="rx-results" id="rxResults"></div>
   </section>
   </div>
@@ -1726,37 +1715,59 @@ function rxEntryHtml(run, ri, last) {
   const state = !run.done ? `<span class="busy-dot" aria-hidden="true"></span><span id="liveMeta">${esc(rxPhase(run))}</span>` : rxResultText(run);
   return out + `<div class="rx-line">Reflexion<span class="rx-sep">·</span><span class="rx-v">${state}</span></div>`;
 }
-// ---- Results in the Reflexion tab: per task, one compact card per trial (Actor, Evaluator, Self-Reflection), with the
-// prompts and replies behind Details.
-function rxTrialHtml(run, ri, tr, ti) {
-  const key = `rr${ri}t${ti}`, live = !run.done && ti === run.trials.length - 1;
-  const verdict = tr.ev.steps.find(s => s.type === "verdict"), lesson = tr.refl.steps.find(s => s.type === "lesson");
-  const wait = t => `<span class="rx-wait"><span class="busy-dot" aria-hidden="true"></span>${t}</span>`;
-  const ans = String(tr.actor.answer ?? "").trim();
-  const asked = tr.actor.asked;  // ask_user: the run stopped for your answer
-  const actor = asked ? `<span class="rx-asks">${ICON_ASK}Asks you:</span> ${esc(ans)}` : tr.actor.done && !tr.actor.steps.some(s => s.failed) ? (ans ? esc(short(ans.replace(/[$*\\]/g, ""), 220)) : '<span class="ph">No final answer.</span>')
-    : live ? wait("Working…") : '<span class="ph">Stopped.</span>';
-  const evaluator = asked ? '<span class="ph">Not needed: the Actor asked you a question.</span>' : verdict ? (verdict.error ? `<span class="badge bad">No verdict</span>${esc(verdict.error)}` : `${verdictBadge(verdict.e)}<span class="rx-why">${esc(verdict.e.rationale)}</span>`)
-    : live && tr.actor.done ? wait("Auditing…") : "–";
-  const reflection = lesson ? (lesson.text ? esc(lesson.text) : '<span class="ph">No lesson: the reply was empty or cut.</span>')
-    : tr.e?.verdict === "PASS" || asked ? '<span class="ph">Not needed.</span>' : live && verdict ? wait("Writing a lesson…") : "–";
-  const line = (k, v) => `<span class="rx-k">${k}</span><span class="rx-val">${v}</span>`;
-  const done = tr.actor.done && !tr.actor.steps.some(s => s.failed);
-  const details = (tr.lessonsIn.length ? `<p class="lbl">Lessons in the system prompt of the Actor</p><pre class="pre">${esc(Reflexion.lessonsBlock(tr.lessonsIn))}</pre>` : "")
-    + (done ? `<p class="lbl">Trajectory · what the Evaluator and Self-Reflection read</p><pre class="pre">${esc(trajOf(tr.actor).traj)}</pre>` : "")
-    + (tr.ev.steps.length ? `<p class="lbl">Evaluator · ${esc(run.evalModel)}</p>` + tr.ev.steps.map((s, i) => rxRowHtml(s, `${key}e.${i}`, run.evalModel)).join("") : "")
-    + (tr.refl.steps.length ? `<p class="lbl">Self-Reflection · ${esc(run.reflModel)}</p>` + tr.refl.steps.map((s, i) => rxRowHtml(s, `${key}r.${i}`, run.reflModel)).join("") : "");
-  return `<div class="rx-trial${live ? " live" : ""}"><div class="rx-trial-hd"><span class="rx-trial-n">Trial ${tr.n}</span>${tr.lessonsIn.length ? `<span class="rx-in-n">${plural(tr.lessonsIn.length, "lesson")} in</span>` : ""}</div>`
-    + `<div class="rx-grid">${line("Actor", actor)}${line("Evaluator", evaluator)}${line("Self-Reflection", reflection)}</div>`
-    + (details ? `<div class="rx-det">${det(key + "d", "Details", `<div class="rx-det-bd">${details}</div>`)}</div>` : "") + `</div>`;
+// ---- The workflow in the Reflexion tab: per task, the steps of each trial in time order, one row per step, with the
+// role that does it first (Long-term memory, Actor, Environment, Short-term memory, Evaluator, Self-Reflection).
+function rxFlowRows(run, ri, tr, ti) {
+  const key = `rf${ri}t${ti}`, live = !run.done && ti === run.trials.length - 1, a = tr.actor, rows = [];
+  const wait = (who, what) => `<div class="ev now"><div class="ev-row"><span class="who">${who}</span><span class="what"><span class="busy-dot" aria-hidden="true"></span>${what}</span><span class="meta"></span><span class="more"></span></div></div>`;
+  const pre = t => `<pre class="pre rx-lesson">${esc(t)}</pre>`;
+  const n = tr.lessonsIn.length;
+  rows.push(row(`${key}m`, "Long-term memory", tipped(n ? `Gives the Actor ${plural(n, "lesson")} for this task` : "Has no lesson for this task yet",
+    "The harness reads the lessons of this task from the long-term memory and adds the newest ones to the system prompt of the Actor."), n ? plural(n, "lesson") : "", n ? pre(Reflexion.lessonsBlock(tr.lessonsIn)) : ""));
+  // The Actor acts (ReAct): its tool calls go to the environment, the tools; the results come back as observations.
+  const calls = a.steps.filter(s => s.type === "parse" || s.type === "react").flatMap(s => s.type === "react" ? (s.rp.call?.name ? [s.rp.call.name] : []) : s.calls.map(c => c.name || "?"));
+  const runs = a.steps.filter(s => (s.type === "run" && !s.wait) || s.type === "skip");
+  const nCalls = new Set(a.steps.map(s => s.call)).size;
+  if (calls.length || a.done) rows.push(row(`${key}a`, "Actor", tipped(calls.length ? `Acts: ${calls.join(", ")}` : "Acts: no tool call",
+    "The Actor is the agent of the Chat tab (ReAct): it thinks, then calls a tool. Its model calls are in the Chat tab."), plural(nCalls, "model call"), ""));
+  if (runs.length) {
+    const vals = runs.map(s => s.type === "run" ? short(String(s.r.result).replace(/^"|"$/g, ""), 24) : "error");
+    rows.push(row(`${key}e`, "Environment", tipped(`Returns ${plural(runs.length, "observation")}: ${vals.join(", ")}`, "The environment: the tools. Each tool call is an action; its result is an observation that goes back to the Actor."), "", pre(trajOf(a).obs)));
+  }
+  if (!a.done) { if (live) rows.push(wait("Actor", "Works on the task…")); return rows.join(""); }
+  if (a.steps.some(s => s.failed)) { rows.push(row(`${key}x`, "Actor", "Stopped", "", "", "bad")); return rows.join(""); }
+  rows.push(row(`${key}s`, "Short-term memory", tipped(`Holds the trajectory: ${plural(calls.length, "action")}, ${plural(runs.length, "observation")}`,
+    "The trajectory of this trial: what the Actor did and what it observed, in order. The Evaluator and Self-Reflection read it."), "", pre(trajOf(a).traj)));
+  const ans = String(a.answer ?? "").trim();
+  rows.push(row(`${key}o`, "Actor", a.asked ? tipped(`Asks you: ${short(ans, 110)}`, "The Actor calls ask_user. The run stops and waits for your answer in the Chat tab.") : ans ? `Answers: ${esc(short(ans.replace(/[$*\\]/g, ""), 110))}` : "Gives no final answer",
+    "", ans && (a.asked || ans.length > 110) ? pre(ans) : "", ans ? "" : "bad"));
+  if (a.asked) return rows.join("");
+  // Evaluator: internal feedback, a reward. Self-Reflection: the reflective text, from the trajectory and the feedback.
+  const verdict = tr.ev.steps.find(s => s.type === "verdict");
+  const evDetail = () => tr.ev.steps.map((s, i) => rxRowHtml(s, `${key}v.${i}`, run.evalModel)).join("");
+  if (!verdict) { if (live) rows.push(wait("Evaluator", "Audits the trial…")); return rows.join(""); }
+  if (verdict.error) { rows.push(row(`${key}v`, "Evaluator", "Gives no verdict", "", `<p class="hint-s">${esc(verdict.error)}</p>${evDetail()}`, "bad")); return rows.join(""); }
+  const e = verdict.e, pass = e.verdict === "PASS";
+  rows.push(row(`${key}v`, "Evaluator", tipped(`Internal feedback: reward ${pass ? 1 : 0}`,
+    "The Evaluator reads the task and the trajectory and answers: how well did the Actor do? PASS is a reward of 1 and stops the loop; FAIL is 0."),
+    `<span class="rx-v">${verdictBadge(e)}</span>`, `<div class="tao rx-audit"><span class="tao-k">Rationale</span><span class="tao-v">${esc(e.rationale)}</span>${e.remediation ? `<span class="tao-k">Remediation</span><span class="tao-v">${esc(e.remediation)}</span>` : ""}</div>${evDetail()}`));
+  if (pass) { rows.push(row(`${key}p`, "Harness", "Stops the loop: the Evaluator says PASS", "", "")); return rows.join(""); }
+  const lesson = tr.refl.steps.find(s => s.type === "lesson");
+  if (!lesson) { if (live) rows.push(wait("Self-Reflection", "Writes a lesson…")); return rows.join(""); }
+  const rfDetail = tr.refl.steps.map((s, i) => rxRowHtml(s, `${key}r.${i}`, run.reflModel)).join("");
+  rows.push(row(`${key}r`, "Self-Reflection", lesson.text ? tipped(`Reflective text: ${short(lesson.text, 110)}`, "Self-Reflection reads the trajectory with its observations (external feedback) and the Evaluator's audit (internal feedback), and writes a lesson for the next trial.")
+    : "Writes no lesson: the reply was empty or cut", "", (lesson.text ? pre(lesson.text) : "") + rfDetail, lesson.text ? "" : "bad"));
+  if (lesson.text) rows.push(row(`${key}l`, "Long-term memory", tipped("Saves the lesson", `The harness adds the lesson to ${lessonsFile}. The next trial of this task starts with it.`), plural(lesson.count, "lesson"), ""));
+  return rows.join("");
 }
 function renderRxResults() {
   const el = $("rxResults");
   if (!el) return;
   const runs = chat.map((t, i) => [t, i]).filter(([t]) => t.rx);
-  el.innerHTML = !runs.length ? `<div class="hint-s rx-none">No results yet. Turn Reflexion On, then send a task in the Chat tab.</div>`
+  el.innerHTML = !runs.length ? `<div class="hint-s rx-none">No workflow yet. Turn Reflexion On, then send a task in the Chat tab.</div>`
     : runs.map(([run, ri]) => `<div class="rx-run"><div class="rx-run-hd"><span class="rx-task">${esc(run.task)}</span><span class="rx-v">${run.done ? rxResultText(run) : `<span class="busy-dot" aria-hidden="true"></span>${esc(rxPhase(run))}`}</span></div>`
-      + run.trials.map((tr, ti) => rxTrialHtml(run, ri, tr, ti)).join("") + `</div>`).join("");
+      + run.trials.map((tr, ti) => `<div class="rx-flow"><div class="rx-trial-h">Trial ${tr.n}</div>${rxFlowRows(run, ri, tr, ti)}</div>`).join("")
+      + (run.done && run.result === "fail" ? `<div class="rx-flow">${row(`rf${ri}end`, "Harness", `Stops the loop: Max trials (${run.maxTrials || run.trials.length})`, "", "", "bad")}</div>` : "") + `</div>`).join("");
 }
 
 // ---- The Reflexion rows: Evaluator, Self-Reflection, Long-term memory.
