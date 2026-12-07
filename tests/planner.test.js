@@ -84,3 +84,10 @@ test("answersLastStep: only the last step is open and the reply has text", () =>
   assert.equal(P.answersLastStep(st("completed", "completed"), "Done."), false);  // no open step: the normal end
   assert.equal(P.answersLastStep(null, "Done."), false);
 });
+
+test("parseReact: ask_user is a tool call, not the final answer", () => {
+  const r = P.parseReact('THOUGHT: The currency is missing.\nACTION:\n{"tool": "ask_user", "kwargs": {"question": "Which currency?"}}');
+  assert.deepEqual(r.call, { name: "ask_user", args: { question: "Which currency?" }, error: null });
+  assert.equal(r.final, null);
+  assert.equal(P.ASK_USER.params[0].name, "question");
+});
