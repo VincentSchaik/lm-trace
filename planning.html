@@ -338,6 +338,76 @@
   .bubble.assistant.ask { border-left: 3px solid var(--red); }
   .ask-lbl { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 12px; color: var(--ink-3); }
   .ask-lbl svg { color: var(--red); flex: none; }
+
+  /* ---- Reflexion tab: the same settings card, with group labels and three more rows; the log has one card per trial. */
+  .rx-only { display: none !important; }
+  #pane-chat.rx .rx-only { display: block !important; }
+  #pane-chat.rx .chat-only { display: none !important; }
+  #pane-chat.rx .ctl.rx-only { display: grid !important; }
+  .rx-group { padding: 12px 18px 4px; font: 600 11px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+  .rx-group .info { margin-left: 4px; vertical-align: 1px; text-transform: none; letter-spacing: 0; }
+  .opts + .rx-group { margin-top: 6px; }
+  .rx-box { gap: 8px; }
+  .rx-box .lbl-s { margin: 4px 0 0; }
+  .rx-box .lbl-s code { font: 11.5px var(--mono); }
+  .rx-box textarea { min-height: 220px; }
+  .rx-model { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .rx-model .lbl-s { width: 46px; flex: none; margin: 0; }
+  .rx-model .mp-wrap { min-width: 0; }
+  .rx-model .mp-btn { border: 1px solid var(--line); border-radius: 8px; background: var(--field); height: 32px; padding: 0 10px; }
+  .rx-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .rx-foot > .btn { height: 30px; padding: 0 12px; font-size: 13px; }
+  .rx-foot > .hint-s { margin-right: auto; }
+  .rx-foot > .hint-s code { font: 11.5px var(--mono); }
+  .rx-foot details.x { flex: 1 1 100%; }
+  .rx-n { grid-template-columns: minmax(0, 320px); }
+  .mem-empty { padding: 2px 0; }
+  .mem-list { display: grid; gap: 8px; }
+  .mem-task { border: 1px solid var(--line); border-radius: 8px; background: var(--field); overflow: hidden; }
+  .mem-hd { display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 12px; background: var(--paper); border-bottom: 1px solid var(--line); font-size: 13px; }
+  .mem-t { font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mem-n { color: var(--ink-3); font-size: 12px; white-space: nowrap; margin-left: auto; }
+  .mem-items { margin: 0; padding: 4px 12px 8px 30px; display: grid; gap: 6px; font-size: 13px; line-height: 1.5; }
+  .mem-items li { padding-left: 2px; }
+  .mem-items li > span { display: block; }
+  .mem-meta { font-size: 11.5px; color: var(--ink-3); }
+
+  .trial { border: 1px solid var(--line); border-radius: 10px; background: var(--paper); flex: none; overflow: hidden; }
+  .trial-hd { list-style: none; cursor: pointer; user-select: none; display: flex; align-items: center; gap: 10px; padding: 9px 14px; font-size: 13px; }
+  .trial-hd::-webkit-details-marker { display: none; }
+  .trial-hd .chev { width: 12px; height: 12px; transition: transform .15s; }
+  .trial[open] > .trial-hd .chev { transform: rotate(90deg); }
+  .trial-hd:hover, .trial-hd:hover .chev { color: var(--red); }
+  .trial-hd:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; border-radius: 10px; }
+  .trial-n { font-weight: 600; color: var(--ink); }
+  .trial-sum { margin-left: auto; color: var(--ink-3); font-size: 12.5px; white-space: nowrap; }
+  .trial[open] > .trial-hd { border-bottom: 1px solid var(--line); }
+  .trial-bd { padding: 4px 12px 12px; display: flex; flex-direction: column; gap: 8px; background: var(--paper-2); }
+  .rx-role-h { display: flex; align-items: baseline; gap: 8px; margin-top: 8px; font: 600 11px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+  .rx-role-h span { font: 400 12px var(--sans); letter-spacing: 0; text-transform: none; }
+  .rx-v { display: inline-flex; align-items: center; gap: 6px; }
+  .rx-crit { color: var(--ink-2); font-size: 12.5px; }
+  .rx-role .cc-sum { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rx-in { border: 1px solid var(--line); border-radius: 8px; background: var(--field); overflow: hidden; flex: none; }
+  .rx-out { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); font-size: 13.5px; line-height: 1.5; flex: none; }
+  .rx-out-k { color: var(--ink-3); }
+  .rx-out-v { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
+  .rx-more > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 10px; }
+  .rx-more > summary::-webkit-details-marker { display: none; }
+  .rx-more .rx-pv { min-width: 0; flex: 1; }
+  .rx-more[open] .rx-pv { display: none; }
+  .rx-more .more { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; color: var(--ink-3); font-size: 12.5px; white-space: nowrap; }
+  .rx-more[open] .more { font-size: 0; }
+  .rx-more[open] .more::before { content: "Show less"; font-size: 12.5px; }
+  .rx-more .more .chev { width: 14px; height: 14px; }
+  .rx-more[open] .more .chev { transform: rotate(90deg); }
+  .rx-more > summary:hover .more { color: var(--red); }
+  .rx-more[open] > summary { justify-content: flex-end; }
+  .rx-audit { border-bottom: 0; padding: 4px 0; }
+  .rx-audit .tao-v { white-space: pre-wrap; }
+  .pre.rx-lesson { white-space: pre-wrap; }
+  .bubble.rx-res .rx-res-h { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 12px; color: var(--ink-3); white-space: normal; }
+  @media (max-width: 640px) { .rx-out { grid-template-columns: 1fr; gap: 2px; } .trial-sum { display: none; } }
   .bubble .wait, .bubble .ph { color: var(--ink-3); }
 
   /* One card per step. Head: number, step, book step, one-line result. Body: the real data. */
@@ -704,6 +774,8 @@
   <header class="top">
     <h1>Planning</h1>
     <select id="chatModel" class="field" aria-label="Chat model" hidden></select>
+    <select id="evalModel" class="field" aria-label="Evaluator model" hidden></select>
+    <select id="reflModel" class="field" aria-label="Self-Reflection model" hidden></select>
     <span class="spacer"></span>
     <button type="button" id="resetAll" class="hdr-btn" title="Clear the chat and set all the settings back to their defaults.">Reset all</button>
     <button type="button" id="theme" class="hdr-btn" aria-label="Toggle dark mode" data-tooltip="Toggle dark mode">
@@ -720,6 +792,7 @@
           <li><b>Task decomposition</b> · <i>Thought</i>. The model splits the task into smaller steps: the plan. It writes the plan in its reasoning, in a THOUGHT, or with the update_plan tool.</li>
           <li><b>Action sequencing</b> · <i>Model call 1, Model call 2…</i>. Each model call gives a thought, an action (a tool call) and an observation (the tool result). The harness sends the observation back and calls the model again.</li>
           <li><b>Stopping</b> · <i>Final answer</i>. The loop ends when the model gives the final answer, or when it reaches Max model calls.</li>
+          <li><b>Reflecting</b> · <i>Reflexion tab</i>. The Actor does the task. The Evaluator audits the trial: PASS ends the loop. After a FAIL, Self-Reflection writes a lesson, and the next trial starts with it. The lessons are the long-term memory.</li>
           <li><b>Asking</b> · <i>ask_user</i>. When the task is not clear, the model can ask you a question with the ask_user tool. The harness shows the question and ends the turn. Your next message is the answer, and the loop continues.</li>
         </ol>
         <p>The planners: <b>None</b> makes one model call, with no loop. <b>ReAct prompt</b> adds instructions to the system prompt: the model writes THOUGHT and ACTION as plain text, and the harness parses them. This also works with models that were not trained for tools. <b>ReAct native</b> uses what the model learned in training: its reasoning is the thought, and its tool call is the action. <b>Plan first</b> asks the model to write its plan with the update_plan tool and to mark each step when it is done. The harness shows the plan above the model calls.</p>
@@ -729,14 +802,16 @@
   <div class="tabbox">
   <div class="tabs" role="tablist" aria-label="Views">
     <button type="button" role="tab" data-tab="chat" aria-selected="true">Chat</button>
+    <button type="button" role="tab" data-tab="reflexion" aria-selected="false">Reflexion</button>
     <button type="button" role="tab" data-tab="tools" aria-selected="false">Tools</button>
   </div>
 
   <div class="tabpane" id="pane-chat" role="tabpanel">
   <section class="panel" aria-label="Chat">
     <div class="panel-head"><button type="button" id="newChat" class="btn ghost" title="Start a new chat: clear the conversation. The settings and the tools stay.">New</button>
-      <div class="perm-wrap chats-wrap"><button type="button" id="chatsBtn" class="btn ghost" aria-haspopup="menu" aria-expanded="false" aria-controls="chatsMenu" title="Archived chats: each chat is archived when a message finishes. Open one to view it again, read only.">Archived</button>
+      <div class="perm-wrap chats-wrap chat-only"><button type="button" id="chatsBtn" class="btn ghost" aria-haspopup="menu" aria-expanded="false" aria-controls="chatsMenu" title="Archived chats: each chat is archived when a message finishes. Open one to view it again, read only.">Archived</button>
         <div class="perm-menu chats-menu" id="chatsMenu" role="menu" aria-label="Archived chats" hidden></div></div></div>
+    <div class="rx-group rx-only">Actor<span class="info sm" tabindex="0" data-tip-title="Actor" data-tip="The agent that does the task: the planner loop of this page, with your System prompt, the tools and the model in the message box. It runs again in each trial, with a fresh history (the short-term memory) and the lessons of the earlier trials. It gets no ask_user: no one answers in a trial.">i</span></div>
     <!-- System prompt: the same row as on the Trace page. Sent first, in every model call. -->
     <div class="opts sysrow">
       <details class="opt" id="optSystem">
@@ -801,6 +876,49 @@
             <div class="ctl-label"><label for="maxCalls">Max model calls</label><span class="info" tabindex="0" data-tip-title="Max model calls" data-tip="A guardrail of the harness: it stops after this many model calls for one message. Without a limit, a model that never gives the final answer would run forever.">i</span></div>
             <div class="ctl-row"><input type="range" id="maxCalls" min="1" max="20" step="1" aria-describedby="maxCallsV"><output id="maxCallsV"></output></div>
           </div>
+          <div class="ctl ctl-calls rx-only">
+            <div class="ctl-label"><label for="maxTrials">Max trials</label><span class="info" tabindex="0" data-tip-title="Max trials" data-tip="A guardrail of the Reflexion loop: the most trials for one task. A trial is one full run of the Actor, then the Evaluator. The loop ends at the first PASS, or after this many trials.">i</span></div>
+            <div class="ctl-row"><input type="range" id="maxTrials" min="1" max="5" step="1" aria-describedby="maxTrialsV"><output id="maxTrialsV"></output></div>
+          </div>
+        </div>
+      </details>
+    </div>
+    <!-- Reflexion: the two roles that judge and reflect, and the long-term memory. Only in the Reflexion tab. -->
+    <div class="rx-group rx-only">Reflexion<span class="info sm" tabindex="0" data-tip-title="Reflexion" data-tip="Two more model roles and a memory. The Evaluator audits each trial and gives the verdict: PASS ends the loop. After a FAIL, Self-Reflection writes a lesson. The lesson goes into the long-term memory, and the next trial of the task starts with it.">i</span></div>
+    <div class="opts sysrow rx-only">
+      <details class="opt" id="optEval">
+        <summary><span class="chev"></span><span class="opt-title">Evaluator</span><span class="opt-state" id="stEval"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Evaluator" data-tip="A model call after each trial. It audits the trajectory and the final output of the Actor against a rubric, and returns a verdict: PASS or FAIL. This is the stop rule of the loop. It can be a different, larger model than the Actor.">i</span></span></summary>
+        <div class="note-box rx-box">
+          <div class="rx-model"><span class="lbl-s">Model</span><div id="evalPick"></div><span class="hint-s" id="evalFixed"></span></div>
+          <p class="lbl-s">Prompt · each <code>{{name}}</code> becomes the data of the trial</p>
+          <textarea id="evalPrompt" class="input" spellcheck="false" aria-label="Evaluator prompt"></textarea>
+          <div class="rx-foot"><button type="button" class="btn ghost" id="evalReset" title="Use the first prompt again">Reset prompt</button><span id="evalSchema"></span></div>
+        </div>
+      </details>
+    </div>
+    <div class="opts sysrow rx-only">
+      <details class="opt" id="optRefl">
+        <summary><span class="chev"></span><span class="opt-title">Self-Reflection</span><span class="opt-state" id="stRefl"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Self-Reflection" data-tip="A model call after each failed trial. It reads the full trajectory and the audit of the Evaluator, and writes one lesson: why the trial failed, and what to do differently. The harness saves the lesson in the long-term memory.">i</span></span></summary>
+        <div class="note-box rx-box">
+          <div class="rx-model"><span class="lbl-s">Model</span><div id="reflPick"></div></div>
+          <p class="lbl-s">Prompt · each <code>{{name}}</code> becomes the data of the trial</p>
+          <textarea id="reflPrompt" class="input" spellcheck="false" aria-label="Self-Reflection prompt"></textarea>
+          <div class="rx-foot"><button type="button" class="btn ghost" id="reflReset" title="Use the first prompt again">Reset prompt</button></div>
+        </div>
+      </details>
+    </div>
+    <div class="opts sysrow rx-only">
+      <details class="opt" id="optMem">
+        <summary><span class="chev"></span><span class="opt-title">Long-term memory</span><span class="opt-state" id="stMem"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Long-term memory" data-tip="The lessons of Self-Reflection, kept between trials and between sessions in a Markdown file. At the start of a trial, the harness adds the newest lessons of the same task to the system prompt of the Actor.">i</span></span></summary>
+        <div class="note-box rx-box">
+          <div class="sampling rx-n">
+            <div class="ctl">
+              <div class="ctl-label"><label for="lessonsN">Lessons per trial</label><span class="info" tabindex="0" data-tip-title="Lessons per trial" data-tip="How many lessons of the same task the Actor gets, the newest ones.&#10;0|No memory: each trial starts again with nothing. Compare it with Reflexion.&#10;1 or more|The Actor gets the lessons in its system prompt.">i</span></div>
+              <div class="ctl-row"><input type="range" id="lessonsN" min="0" max="10" step="1" aria-describedby="lessonsNV"><output id="lessonsNV"></output></div>
+            </div>
+          </div>
+          <div id="memList"></div>
+          <div class="rx-foot"><span class="hint-s">Saved in <code id="memFile">reflexion-memory/lessons.md</code></span><button type="button" class="btn ghost warn" id="memClear" title="Delete all the lessons of all the tasks">Clear all</button></div>
         </div>
       </details>
     </div>
@@ -848,6 +966,7 @@
 </div>
 
 <script src="/planner.js"></script>
+<script src="/reflexion.js"></script>
 <script src="/composer.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -995,6 +1114,9 @@ const TYPES = ["string", "number", "integer", "boolean"];
 const NAME_RE = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
 let tools = [];
 const active = () => tools.filter(t => t.on);
+// The tools the model gets now: in a Reflexion trial, not ask_user (no one is there to answer).
+var actorCtx = null;  // var: the Actor of a Reflexion trial, while it runs (runTurn)
+const usable = () => active().filter(t => !(actorCtx?.noAsk && t.kind === "harness"));
 const clone = x => JSON.parse(JSON.stringify(x));
 // The JSON schema of a tool, in the OpenAI format that the book uses (tool_schema, page 183).
 function schemaOf(t) {
@@ -1004,7 +1126,7 @@ function schemaOf(t) {
 }
 const signature = t => `${t.name}(${t.params.map(p => `${p.name}${p.required ? "" : "?"}: ${p.type}`).join(", ")})`;
 // The text note of the page: one line per tool, as the book's Tools.descriptions.
-const toolLines = () => active().map(t => `\`${t.name}\`: ${t.description.replace(/\.$/, "")}: ${signature(t)}`).join("\n");
+const toolLines = () => usable().map(t => `\`${t.name}\`: ${t.description.replace(/\.$/, "")}: ${signature(t)}`).join("\n");
 // The planner's instructions, added to the system prompt after your System prompt. You can edit them in the Planner row.
 // ReAct prompt: the ReAct instructions and the tool note ({tools} becomes one line per tool that is on).
 const PLAN_TEXT_DEFAULT = { react: `${Planner.REACT_PROMPT}\n\n${NOTE_DEFAULT}`, plan: Planner.PLAN_PROMPT };
@@ -1033,7 +1155,7 @@ function saveTools() {
     .catch(e => { $("error").textContent = `Tools not saved: ${e.message}`; }), 400);
 }
 
-const S_DEFAULT = { planner: "native", keepGoing: "on", perm: "allow", temp: 0, maxTokens: 2048, maxCalls: 15 };
+const S_DEFAULT = { planner: "native", keepGoing: "on", perm: "allow", temp: 0, maxTokens: 2048, maxCalls: 15, maxTrials: 3, lessonsN: 3 };
 const S = { ...S_DEFAULT };
 try { Object.assign(S, JSON.parse(localStorage.getItem("planPage") || "{}")); Object.assign(planText, JSON.parse(localStorage.getItem("planText") || "{}")); } catch {}
 if (!["none", "react", "native", "plan"].includes(S.planner)) S.planner = "native";
@@ -1053,7 +1175,7 @@ function renderSampling() {
 // The closed rows: the values, in the same words as on the other pages.
 function renderRowStates() {
   $("stInf").textContent = [`Temperature ${(+S.temp).toFixed(1)}`, `Max tokens ${S.maxTokens.toLocaleString()}`, ctxSummary].filter(Boolean).join(" · ");
-  $("stHarness").textContent = `Keep going ${S.keepGoing === "on" ? "On" : "Off"} · Max model calls ${S.maxCalls}`;
+  $("stHarness").textContent = `Keep going ${S.keepGoing === "on" ? "On" : "Off"} · Max model calls ${S.maxCalls}${S.tab === "reflexion" ? ` · Max trials ${S.maxTrials}` : ""}`;
 }
 function setSeg(id, v) {
   S[id] = v;
@@ -1085,6 +1207,7 @@ async function loadModels() {
     $("chatModel").replaceChildren(...keys.map(k => new Option(k)));
     let saved = null; try { saved = localStorage.getItem("planModel"); } catch {}
     $("chatModel").value = keys.includes(saved) ? saved : keys.find(k => /gemma-4-e4b/i.test(k)) || keys.find(k => k === "google/gemma-4-12b") || keys.find(k => trained(k)) || keys[0];
+    fillRoleModels(keys);
   } catch (e) { $("error").textContent = `LM Studio unreachable: ${e.message || e}`; }
   renderCtx(); renderChat(true);  // the context meter needs the model list
 }
@@ -1351,9 +1474,301 @@ const openKeys = new Set();  // the open ▸ sections, kept when the chat draws 
 let stats = { calls: 0, tools: 0, tokens: 0, ctx: 0 };
 // New chat: clear the chat, the history and the counts. The tools and the settings stay.
 function newChat() {
+  if (S.tab === "reflexion") { rxRuns = []; stats = RX_STATS(); openKeys.clear(); closedTrials.clear(); return; }
   chat = []; history = []; stats = { calls: 0, tools: 0, tokens: 0, ctx: 0 }; openKeys.clear(); rawKeys.clear();
   chatId = null; viewing = null; renderViewBar();
 }
+
+// ---- Reflexion: the Actor (the planner loop above) runs the task; the Evaluator audits the trial; after a FAIL,
+// Self-Reflection writes a lesson for the long-term memory, and the next trial starts with it (reflexion.js).
+const RX_TEXT_DEFAULT = { eval: Reflexion.EVAL_PROMPT, refl: Reflexion.REFL_PROMPT };
+let rxText = { ...RX_TEXT_DEFAULT };
+try { Object.assign(rxText, JSON.parse(localStorage.getItem("planRxText") || "{}")); } catch {}
+const keepRx = () => { try { localStorage.setItem("planRxText", JSON.stringify(rxText)); } catch {} };
+let rxRuns = [];
+let lessons = [], lessonsFile = "reflexion-memory/lessons.md";
+const RX_STATS = () => ({ calls: 0, tools: 0, tokens: 0, ctx: 0, trials: 0 });
+let rxStats = RX_STATS(), chatStats = null;  // the counts of the tab that is not on screen
+const closedTrials = new Set();  // trials you closed: the newest trial is open until you close it
+const isRx = () => S.tab === "reflexion";
+
+async function loadLessons() {
+  try { const j = await fetch("/reflexion-lessons").then(r => r.json()); lessons = Reflexion.parseLessons(j.text); lessonsFile = j.file || lessonsFile; }
+  catch { lessons = []; }
+  renderMem();
+}
+async function saveLessons() {
+  const r = await fetch("/reflexion-lessons", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: Reflexion.formatLessons(lessons) }) });
+  if (!r.ok) throw new Error("The lesson was not saved.");
+}
+
+// The trial as text for the Evaluator and Self-Reflection: what the Actor did, in order. Each action is on one line with
+// its observation, so an argument that does not come from an earlier result is easy to see. Several calls in one reply
+// are marked: the model wrote them before it had any of their results. Also the observations alone. The thinking (reasoning_content) is not in it: it can be long, and the Actor's actions are the record.
+function trajOf(turn) {
+  const traj = [], obs = [];
+  let n = 0;
+  const pair = (s, name, args, result) => { n++; obs.push(`${n}. ${name}(${args}) -> ${result}`); traj.push(`[call ${s.call}] ACTION: ${name}(${args}) -> OBSERVATION: ${result}`); };
+  for (const s of turn.steps) {
+    if (s.type === "react") {
+      if (s.rp.thought) traj.push(`[call ${s.call}] THOUGHT: ${short(s.rp.thought, 500)}`);
+      if (s.rp.final != null) traj.push(`[call ${s.call}] ACTION: final_answer`);
+      else if (!s.rp.call?.name) traj.push(`[call ${s.call}] ACTION: none${s.rp.call?.error ? ` (${s.rp.call.error})` : ""}`);
+    } else if (s.type === "parse") {
+      const text = cleanText(s.text || "");
+      if (s.calls.length && text) traj.push(`[call ${s.call}] TEXT: ${short(text, 300)}`);
+      // Calls in one reply are written before any of their results: an argument cannot come from a result of the same reply.
+      if (s.calls.length > 1) traj.push(`[call ${s.call}] ${s.calls.length} tool calls in one reply, written before any of their results:`);
+      if (!s.calls.length) traj.push(`[call ${s.call}] ANSWER (no tool call)`);
+    } else if (s.type === "run" && !s.wait) pair(s, s.c.name, argText(s.args), short(s.r.result, 400));
+    else if (s.type === "skip") pair(s, s.c.name || "?", s.c.args ? argText(s.c.args) : "", short(s.text, 300));
+    else if (s.type === "decide" && !s.ok) pair(s, s.c.name, argText(s.args), "denied by the user");
+    else if (s.type === "nudge") traj.push(`[call ${s.call}] HARNESS: keep going (no action)`);
+    else if (s.type === "stop") traj.push(`HARNESS: stopped at Max model calls (${s.call})`);
+  }
+  return { traj: traj.join("\n") || "(no steps)", obs: obs.join("\n") || "(no tool calls)" };
+}
+// One model call of a judging role (Evaluator, Self-Reflection): a prompt in, text out. Steps: prompt, reply.
+async function roleCall(part, kind, model, prompt, extra) {
+  const body = { model, messages: [{ role: "user", content: prompt }], temperature: kind === "eval" ? 0 : +S.temp, max_tokens: S.maxTokens, stream: false,
+    ...extra, ...Composer.reasoningFields(model) };
+  await must({ who: "Harness", text: kind === "eval" ? "Filling the evaluator prompt" : "Filling the self-reflection prompt" });
+  step(part, { type: "rprompt", kind, body: clone(body) });
+  await must({ who: "Harness", text: "Sending request" });
+  const reply = step(part, { type: "rreply", kind, wait: true, model, t0: Date.now() });
+  const j = await post("/v1/chat/completions", body, ctrl.signal);
+  stats.calls++; stats.tokens += j.usage?.total_tokens || 0;
+  const msg = j.choices?.[0]?.message || {};
+  Object.assign(reply, { wait: false, msg, usage: j.usage, finish: j.choices?.[0]?.finish_reason, ms: Date.now() - reply.t0 });
+  renderChat();
+  return cleanText(msg.content || "", model);
+}
+
+async function runReflexion(task) {
+  const actorModel = $("chatModel").value;
+  if (!actorModel) throw new Error("Select a chat model for the Actor.");
+  const evalModel = $("evalModel").value || actorModel, reflModel = $("reflModel").value || evalModel;
+  const run = { task, trials: [], t0: Date.now(), done: false, result: null, answer: null, actorModel, evalModel, reflModel, planner: S.planner };
+  rxRuns.push(run);
+  try {
+    for (let n = 1; n <= S.maxTrials; n++) {
+      const lessonsIn = Reflexion.lessonsFor(lessons, task, S.lessonsN);
+      const trial = { n, lessonsIn, t0: Date.now(), actor: { user: task, steps: [], answer: null, done: false, t0: Date.now(), planner: S.planner, plan: null, planV: 0 },
+        ev: { steps: [] }, refl: { steps: [] }, e: null, lesson: null };
+      run.trials.push(trial); stats.trials++;
+      renderChat();
+      // 1. Actor: a fresh history (short-term memory); the lessons go into its system prompt.
+      await runTurn(task, { turn: trial.actor, hist: [], noAsk: true, sysExtra: Reflexion.lessonsBlock(lessonsIn) });
+      const out = trial.actor.answer != null && String(trial.actor.answer).trim() ? String(trial.actor.answer).trim() : "(no final answer)";
+      const { traj, obs } = trajOf(trial.actor);
+      // 2. Evaluator: the rubric, the data of the trial, and a JSON schema for the reply (structured output).
+      const evText = await roleCall(trial.ev, "eval", evalModel, Reflexion.fill(rxText.eval, { user_prompt: task, system_constraints: $("system").value.trim() || "(none)",
+        trajectory: traj, tool_outputs: obs, final_output: out }), { response_format: { type: "json_schema", json_schema: { name: "evaluation", strict: true, schema: Reflexion.EVAL_SCHEMA } } });
+      await must({ who: "Harness", text: "Reading the verdict" });
+      const v = Reflexion.parseVerdict(evText);
+      step(trial.ev, { type: "verdict", e: v.e, error: v.error });
+      if (v.error) { run.result = "error"; run.answer = out; break; }
+      trial.e = v.e;
+      if (v.e.verdict === "PASS") { run.result = "pass"; run.answer = out; break; }
+      // 3. Self-Reflection: the full trajectory and the audit; one lesson.
+      const before = Reflexion.lessonsFor(lessons, task, 100);
+      const lesson = Reflexion.oneLine(await roleCall(trial.refl, "refl", reflModel, Reflexion.fill(rxText.refl, { user_prompt: task, trajectory: `${traj}\n\nTool observations:\n${obs}`,
+        final_output: out, evaluation: JSON.stringify(v.e, null, 2), lessons: before.map(l => `- ${Reflexion.oneLine(l.text)}`).join("\n") || "(none)" }), {}));
+      // 4. The harness saves the lesson: the long-term memory.
+      await must({ who: "Harness", text: "Saving lesson" });
+      if (lesson) {
+        lessons.push({ task: Reflexion.oneLine(task), date: Reflexion.stamp(), trial: n, criterion: v.e.failed_criterion || "NONE", text: lesson });
+        trial.lesson = lesson;
+        let saved = true;
+        try { await saveLessons(); } catch { saved = false; }
+        step(trial.refl, { type: "lesson", text: lesson, saved, count: Reflexion.lessonsFor(lessons, task, 100).length });
+        renderMem();
+      } else step(trial.refl, { type: "lesson", text: "", saved: false, count: before.length });
+      if (n === S.maxTrials) { run.result = "fail"; run.answer = out; }
+    }
+  } catch (e) {
+    const stopped = e.name === "AbortError";
+    run.stopped = stopped;
+    run.trials.forEach(t => [t.ev, t.refl].forEach(p => p.steps.forEach(st => { if (st.wait) { st.wait = false; st.failed = stopped ? "Stopped" : "Failed"; } })));
+    throw e;
+  } finally { run.done = true; run.t1 = Date.now(); renderChat(); }
+}
+
+// ---- Rendering the Reflexion log: per task, one card per trial: the Actor (its model calls), the Evaluator and
+// Self-Reflection (each one model call), then the result.
+const CRIT = { NONE: "None", FAITHFULNESS: "Faithfulness", TOOL_VALIDITY: "Tool validity", CONSTRAINT_ADHERENCE: "Constraint adherence", TASK_COMPLETION: "Task completion" };
+const verdictBadge = e => !e ? "" : e.verdict === "PASS" ? `<span class="badge blue">PASS</span>`
+  : `<span class="badge bad">FAIL</span><span class="rx-crit">${esc(CRIT[e.failed_criterion] || e.failed_criterion)}</span>`;
+function rxRowHtml(s, k, model) {
+  if (s.failed) return row(k, "Model", `No reply: ${s.failed.toLowerCase()}`, "", "", "bad");
+  if (s.type === "rprompt") {
+    const ev = s.kind === "eval", { messages, ...rest } = s.body;
+    return row(k, "Harness", tipped(ev ? "Filling the evaluator prompt" : "Filling the self-reflection prompt",
+      ev ? "The harness puts the data of the trial into each {{name}} of the prompt: the task, your System prompt, the trajectory, the tool observations and the final output. It sends the prompt as one user message, with a JSON schema for the reply (structured output) and temperature 0."
+        : "The harness puts the data of the trial into the prompt: the task, the trajectory with the tool observations, the final output, the audit of the Evaluator and the earlier lessons of this task."),
+      plural(messages[0].content.length, "character"), msgRows(messages, Infinity, k + "m") + det(k + "p", "Parameters", `<pre class="pre">${esc(JSON.stringify(rest, null, 2))}</pre>`, `${Object.keys(rest).length}`));
+  }
+  if (s.type === "rreply") {
+    if (s.wait) return row(k, "Model", `<span class="busy-dot" aria-hidden="true"></span><span data-since="${s.t0}">Generating tokens…</span>`, "", "");
+    const think = String(s.msg.reasoning_content ?? s.msg.reasoning ?? "").trim(), n = s.usage?.completion_tokens;
+    const body = (think ? det(k + "rc", `Thinking <span class="rc-n">(${think.length.toLocaleString()} characters)</span>`, `<div class="rc-full">${esc(think)}</div>`) : "")
+      + `<p class="lbl">${s.kind === "eval" ? "content · JSON that fits the schema" : "content"}</p><pre class="pre">${esc(s.msg.content || "")}</pre>`;
+    return row(k, "Model", tipped(s.kind === "eval" ? "Evaluating" : "Reflecting", `${model} writes the ${s.kind === "eval" ? "audit" : "lesson"}. finish_reason: ${s.finish || "?"}.`),
+      `${n != null ? plural(n, "token") : ""}${s.finish === "length" ? " · cut" : ""}`, body, s.finish === "length" ? "bad" : "");
+  }
+  if (s.type === "verdict") {
+    if (s.error) return row(k, "Harness", tipped("Reading the verdict", "The harness reads the JSON of the Evaluator."), "No verdict", `<p class="hint-s">${esc(s.error)} The loop ends.</p>`, "bad");
+    const e = s.e, line = (key, v) => `<span class="tao-k">${esc(key)}</span><span class="tao-v">${esc(v)}</span>`;
+    return row(k, "Harness", tipped("Reading the verdict", "The harness reads verdict from the JSON. PASS ends the loop. FAIL starts Self-Reflection."),
+      `<span class="rx-v">${verdictBadge(e)}</span>`, `<div class="tao rx-audit">${line("Rationale", e.rationale)}${line("Failed criterion", CRIT[e.failed_criterion] || e.failed_criterion)}${line("Remediation", e.remediation ?? "null")}</div>`);
+  }
+  if (s.type === "lesson") {
+    if (!s.text) return row(k, "Harness", "Saving lesson", "Empty reply: nothing saved", "", "bad");
+    return row(k, "Harness", tipped("Saving lesson", `The harness adds the lesson to the long-term memory, ${lessonsFile}. The next trial of this task starts with it.`),
+      s.saved ? `${plural(s.count, "lesson")} for this task` : "Not saved", `<pre class="pre rx-lesson">${esc(s.text)}</pre>`, s.saved ? "" : "bad");
+  }
+  return "";
+}
+// A card for the Evaluator or Self-Reflection: one model call, its rows, and a one-line summary when closed.
+function roleCard(key, model, part, sum, live) {
+  const rows = part.steps.map((s, i) => { const h = rxRowHtml(s, `${key}.${i}`, model); return Date.now() - s.born < 400 ? h.replace(/^<(details|div) class="ev/, m => m + " new") : h; }).join("");
+  return `<details class="callcard rx-role" data-key="${key}"${openKeys.has(key) ? " open" : ""}><summary class="callcard-hd"><span class="chev"></span><span class="cc-title">Model call 1</span>`
+    + `<span class="cc-sum">${live ? '<span class="busy-dot" aria-hidden="true"></span>' : ""}${sum}</span></summary>${rows}</details>`;
+}
+function trialHtml(run, ri, tr, ti, lastRun) {
+  const key = `rx${ri}t${ti}`, newest = lastRun && ti === run.trials.length - 1;
+  const open = openKeys.has(key) || (newest && !closedTrials.has(key));
+  const a = tr.actor, calls = new Set(a.steps.map(s => s.call)).size;
+  const live = !run.done && ti === run.trials.length - 1;
+  // The Actor: the model call cards, as in the Chat tab; a call that waits for Allow or Deny is open.
+  const groups = new Map();
+  a.steps.forEach((s, si) => {
+    const h = rowHtml(s, `${key}a.${si}`).replace(/^<(details|div) class="ev/, m => m + (Date.now() - s.born < 400 ? " new" : ""));
+    const g = groups.get(s.call) || { rows: "", steps: [] }; g.rows += h; g.steps.push(s); groups.set(s.call, g);
+  });
+  if (live && pending && !a.done) { const g = groups.get(pending.next.call) || { rows: "", steps: [] }; g.rows += pendingRow(pending); g.ask = true; groups.set(pending.next.call, g); }
+  const cards = [...groups].map(([c, g]) => callCard(`${key}c${c}`, c, g.steps, g.rows, g.ask)).join("");
+  const lessonsIn = tr.lessonsIn.length ? `<div class="rx-in">${row(`${key}in`, "Harness", tipped("Adding lessons", "From the long-term memory: the newest lessons of this task (Lessons per trial). The harness adds them to the system prompt of the Actor, after your System prompt and the planner instructions."),
+    plural(tr.lessonsIn.length, "lesson"), `<pre class="pre rx-lesson">${esc(Reflexion.lessonsBlock(tr.lessonsIn))}</pre>`)}</div>` : "";
+  // The final output of the Actor: not for a trial that was stopped or failed (no output to judge).
+  const ans = a.answer != null ? String(a.answer).trim() : "", long = ans.length > 160 || ans.split("\n").length > 2;
+  const outV = !ans ? '<span class="ph">No final answer.</span>'
+    : long ? `<details class="rx-more" data-key="${key}o"${openKeys.has(key + "o") ? " open" : ""}><summary><span class="rx-pv">${esc(short(ans.replace(/[$*\\]/g, ""), 150))}</span><span class="more">Show all<span class="chev"></span></span></summary><div class="rx-full">${fmt(ans)}</div></details>`
+    : fmt(ans);
+  const out = a.done && !a.steps.some(s => s.failed) ? `<div class="rx-out"><span class="rx-out-k">Final output</span><span class="rx-out-v">${outV}</span></div>` : "";
+  const evLive = live && a.done && !tr.ev.steps.some(s => s.type === "verdict"), rfLive = live && tr.refl.steps.length && !tr.refl.steps.some(s => s.type === "lesson");
+  const verdict = tr.ev.steps.find(s => s.type === "verdict");
+  const evCard = tr.ev.steps.length ? roleCard(`${key}e`, run.evalModel, tr.ev, verdict ? (verdict.error ? "No verdict" : `<span class="rx-v">${verdictBadge(verdict.e)}</span>`) : "Auditing…", evLive) : "";
+  const lessonStep = tr.refl.steps.find(s => s.type === "lesson");
+  const rfCard = tr.refl.steps.length ? roleCard(`${key}r`, run.reflModel, tr.refl, lessonStep ? esc(lessonStep.text ? short(lessonStep.text, 90) : "No lesson") : "Reflecting…", rfLive) : "";
+  const sum = [plural(calls, "model call"), tr.lessonsIn.length ? `${plural(tr.lessonsIn.length, "lesson")} in` : ""].filter(Boolean).join(" · ");
+  return `<details class="trial${live ? " live" : ""}" data-trial="${key}"${open ? " open" : ""}><summary class="trial-hd"><span class="chev"></span><span class="trial-n">Trial ${tr.n}</span>`
+    + `<span class="rx-v">${live && !verdict ? '<span class="busy-dot" aria-hidden="true"></span>' : verdict?.e ? verdictBadge(verdict.e) : ""}</span><span class="trial-sum">${esc(sum)}</span></summary>`
+    + `<div class="trial-bd"><div class="rx-role-h">Actor<span>${esc(run.actorModel)} · ${esc(PLANNERS[run.planner]?.[0] || run.planner)}</span></div>${lessonsIn}${planBox(a)}${cards}${out}`
+    + (evCard ? `<div class="rx-role-h">Evaluator<span>${esc(run.evalModel)} · temperature 0</span></div>${evCard}` : "")
+    + (rfCard ? `<div class="rx-role-h">Self-Reflection<span>${esc(run.reflModel)}</span></div>${rfCard}` : "") + `</div></details>`;
+}
+function rxResult(run, ri) {
+  if (!run.done) return "";
+  if (run.stopped) return `<div class="bubble assistant"><span class="ph">Stopped.</span></div>`;
+  if (!run.result) return "";
+  const n = run.trials.length, saved = run.trials.filter(t => t.lesson).length;
+  const head = run.result === "pass" ? `<span class="badge blue">PASS</span>${n === 1 ? "in the first trial" : `in trial ${n}, after ${plural(n - 1, "failed trial")}`}`
+    : run.result === "error" ? `<span class="badge bad">No verdict</span>the Evaluator reply has no valid JSON`
+    : `<span class="badge bad">FAIL</span>no pass after ${plural(n, "trial")} · ${plural(saved, "lesson")} saved for the next run`;
+  const calls = run.trials.reduce((k, t) => k + new Set(t.actor.steps.map(s => s.call)).size + (t.ev.steps.length ? 1 : 0) + (t.refl.steps.length ? 1 : 0), 0);
+  return `<div class="bubble assistant rx-res"><span class="rx-res-h">${head}</span>${fmt(run.answer || "")}</div>`
+    + `<div class="ans-bar"><button type="button" class="ans-btn" data-rx-copy="${ri}" title="Copy the answer" aria-label="Copy the answer">${ICON_RX_COPY}</button><div class="tok-meta assistant"><span>${fmtSecs((run.t1 - run.t0) / 1000)}</span> · <span>${plural(calls, "model call")}</span></div></div>`;
+}
+function renderRx(hold) {
+  const log = $("log"), atEnd = !hold && log.scrollHeight - log.scrollTop - log.clientHeight < 80, top = log.scrollTop;
+  log.innerHTML = !rxRuns.length
+    ? `<div class="chat-empty">Give the Actor a task, or choose an example below. It runs in trials until the Evaluator says PASS.</div>`
+    : rxRuns.map((run, ri) => `<div class="bubble user">${esc(run.task)}</div><div class="tok-meta user" aria-hidden="true">&nbsp;</div>`
+      + run.trials.map((tr, ti) => trialHtml(run, ri, tr, ti, ri === rxRuns.length - 1)).join("") + rxResult(run, ri)
+      + (!run.done && ri === rxRuns.length - 1 ? `<div class="tok-meta assistant" id="liveMeta">${fmtSecs((Date.now() - run.t0) / 1000)}</div>` : "")).join("");
+  log.scrollTop = atEnd ? log.scrollHeight : top;
+  const nl = lessons.length;
+  $("stats").innerHTML = `<span title="The trials of this view: one full run of the Actor, then the Evaluator">Trials <b>${stats.trials || 0}</b></span>`
+    + `<span title="The lessons in the long-term memory, of all the tasks">Lessons <b>${nl}</b></span>`
+    + `<span title="The tools that are on: the Actor gets them (not ask_user)">Tools <b>${usableRx().length}</b></span>`
+    + `<span title="The tool calls of the Actor: the harness ran each one">Tools called <b>${stats.tools}</b></span>`
+    + `<span title="All the model calls: the Actor, the Evaluator and Self-Reflection">Model calls <b>${stats.calls}</b></span>`;
+}
+const usableRx = () => active().filter(t => t.kind !== "harness");
+const ICON_RX_COPY = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>';
+document.addEventListener("click", e => { const c = e.target.closest("[data-rx-copy]"); if (c) Composer.copyAns(c, (rxRuns[+c.dataset.rxCopy]?.answer || "").trim()); });
+document.addEventListener("toggle", e => {
+  const d = e.target; if (!d.matches?.("details.trial")) return;
+  if (d.open) { openKeys.add(d.dataset.trial); closedTrials.delete(d.dataset.trial); } else { openKeys.delete(d.dataset.trial); closedTrials.add(d.dataset.trial); }
+}, true);
+
+// ---- The Reflexion rows: Evaluator, Self-Reflection, Long-term memory.
+function renderRxRows() {
+  const em = $("evalModel").value, rm = $("reflModel").value;
+  $("stEval").textContent = [em, "Temperature 0", "PASS or FAIL"].filter(Boolean).join(" · ");
+  $("stRefl").textContent = [rm, "1 lesson per failed trial"].filter(Boolean).join(" · ");
+  if (document.activeElement !== $("evalPrompt")) $("evalPrompt").value = rxText.eval;
+  if (document.activeElement !== $("reflPrompt")) $("reflPrompt").value = rxText.refl;
+  // The whole prompt shows: no scroll area inside the row (fit needs the row open to measure).
+  if ($("optEval").open) fit($("evalPrompt"), 4000); if ($("optRefl").open) fit($("reflPrompt"), 4000);
+  $("evalSchema").innerHTML = det("rxSchema", "JSON schema of the reply", `<p class="hint-s">LM Studio sends it as response_format: the model can only write JSON that fits it.</p><pre class="pre">${esc(JSON.stringify(Reflexion.EVAL_SCHEMA, null, 2))}</pre>`);
+  const l = $("lessonsN"); l.value = S.lessonsN; l.style.setProperty("--fill", (S.lessonsN / 10 * 100) + "%"); $("lessonsNV").textContent = S.lessonsN;
+  const t = $("maxTrials"); t.value = S.maxTrials; t.style.setProperty("--fill", ((S.maxTrials - 1) / 4 * 100) + "%"); $("maxTrialsV").textContent = S.maxTrials;
+  renderMem();
+}
+function renderMem() {
+  if (!$("memList")) return;
+  const groups = new Map();
+  lessons.forEach((l, i) => { const k = Reflexion.taskKey(l.task); if (!groups.has(k)) groups.set(k, { task: l.task, items: [] }); groups.get(k).items.push({ ...l, i }); });
+  $("stMem").textContent = lessons.length ? `${plural(lessons.length, "lesson")} · ${plural(groups.size, "task")} · ${S.lessonsN} per trial` : `No lessons · ${S.lessonsN} per trial`;
+  $("memList").innerHTML = !groups.size ? `<div class="hint-s mem-empty">No lessons yet. Self-Reflection writes one after each failed trial.</div>`
+    : `<div class="mem-list">${[...groups.values()].map(g => `<div class="mem-task"><div class="mem-hd"><span class="mem-t" title="${esc(g.task)}">${esc(g.task)}</span><span class="mem-n">${plural(g.items.length, "lesson")}</span>`
+      + `<button type="button" class="copy del" data-mem-del="${esc(Reflexion.taskKey(g.task))}" title="Delete the lessons of this task" aria-label="Delete the lessons of this task">${ICON_DEL}</button></div>`
+      + `<ol class="mem-items">${g.items.map(l => `<li><span class="mem-meta">${esc(l.date)} · trial ${l.trial} · ${esc(CRIT[l.criterion] || l.criterion)}</span><span>${esc(l.text)}</span></li>`).join("")}</ol></div>`).join("")}</div>`;
+  $("memFile").textContent = lessonsFile;
+  $("memClear").disabled = busy || !lessons.length;
+  document.querySelectorAll("[data-mem-del]").forEach(b => b.disabled = busy);
+}
+document.addEventListener("click", async e => {
+  const d = e.target.closest("[data-mem-del]"), all = e.target.closest("#memClear");
+  if ((!d && !all) || busy) return;
+  const was = lessons;
+  lessons = all ? [] : lessons.filter(l => Reflexion.taskKey(l.task) !== d.dataset.memDel);
+  try { await saveLessons(); } catch (err) { lessons = was; $("error").textContent = err.message; }
+  renderMem(); if (isRx()) renderChat(true);
+});
+$("evalPrompt").oninput = e => { rxText.eval = e.target.value; keepRx(); fit(e.target, 4000); };
+$("reflPrompt").oninput = e => { rxText.refl = e.target.value; keepRx(); fit(e.target, 4000); };
+$("evalReset").onclick = () => { rxText.eval = RX_TEXT_DEFAULT.eval; keepRx(); $("evalPrompt").value = rxText.eval; fit($("evalPrompt"), 4000); };
+$("reflReset").onclick = () => { rxText.refl = RX_TEXT_DEFAULT.refl; keepRx(); $("reflPrompt").value = rxText.refl; fit($("reflPrompt"), 4000); };
+document.addEventListener("toggle", e => { if (["optEval", "optRefl"].includes(e.target.id) && e.target.open) fit(e.target.querySelector("textarea"), 4000); }, true);
+$("lessonsN").oninput = e => { S.lessonsN = +e.target.value; keep(); renderRxRows(); };
+$("maxTrials").oninput = e => { S.maxTrials = +e.target.value; keep(); renderRxRows(); renderRowStates(); };
+// The models of the Evaluator and Self-Reflection: any chat model. By default, the model of the Actor.
+const evalPick = Composer.picker({ select: $("evalModel"), mount: $("evalPick"), label: "Evaluator model", align: "left", isBusy: () => busy, onError: m => { $("error").textContent = m; } });
+const reflPick = Composer.picker({ select: $("reflModel"), mount: $("reflPick"), label: "Self-Reflection model", align: "left", isBusy: () => busy, onError: m => { $("error").textContent = m; } });
+function fillRoleModels(keys) {
+  for (const [id, store] of [["evalModel", "planEvalModel"], ["reflModel", "planReflModel"]]) {
+    $(id).replaceChildren(...keys.map(k => new Option(k)));
+    let saved = null; try { saved = localStorage.getItem(store); } catch {}
+    $(id).value = keys.includes(saved) ? saved : id === "reflModel" && keys.includes($("evalModel").value) ? $("evalModel").value : $("chatModel").value;
+  }
+  renderRxRows();
+}
+$("evalModel").onchange = () => { try { localStorage.setItem("planEvalModel", $("evalModel").value); } catch {} renderRxRows(); };
+$("reflModel").onchange = () => { try { localStorage.setItem("planReflModel", $("reflModel").value); } catch {} renderRxRows(); };
+
+// ---- Examples of the Reflexion tab: tasks with a rule that a small Actor often misses in its first trial.
+const RX_PRESETS = [
+  { name: "Change from 50", msg: "I buy 17 pens at 1.35 each and 3 notebooks at 4.20 each, and I pay with a 50 bill. How much change do I get? Use the tools for every calculation.",
+    tip: "A small Actor with Reasoning Off often writes the steps but calls no tool, or calls all the tools in one reply and guesses a number. Send it again later: trial 1 starts with the saved lessons." },
+  { name: "Split the bill", msg: "Our dinner bill is 84.50. Add an 18% tip, then split the total between 3 people. Use the tools for every calculation, and round each share to the cent.",
+    tip: "Rounding has no tool. Does the Evaluator accept a rounded share that is not in a tool result?" },
+  { name: "Overtime pay", msg: "I earn 22.50 an hour. Last week I worked 38 hours, plus 6 overtime hours at 1.5 times my rate. What did I earn? Use the tools for every calculation.",
+    tip: "Often a PASS in the first trial: no lesson is needed." },
+];
+
 
 // ---- Archived chats. The server keeps each chat in chats/<id>.json, with the settings of its run.
 // An archived chat is read only: the message box is off until you click New chat. chatId: the file of the chat on screen.
@@ -1519,10 +1934,10 @@ function openChats(open) {
 }
 
 // The request of one model call. LM Studio note: the tools parameter. Page note: the tools as text in the system prompt.
-function buildRequest() {
-  const model = $("chatModel").value, list = active();
-  const sys = systemText();
-  const messages = sys ? [{ role: "system", content: sys }, ...history] : [...history];
+function buildRequest(hist = history) {
+  const model = $("chatModel").value, list = usable();
+  const sys = [systemText(), actorCtx?.sysExtra].filter(Boolean).join("\n\n");
+  const messages = sys ? [{ role: "system", content: sys }, ...hist] : [...hist];
   const body = { model, messages, temperature: +S.temp, max_tokens: S.maxTokens, stream: false };
   const defs = [...list.map(schemaOf), ...(S.planner === "plan" ? [Planner.UPDATE_PLAN] : [])];
   if (S.noteBy === "lmstudio" && defs.length) body.tools = defs;
@@ -1555,8 +1970,8 @@ function parseReply(msg) {
 function checkCall(c) {
   const errors = [], fixes = [];
   if (c.error) return { errors: [c.error], fixes, args: null };
-  const t = active().find(x => x.name === c.name);
-  if (!t) return { errors: [`There is no tool named "${c.name}". The tools are: ${active().map(x => x.name).join(", ") || "none"}.`], fixes, args: null };
+  const t = usable().find(x => x.name === c.name);
+  if (!t) return { errors: [`There is no tool named "${c.name}". The tools are: ${usable().map(x => x.name).join(", ") || "none"}.`], fixes, args: null };
   if (!c.args || typeof c.args !== "object" || Array.isArray(c.args)) return { errors: ["The arguments must be a JSON object."], fixes, args: null };
   const args = { ...c.args };
   for (const p of t.params) {
@@ -1599,25 +2014,31 @@ async function must(next, approve, force) {
 // ---- The harness: one user message, up to S.maxCalls model calls (Max model calls).
 // None: one step. ReAct prompt: THOUGHT and ACTION as text, final_answer ends it. ReAct native: the loop ends at a reply
 // without a tool call. Plan first: the same, with update_plan, a tool that the harness runs itself.
-async function runTurn(text) {
+// ctx (Reflexion): the Actor of one trial. Its own turn and its own history (the short-term memory of the trial), not
+// in the chat; the lessons go into the system prompt; no ask_user (no one answers in a trial).
+async function runTurn(text, ctx = null) {
   const model = $("chatModel").value;
   if (!model) throw new Error("Select a chat model.");
   const planner = S.planner, react = planner === "react", planFirst = planner === "plan";
-  const turn = { user: text, steps: [], answer: null, done: false, t0: Date.now(), planner, plan: null, planV: 0 };
-  // An answer to ask_user: the task goes on, so Plan first keeps the plan of the turn that asked.
-  const prev = chat.at(-1);
-  if (planFirst && prev?.asked && prev.plan) { turn.plan = clone(prev.plan); turn.planV = prev.planV; }
-  chat.push(turn);
-  const before = history.length;
+  const turn = ctx ? ctx.turn : { user: text, steps: [], answer: null, done: false, t0: Date.now(), planner, plan: null, planV: 0 };
+  const hist = ctx ? ctx.hist : history;
+  if (!ctx) {
+    // An answer to ask_user: the task goes on, so Plan first keeps the plan of the turn that asked.
+    const prev = chat.at(-1);
+    if (planFirst && prev?.asked && prev.plan) { turn.plan = clone(prev.plan); turn.planV = prev.planV; }
+    chat.push(turn);
+  }
+  actorCtx = ctx;
+  const before = hist.length;
   // A new question: the thinking of the earlier turns is removed, as the chat templates of the models do.
-  history.forEach(m => { delete m.reasoning_content; });
-  history.push({ role: "user", content: text });
+  hist.forEach(m => { delete m.reasoning_content; });
+  hist.push({ role: "user", content: text });
   const limit = planner === "none" ? 1 : S.maxCalls;
   // Keep going: the reply has no action, but the task is not finished. The harness asks the model to continue.
   const nudge = async (call, content) => {
     await must({ call, who: "Harness", text: "Keep going" });
     const added = [{ role: "user", content }];
-    history.push(...added);
+    hist.push(...added);
     step(turn, { type: "nudge", call, added, react });
   };
   try {
@@ -1625,7 +2046,7 @@ async function runTurn(text) {
     for (let call = 1; ; call++) {
       if (call > limit) { step(turn, { type: "stop", call: call - 1, planner }); break; }
       if (call > 1) await must({ call, who: "Harness", text: "Sending request" });
-      const body = buildRequest();
+      const body = buildRequest(hist);
       const req = step(turn, { type: "request", call, body: clone(body), model, noteBy: S.noteBy, results: lastResults });
       step(turn, { type: "template", call, req });  // LM Studio puts the request into the chat template of the model
       const t0 = Date.now() - 50;
@@ -1646,7 +2067,7 @@ async function runTurn(text) {
       if (react) {
         // ReAct prompt: the reply is text. The harness reads THOUGHT and the JSON after ACTION.
         await must({ call, who: "Harness", text: "Parsing THOUGHT and ACTION" });
-        history.push({ role: "assistant", content: answerText });
+        hist.push({ role: "assistant", content: answerText });
         const rp = Planner.parseReact(answerText);
         step(turn, { type: "react", call, rp, cut, text: answerText });
         if (rp.final != null) { turn.answer = rp.final; break; }
@@ -1663,8 +2084,8 @@ async function runTurn(text) {
         // between the calls. Plan first: the plan is in the update_plan results, so the thinking does not go back.
         // Tested with Gemma 4 12B: with its first thinking sent back, it wrote empty thinking tags until Max tokens.
         const keepThought = !planFirst && msg.reasoning_content;
-        if (msg.tool_calls?.length) history.push({ role: "assistant", content: answerText, tool_calls: msg.tool_calls, ...(keepThought ? { reasoning_content: msg.reasoning_content } : {}) });
-        else history.push({ role: "assistant", content: answerText });
+        if (msg.tool_calls?.length) hist.push({ role: "assistant", content: answerText, tool_calls: msg.tool_calls, ...(keepThought ? { reasoning_content: msg.reasoning_content } : {}) });
+        else hist.push({ role: "assistant", content: answerText });
         const lost = !calls.length && /\[TOOL_REQUEST\]|<tool_call>|"tool"\s*:|tool_call/i.test(msg.content || "");
         step(turn, { type: "parse", call, calls, noteBy: S.noteBy, lost, kind: req.kind, cut, text: answerText });
         if (!calls.length) {
@@ -1731,7 +2152,7 @@ async function runTurn(text) {
       if (asked != null) {
         if (S.noteBy === "lmstudio") {
           const added = results.map(r => ({ role: "tool", tool_call_id: r.call.id, content: r.text }));
-          history.push(...added);
+          hist.push(...added);
           step(turn, { type: "back", call, added });
         }
         turn.answer = asked; turn.asked = true;
@@ -1740,17 +2161,17 @@ async function runTurn(text) {
       await must({ call, who: "Harness", text: "Appending observation" });
       // The observation: the tool role for the tools parameter; for ReAct prompt, a user message that starts with OBSERVATION.
       const added = results.map(r => S.noteBy === "lmstudio" ? { role: "tool", tool_call_id: r.call.id, content: r.text } : { role: "user", content: `OBSERVATION: ${r.text}` });
-      history.push(...added);
+      hist.push(...added);
       step(turn, { type: "back", call, added });
       lastResults = added.length;
     }
   } catch (e) {
-    history.length = before;  // a stopped or failed turn does not stay in the conversation
+    hist.length = before;  // a stopped or failed turn does not stay in the conversation
     const stopped = e.name === "AbortError";
     turn.steps.forEach(st => { if (st.wait) { st.wait = false; st.failed = stopped ? "Stopped" : "Failed"; } });
     if (!stopped) turn.steps = turn.steps.filter(st => !(st.type === "template" && turn.steps.some(r => r.type === "reply" && r.call === st.call && r.failed)));
     throw e;
-  } finally { turn.done = true; turn.t1 = Date.now(); pending = null; renderChat(); }
+  } finally { turn.done = true; turn.t1 = Date.now(); pending = null; actorCtx = null; renderChat(); }
 }
 // update_plan: the harness checks the plan itself (planner.js): a list of steps, each with a status.
 function checkPlanCall(c) {
@@ -1984,9 +2405,14 @@ function liveText(t) {
   const made = t.steps.filter(s => s.type === "reply" && s.usage).reduce((a, s) => a + (s.usage.completion_tokens || 0), 0);
   return `Running… (${fmtSecs((Date.now() - t.t0) / 1000)} · ↓ ${fmtTok(made)} tokens)`;
 }
-setInterval(() => { const el = document.getElementById("liveMeta"), t = chat.at(-1); if (el && t && !t.done) el.textContent = liveText(t); }, 200);
+setInterval(() => {
+  const el = document.getElementById("liveMeta"); if (!el) return;
+  if (S.tab === "reflexion") { const r = rxRuns.at(-1); if (r && !r.done) el.textContent = `Running… (${fmtSecs((Date.now() - r.t0) / 1000)} · trial ${r.trials.length} of ${S.maxTrials})`; return; }
+  const t = chat.at(-1); if (t && !t.done) el.textContent = liveText(t);
+}, 200);
 function renderChat(hold) {
   showStarters();
+  if (S.tab === "reflexion") { renderRx(hold); return; }
   if (!hold) $("log").style.paddingBottom = "";
   const log = $("log"), atEnd = !hold && log.scrollHeight - log.scrollTop - log.clientHeight < 80, top = log.scrollTop;
   const last = chat.length - 1;
@@ -2030,7 +2456,7 @@ function renderChat(hold) {
   estimateCtx();
 }
 document.addEventListener("click", e => { if (e.target.closest("summary .info")) e.preventDefault(); }, true);
-document.addEventListener("toggle", e => { const d = e.target; if (d.matches?.("details.x, details.ev, details.callcard")) d.open ? openKeys.add(d.dataset.key) : openKeys.delete(d.dataset.key); }, true);
+document.addEventListener("toggle", e => { const d = e.target; if (d.matches?.("details.x, details.ev, details.callcard, details.rx-more")) d.open ? openKeys.add(d.dataset.key) : openKeys.delete(d.dataset.key); }, true);
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-gate]");
   if (!b || !pending) return;
@@ -2062,8 +2488,9 @@ function renderNote() {
 }
 // The Tool list row: the tools parameter of the request. With ReAct prompt, the tools go into the system prompt as text.
 function renderToolList() {
-  const p = S.planner, nOn = active().length;
-  const defs = [...active().map(schemaOf), ...(p === "plan" ? [Planner.UPDATE_PLAN] : [])];
+  // The Reflexion tab: the Actor gets no ask_user (no one answers in a trial).
+  const p = S.planner, list = S.tab === "reflexion" ? active().filter(t => t.kind !== "harness") : active(), nOn = list.length;
+  const defs = [...list.map(schemaOf), ...(p === "plan" ? [Planner.UPDATE_PLAN] : [])];
   $("stToolList").textContent = plural(nOn, "tool") + (p === "plan" ? " + update_plan" : "");
   $("toolListBox").innerHTML = !nOn && p !== "plan"
     ? `<div class="hint-s inj">No tools are on. Turn one on in the Tools tab, or with the <button type="button" class="linkbtn" id="toPlus">+ button</button> in the message box.</div>`
@@ -2169,10 +2596,20 @@ $("resetTools").onclick = () => {
   jsonHidden = st.filter(math);  // multiply of the Tools page: kept in tools.json, not listed twice
   tools = [...tools.filter(t => t.page), ...st.filter(t => !math(t)).map(t => ({ ...t, jsonOn: t.on, on: planOn.has(t.name) }))]; editing = null; saveTools(); renderTools(); renderChat(); };
 // ---- Tabs: Chat and Tools, as on the Tools page.
+let statsView = "chat";  // whose counts are in stats: the Chat tab or the Reflexion tab
 function setTab(v) {
+  if (busy && v !== "tools" && v !== runTab) return;
   S.tab = v; keep();
   document.querySelectorAll(".tabs [data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === v));
-  $("pane-chat").hidden = v !== "chat"; $("pane-tools").hidden = v !== "tools";
+  const rx = v === "reflexion";
+  $("pane-chat").hidden = v === "tools"; $("pane-tools").hidden = v !== "tools";
+  if (v !== "tools") {
+    const want = rx ? "rx" : "chat";
+    if (want !== statsView) { if (rx) { chatStats = stats; stats = rxStats; } else { rxStats = stats; stats = chatStats || { calls: 0, tools: 0, tokens: 0, ctx: 0 }; } statsView = want; }
+    $("pane-chat").classList.toggle("rx", rx);
+    $("msg").placeholder = rx ? "Give the Actor a task, or select an example." : "Ask something, or select an example.";
+    renderStarters(); syncSave(); setBusy(); renderRowStates(); renderRxRows(); renderToolList();
+  }
   if (v === "tools") renderToolCards(); else { sizeChat(); renderChat(true); }
 }
 document.querySelectorAll(".tabs [data-tab]").forEach(b => b.onclick = () => setTab(b.dataset.tab));
@@ -2197,7 +2634,7 @@ const useMsg = text => { if (busy) return; $("msg").value = text; fit($("msg"));
 // The Save button changes with the message: a saved message → Delete; a built-in example → off; else → Save.
 function syncSave() {
   const v = $("msg").value.trim(), b = $("saveMsg");
-  const saved = !!v && savedMsgs.some(p => p.text === v), builtIn = !!v && PRESETS.some(p => p.msg === v);
+  const saved = !!v && savedMsgs.some(p => p.text === v), builtIn = !!v && [...PRESETS, ...RX_PRESETS].some(p => p.msg === v);
   b.innerHTML = saved ? ICON_DEL : ICON_SAVE;
   b.classList.toggle("del", saved);
   b.disabled = builtIn || busy || !!viewing;
@@ -2223,7 +2660,7 @@ function renderStarters() {
     w.append(chip(p.name, p.text, p.text), del);
     return w;
   });
-  $("starters").replaceChildren(...PRESETS.map(p => chip(p.name, `${p.msg}\n\n${p.tip}`, p.msg)), ...saved);
+  $("starters").replaceChildren(...(S.tab === "reflexion" ? RX_PRESETS : PRESETS).map(p => chip(p.name, `${p.msg}\n\n${p.tip}`, p.msg)), ...saved);
   if (busy || viewing) document.querySelectorAll(".starter").forEach(b => b.disabled = true);
   sizeChat();
 }
@@ -2379,13 +2816,15 @@ setInterval(() => document.querySelectorAll("[data-since]").forEach(el => {
 }), 500);
 
 // ---- Send
+var runTab = "chat";  // the tab of the run: Chat or Reflexion. The other one is locked while it runs.
 async function send(text) {
   if (busy) return false;
-  if (viewing) return false;
+  if (viewing && S.tab !== "reflexion") return false;
+  runTab = S.tab;
   busy = true; ctrl = new AbortController(); $("error").textContent = ""; setBusy(); setStatus("");  // no Running line: the Stop button and the live row in the chat show that it runs
-  try { await runTurn(text); setStatus(""); return true; }
+  try { if (runTab === "reflexion") await runReflexion(text); else await runTurn(text); setStatus(""); return true; }
   catch (e) {
-    const t = chat.filter(x => x.user).at(-1);
+    const t = runTab === "reflexion" ? null : chat.filter(x => x.user).at(-1);
     if (t && e.name === "AbortError") t.stopped = true;  // a failed request shows its red row and the error, not "Stopped."
     if (e.name === "AbortError") setStatus("Stopped.");
     else $("error").textContent = contextError(String(e.message || e));
@@ -2393,7 +2832,8 @@ async function send(text) {
   } finally {
     // LM Studio can load the model at the run (JIT): read its loaded context length again before the meter and the archive use it.
     await Composer.load().catch(() => {});
-    busy = false; ctrl = null; setBusy(); renderChat(); saveChat();
+    busy = false; ctrl = null; setBusy(); renderChat(); if (runTab !== "reflexion") saveChat();
+    renderMem();
   }
 }
 // LM Studio refuses a prompt that is longer than the loaded context length. Say it in plain words, then LM Studio's text.
@@ -2408,12 +2848,16 @@ function setBusy() {
   Composer.setSend($("sendBtn"), busy, { key: "Enter", stop: "Stop the run" });
   renderCtx();
   // An archived chat: the settings are read only too (they are the settings of that run).
-  const lock = busy || !!viewing;
+  const rx = S.tab === "reflexion", lock = busy || (!!viewing && !rx);
   chatPick.setDisabled(lock);
   ["newChat", "chatsBtn", "resetTools", "addTool", "library"].forEach(id => $(id).disabled = busy);
   ["chatModel", "temp", "maxTok", "ctxLen", "maxCalls", "system", "sysExamples", "saveSystem", "delSystem", "plusBtn", "permBtn"].forEach(id => $(id).disabled = lock);
   document.querySelectorAll("#planner button, #keepGoing button, .starter").forEach(b => b.disabled = lock);
   if ($("noteText")) $("noteText").disabled = lock;
+  evalPick.setDisabled(busy); reflPick.setDisabled(busy);
+  ["evalPrompt", "reflPrompt", "evalReset", "reflReset", "lessonsN", "maxTrials"].forEach(id => $(id).disabled = busy);
+  document.querySelectorAll(".tabs [data-tab]").forEach(b => b.disabled = busy && b.dataset.tab !== "tools" && b.dataset.tab !== runTab);
+  renderMem();
   syncSave();
 }
 function setStatus(t) { $("status").innerHTML = t === "Running…" ? `<span class="busy-dot" aria-hidden="true"></span>Running…` : esc(t); }
@@ -2598,6 +3042,8 @@ $("permMenu").addEventListener("keydown", e => {
 renderPerm();
 if (!TOK_STEPS.includes(S.maxTokens)) S.maxTokens = 2048;
 if (!(Number.isInteger(S.maxCalls) && S.maxCalls >= 1 && S.maxCalls <= 20)) S.maxCalls = 15;
+if (!(Number.isInteger(S.maxTrials) && S.maxTrials >= 1 && S.maxTrials <= 5)) S.maxTrials = 3;
+if (!(Number.isInteger(S.lessonsN) && S.lessonsN >= 0 && S.lessonsN <= 10)) S.lessonsN = 3;
 renderSampling();
 $("temp").oninput = e => { S.temp = Math.round(+e.target.value * 10) / 10; keep(); renderSampling(); };
 $("maxTok").oninput = e => { S.maxTokens = TOK_STEPS[+e.target.value]; keep(); renderSampling(); };
@@ -2611,7 +3057,8 @@ async function runAgain() {
   newChat(); renderChat(); setStatus("");
   for (const m of msgs) if (!(await send(m))) break;
 }
-setTab(S.tab === "tools" ? "tools" : "chat");
+setTab(["tools", "reflexion"].includes(S.tab) ? S.tab : "chat");
+loadLessons();
 renderAll();
 loadModels();
 loadTools().then(renderAll);
