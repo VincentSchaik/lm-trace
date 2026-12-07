@@ -91,3 +91,24 @@ test("parseReact: ask_user is a tool call, not the final answer", () => {
   assert.equal(r.final, null);
   assert.equal(P.ASK_USER.params[0].name, "question");
 });
+
+test("streamReply: chunks become one message, as without streaming", () => {
+  const s = P.streamReply();
+  s.add({ choices: [{ delta: { role: "assistant", reasoning_content: "I add." }, finish_reason: null }] });
+  s.add({ choices: [{ delta: { tool_calls: [{ index: 0, id: "7", type: "function", function: { name: "add", arguments: "" } }] }, finish_reason: null }] });
+  s.add({ choices: [{ delta: { tool_calls: [{ index: 0, function: { arguments: "{\"a\":1," } }] }, finish_reason: null }] });
+  s.add({ choices: [{ delta: { tool_calls: [{ index: 0, function: { arguments: "\"b\":2}" } }] }, finish_reason: null }] });
+  s.add({ choices: [{ delta: {}, finish_reason: "tool_calls" }] });
+  s.add({ choices: [], usage: { prompt_tokens: 10, completion_tokens: 5 } });
+  assert.deepEqual(s.result(), { choices: [{ index: 0, message: { role: "assistant", content: "", reasoning_content: "I add.",
+    tool_calls: [{ id: "7", type: "function", function: { name: "add", arguments: "{\"a\":1,\"b\":2}" } }] }, finish_reason: "tool_calls" }], usage: { prompt_tokens: 10, completion_tokens: 5 } });
+  assert.equal(s.result("loop").choices[0].finish_reason, "loop");
+});
+
+test("emptyLoop: only a long run of empty lines at the end", () => {
+  assert.equal(P.emptyLoop("\n".repeat(P.LOOP_CHARS)), true);
+  assert.equal(P.emptyLoop("Thinking.\n" + "\n".repeat(P.LOOP_CHARS)), true);
+  assert.equal(P.emptyLoop("\n".repeat(P.LOOP_CHARS - 1)), false);
+  assert.equal(P.emptyLoop("\n".repeat(300) + "x"), false);
+  assert.equal(P.emptyLoop("a normal answer ".repeat(40)), false);
+});

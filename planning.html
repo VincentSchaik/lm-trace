@@ -374,42 +374,37 @@
   .mem-items li > span { display: block; }
   .mem-meta { font-size: 11.5px; color: var(--ink-3); }
 
-  .trial { border: 1px solid var(--line); border-radius: 10px; background: var(--paper); flex: none; overflow: hidden; }
-  .trial-hd { list-style: none; cursor: pointer; user-select: none; display: flex; align-items: center; gap: 10px; padding: 9px 14px; font-size: 13px; }
-  .trial-hd::-webkit-details-marker { display: none; }
-  .trial-hd .chev { width: 12px; height: 12px; transition: transform .15s; }
-  .trial[open] > .trial-hd .chev { transform: rotate(90deg); }
-  .trial-hd:hover, .trial-hd:hover .chev { color: var(--red); }
-  .trial-hd:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; border-radius: 10px; }
-  .trial-n { font-weight: 600; color: var(--ink); }
-  .trial-sum { margin-left: auto; color: var(--ink-3); font-size: 12.5px; white-space: nowrap; }
-  .trial[open] > .trial-hd { border-bottom: 1px solid var(--line); }
-  .trial-bd { padding: 4px 12px 12px; display: flex; flex-direction: column; gap: 8px; background: var(--paper-2); }
-  .rx-role-h { display: flex; align-items: baseline; gap: 8px; margin-top: 8px; font: 600 11px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
-  .rx-role-h span { font: 400 12px var(--sans); letter-spacing: 0; text-transform: none; }
-  .rx-v { display: inline-flex; align-items: center; gap: 6px; }
+  /* A Reflexion run in the chat: one quiet line under the answer. */
+  .rx-line { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; font-size: 12.5px; color: var(--ink-3); }
+  .rx-line .linkbtn { font-size: 12.5px; }
+  .rx-sep { color: var(--stone-2); }
+  .rx-v { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); }
   .rx-crit { color: var(--ink-2); font-size: 12.5px; }
-  .rx-role .cc-sum { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .rx-in { border: 1px solid var(--line); border-radius: 8px; background: var(--field); overflow: hidden; flex: none; }
-  .rx-out { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); font-size: 13.5px; line-height: 1.5; flex: none; }
-  .rx-out-k { color: var(--ink-3); }
-  .rx-out-v { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
-  .rx-more > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 10px; }
-  .rx-more > summary::-webkit-details-marker { display: none; }
-  .rx-more .rx-pv { min-width: 0; flex: 1; }
-  .rx-more[open] .rx-pv { display: none; }
-  .rx-more .more { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; color: var(--ink-3); font-size: 12.5px; white-space: nowrap; }
-  .rx-more[open] .more { font-size: 0; }
-  .rx-more[open] .more::before { content: "Show less"; font-size: 12.5px; }
-  .rx-more .more .chev { width: 14px; height: 14px; }
-  .rx-more[open] .more .chev { transform: rotate(90deg); }
-  .rx-more > summary:hover .more { color: var(--red); }
-  .rx-more[open] > summary { justify-content: flex-end; }
+  /* Results in the Reflexion tab: per task, one card per trial. */
+  .rx-results { padding: 14px 18px 18px; display: grid; gap: 16px; }
+  .rx-none { padding: 4px 0; }
+  .rx-run { display: grid; gap: 8px; }
+  .rx-run-hd { display: flex; align-items: baseline; gap: 12px; font-size: 13.5px; }
+  .rx-task { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rx-run-hd .rx-v { margin-left: auto; white-space: nowrap; font-size: 12.5px; }
+  .rx-trial { border: 1px solid var(--line); border-radius: 8px; background: var(--field); overflow: hidden; }
+  .rx-trial-hd { display: flex; align-items: baseline; gap: 10px; padding: 7px 14px; background: var(--paper); border-bottom: 1px solid var(--line); font-size: 12.5px; color: var(--ink-3); }
+  .rx-trial-n { font-weight: 600; color: var(--ink); }
+  .rx-in-n { margin-left: auto; }
+  .rx-grid { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 8px 12px; padding: 10px 14px; font-size: 13.5px; line-height: 1.5; }
+  .rx-k { color: var(--ink-3); }
+  .rx-val { overflow-wrap: anywhere; }
+  .rx-val .badge { margin-right: 6px; }
+  .rx-val .rx-crit { margin-right: 6px; }
+  .rx-wait { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-3); }
+  .rx-det { border-top: 1px solid var(--paper-2); padding: 2px 14px; }
+  .rx-det-bd { padding: 4px 0 10px; display: grid; gap: 6px; }
+  .rx-det-bd .ev { border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+  .rx-det-bd .ev + .ev { border-top: 1px solid var(--line); }
   .rx-audit { border-bottom: 0; padding: 4px 0; }
   .rx-audit .tao-v { white-space: pre-wrap; }
   .pre.rx-lesson { white-space: pre-wrap; }
-  .bubble.rx-res .rx-res-h { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 12px; color: var(--ink-3); white-space: normal; }
-  @media (max-width: 640px) { .rx-out { grid-template-columns: 1fr; gap: 2px; } .trial-sum { display: none; } }
+  @media (max-width: 640px) { .rx-grid { grid-template-columns: 1fr; gap: 2px; } .rx-k { margin-top: 6px; } }
   .bubble .wait, .bubble .ph { color: var(--ink-3); }
 
   /* One card per step. Head: number, step, book step, one-line result. Body: the real data. */
@@ -964,6 +959,11 @@
       </div>
     </div>
   </section>
+  <!-- The results of Reflexion: per task in the chat, one card per trial -->
+  <section class="panel" aria-label="Reflexion results">
+    <div class="panel-head"><h2>Results</h2><span class="sub">The trials of each task in the chat</span></div>
+    <div class="rx-results" id="rxResults"></div>
+  </section>
   </div>
 
   <!-- Tools tab: the tools of this page, as on the Tools page. Each one has its own On switch here. -->
@@ -1443,6 +1443,39 @@ async function logEntry(kind, since, keepWaiting = () => false) {
   return null;
 }
 
+// One model call, streamed: the harness reads the reply while the model writes it (planner.js joins the chunks into one
+// response, as without streaming). The loop guard: when the reply ends in a long run of empty lines (Planner.emptyLoop),
+// the harness stops the request; finish_reason is then "loop". LM Studio stops the model when the connection closes.
+async function chatCompletion(body, signal) {
+  const own = new AbortController(), stop = () => own.abort();
+  signal?.addEventListener("abort", stop);
+  const acc = Planner.streamReply();
+  let looped = false;
+  try {
+    const r = await fetch("/v1/chat/completions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: own.signal });
+    if (!r.ok) { const j = await r.json().catch(() => ({})); const e = new Error(j.error?.message || j.error || `Error ${r.status}`); e.status = r.status; throw e; }
+    const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buf = "";
+    read: for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += value;
+      const lines = buf.split("\n"); buf = lines.pop();
+      for (const line of lines) {
+        const d = line.startsWith("data:") ? line.slice(5).trim() : "";
+        if (!d || d === "[DONE]") continue;
+        let j; try { j = JSON.parse(d); } catch { continue; }
+        if (j.error) throw new Error(j.error.message || String(j.error));
+        acc.add(j);
+        if (Planner.emptyLoop(acc.text())) { looped = true; own.abort(); break read; }
+      }
+    }
+  } catch (e) {
+    if (!looped) { if (signal?.aborted) throw aborted(); throw e; }
+  } finally { signal?.removeEventListener("abort", stop); }
+  return acc.result(looped ? "loop" : null);
+}
+
 // ---- Chat state. chat = list of turns; each turn has the steps of the harness.
 // history = the messages that the harness sends to the model (the conversation memory of the book: the full history).
 let chat = [], history = [], busy = false, ctrl = null, pending = null;
@@ -1492,7 +1525,7 @@ const openKeys = new Set();  // the open ▸ sections, kept when the chat draws 
 let stats = { calls: 0, tools: 0, tokens: 0, ctx: 0 };
 // New chat: clear the chat, the history and the counts. The tools and the settings stay.
 function newChat() {
-  chat = []; history = []; stats = { calls: 0, tools: 0, tokens: 0, ctx: 0, trials: 0 }; openKeys.clear(); rawKeys.clear(); closedTrials.clear();
+  chat = []; history = []; stats = { calls: 0, tools: 0, tokens: 0, ctx: 0, trials: 0 }; openKeys.clear(); rawKeys.clear();
   chatId = null; viewing = null; renderViewBar();
 }
 
@@ -1503,7 +1536,6 @@ let rxText = { ...RX_TEXT_DEFAULT };
 try { Object.assign(rxText, JSON.parse(localStorage.getItem("planRxText") || "{}")); } catch {}
 const keepRx = () => { try { localStorage.setItem("planRxText", JSON.stringify(rxText)); } catch {} };
 let lessons = [], lessonsFile = "reflexion-memory/lessons.md";
-const closedTrials = new Set();  // trials you closed: the newest trial is open until you close it
 // Reflexion On: each message of the Chat tab runs as trials (set in the Reflexion tab). A function: renderChat can run before this line.
 function rxOn() { return S.reflexion === "on"; }
 
@@ -1545,13 +1577,13 @@ function trajOf(turn) {
 }
 // One model call of a judging role (Evaluator, Self-Reflection): a prompt in, text out. Steps: prompt, reply.
 async function roleCall(part, kind, model, prompt, extra) {
-  const body = { model, messages: [{ role: "user", content: prompt }], temperature: kind === "eval" ? 0 : +S.temp, max_tokens: S.maxTokens, stream: false,
+  const body = { model, messages: [{ role: "user", content: prompt }], temperature: kind === "eval" ? 0 : +S.temp, max_tokens: S.maxTokens, stream: true, stream_options: { include_usage: true },
     ...extra, ...Composer.reasoningFields(model) };
   await must({ who: "Harness", text: kind === "eval" ? "Filling the evaluator prompt" : "Filling the self-reflection prompt" });
   step(part, { type: "rprompt", kind, body: clone(body) });
   await must({ who: "Harness", text: "Sending request" });
   const reply = step(part, { type: "rreply", kind, wait: true, model, t0: Date.now() });
-  const j = await post("/v1/chat/completions", body, ctrl.signal);
+  const j = await chatCompletion(body, ctrl.signal);
   stats.calls++; stats.tokens += j.usage?.total_tokens || 0;
   const msg = j.choices?.[0]?.message || {};
   Object.assign(reply, { wait: false, msg, usage: j.usage, finish: j.choices?.[0]?.finish_reason, ms: Date.now() - reply.t0 });
@@ -1632,7 +1664,7 @@ function rxRowHtml(s, k, model) {
     const body = (think ? det(k + "rc", `Thinking <span class="rc-n">(${think.length.toLocaleString()} characters)</span>`, `<div class="rc-full">${esc(think)}</div>`) : "")
       + `<p class="lbl">${s.kind === "eval" ? "content · JSON that fits the schema" : "content"}</p><pre class="pre">${esc(s.msg.content || "")}</pre>`;
     return row(k, "Model", tipped(s.kind === "eval" ? "Evaluating" : "Reflecting", `${model} writes the ${s.kind === "eval" ? "audit" : "lesson"}. finish_reason: ${s.finish || "?"}.`),
-      `${n != null ? plural(n, "token") : ""}${s.finish === "length" ? " · cut" : ""}`, body, s.finish === "length" ? "bad" : "");
+      s.finish === "loop" ? "Stopped · loop" : `${n != null ? plural(n, "token") : ""}${s.finish === "length" ? " · cut" : ""}`, body, s.finish === "length" || s.finish === "loop" ? "bad" : "");
   }
   if (s.type === "verdict") {
     if (s.error) return row(k, "Harness", tipped("Reading the verdict", "The harness reads the JSON of the Evaluator."), "No verdict", `<p class="hint-s">${esc(s.error)} The loop ends.</p>`, "bad");
@@ -1653,61 +1685,70 @@ function roleCard(key, model, part, sum, live) {
   return `<details class="callcard rx-role" data-key="${key}"${openKeys.has(key) ? " open" : ""}><summary class="callcard-hd"><span class="chev"></span><span class="cc-title">Model call 1</span>`
     + `<span class="cc-sum">${live ? '<span class="busy-dot" aria-hidden="true"></span>' : ""}${sum}</span></summary>${rows}</details>`;
 }
-function trialHtml(run, ri, tr, ti, lastRun) {
-  const key = `rx${ri}t${ti}`, newest = lastRun && ti === run.trials.length - 1;
-  const open = openKeys.has(key) || (newest && !closedTrials.has(key));
-  const a = tr.actor, calls = new Set(a.steps.map(s => s.call)).size;
-  const live = !run.done && ti === run.trials.length - 1;
-  // The Actor: the model call cards, as in the Chat tab; a call that waits for Allow or Deny is open.
-  const groups = new Map();
+// ---- The Chat tab shows a Reflexion run as a normal turn: the model calls of the last trial (the Actor), the answer,
+// and one line with the result. The Reflexion tab shows the trials: the verdicts of the Evaluator and the lessons.
+function actorCards(run, ri, tr, ti, last) {
+  const key = `rx${ri}t${ti}`, a = tr.actor, groups = new Map();
   a.steps.forEach((s, si) => {
     const h = rowHtml(s, `${key}a.${si}`).replace(/^<(details|div) class="ev/, m => m + (Date.now() - s.born < 400 ? " new" : ""));
     const g = groups.get(s.call) || { rows: "", steps: [] }; g.rows += h; g.steps.push(s); groups.set(s.call, g);
   });
-  if (live && pending && !a.done) { const g = groups.get(pending.next.call) || { rows: "", steps: [] }; g.rows += pendingRow(pending); g.ask = true; groups.set(pending.next.call, g); }
-  const cards = [...groups].map(([c, g]) => callCard(`${key}c${c}`, c, g.steps, g.rows, g.ask)).join("");
-  const lessonsIn = tr.lessonsIn.length ? `<div class="rx-in">${row(`${key}in`, "Harness", tipped("Adding lessons", "From the long-term memory: the newest lessons of this task (Lessons per trial). The harness adds them to the system prompt of the Actor, after your System prompt and the planner instructions."),
-    plural(tr.lessonsIn.length, "lesson"), `<pre class="pre rx-lesson">${esc(Reflexion.lessonsBlock(tr.lessonsIn))}</pre>`)}</div>` : "";
-  // The final output of the Actor: not for a trial that was stopped or failed (no output to judge).
-  const ans = a.answer != null ? String(a.answer).trim() : "", long = ans.length > 160 || ans.split("\n").length > 2;
-  const outV = !ans ? '<span class="ph">No final answer.</span>'
-    : long ? `<details class="rx-more" data-key="${key}o"${openKeys.has(key + "o") ? " open" : ""}><summary><span class="rx-pv">${esc(short(ans.replace(/[$*\\]/g, ""), 150))}</span><span class="more">Show all<span class="chev"></span></span></summary><div class="rx-full">${fmt(ans)}</div></details>`
-    : fmt(ans);
-  const out = a.done && !a.steps.some(s => s.failed) ? `<div class="rx-out"><span class="rx-out-k">Final output</span><span class="rx-out-v">${outV}</span></div>` : "";
-  const evLive = live && a.done && !tr.ev.steps.some(s => s.type === "verdict"), rfLive = live && tr.refl.steps.length && !tr.refl.steps.some(s => s.type === "lesson");
-  const verdict = tr.ev.steps.find(s => s.type === "verdict");
-  const evCard = tr.ev.steps.length ? roleCard(`${key}e`, run.evalModel, tr.ev, verdict ? (verdict.error ? "No verdict" : `<span class="rx-v">${verdictBadge(verdict.e)}</span>`) : "Auditing…", evLive) : "";
-  const lessonStep = tr.refl.steps.find(s => s.type === "lesson");
-  const rfCard = tr.refl.steps.length ? roleCard(`${key}r`, run.reflModel, tr.refl, lessonStep ? esc(lessonStep.text ? short(lessonStep.text, 90) : "No lesson") : "Reflecting…", rfLive) : "";
-  const sum = [plural(calls, "model call"), tr.lessonsIn.length ? `${plural(tr.lessonsIn.length, "lesson")} in` : ""].filter(Boolean).join(" · ");
-  return `<details class="trial${live ? " live" : ""}" data-trial="${key}"${open ? " open" : ""}><summary class="trial-hd"><span class="chev"></span><span class="trial-n">Trial ${tr.n}</span>`
-    + `<span class="rx-v">${live && !verdict ? '<span class="busy-dot" aria-hidden="true"></span>' : verdict?.e ? verdictBadge(verdict.e) : ""}</span><span class="trial-sum">${esc(sum)}</span></summary>`
-    + `<div class="trial-bd"><div class="rx-role-h">Actor<span>${esc(run.actorModel)} · ${esc(PLANNERS[run.planner]?.[0] || run.planner)}</span></div>${lessonsIn}${planBox(a)}${cards}${out}`
-    + (evCard ? `<div class="rx-role-h">Evaluator<span>${esc(run.evalModel)} · temperature 0</span></div>${evCard}` : "")
-    + (rfCard ? `<div class="rx-role-h">Self-Reflection<span>${esc(run.reflModel)}</span></div>${rfCard}` : "") + `</div></details>`;
+  if (last && !run.done && pending && !a.done) { const g = groups.get(pending.next.call) || { rows: "", steps: [] }; g.rows += pendingRow(pending); g.ask = true; groups.set(pending.next.call, g); }
+  return planBox(a) + [...groups].map(([c, g]) => callCard(`${key}c${c}`, c, g.steps, g.rows, g.ask)).join("");
 }
-function rxResult(run, ri) {
-  if (!run.done) return "";
-  if (run.stopped) return `<div class="bubble assistant"><span class="ph">Stopped.</span></div>`;
-  if (!run.result) return "";
-  const n = run.trials.length, saved = run.trials.filter(t => t.lesson).length;
-  const head = run.result === "pass" ? `<span class="badge blue">PASS</span>${n === 1 ? "in the first trial" : `in trial ${n}, after ${plural(n - 1, "failed trial")}`}`
-    : run.result === "error" ? `<span class="badge bad">No verdict</span>the Evaluator reply has no valid JSON`
-    : `<span class="badge bad">FAIL</span>no pass after ${plural(n, "trial")} · ${plural(saved, "lesson")} saved for the next run`;
-  const calls = run.trials.reduce((k, t) => k + new Set(t.actor.steps.map(s => s.call)).size + (t.ev.steps.length ? 1 : 0) + (t.refl.steps.length ? 1 : 0), 0);
-  return `<div class="bubble assistant rx-res"><span class="rx-res-h">${head}</span>${fmt(run.answer || "")}</div>`
-    + Composer.ansBar(ri, `<div class="tok-meta assistant"><span tabindex="0" data-tip-title="Time" data-tip="From Send to the result: all the trials, with the Actor, the Evaluator and Self-Reflection.">${fmtSecs((run.t1 - run.t0) / 1000)}</span> · <span tabindex="0" data-tip-title="Model calls" data-tip="All the model calls of this message: the Actor, the Evaluator and Self-Reflection, in all the trials.">${plural(calls, "model call")}</span></div>`);
+// What the loop does now, in a few words.
+function rxPhase(run) {
+  const tr = run.trials.at(-1);
+  if (!tr) return "Starting";
+  if (!tr.actor.done) return `Trial ${tr.n} of ${run.maxTrials || 3}: the Actor works`;
+  if (!tr.ev.steps.some(s => s.type === "verdict")) return `Trial ${tr.n}: the Evaluator audits the trial`;
+  return `Trial ${tr.n}: FAIL, Self-Reflection writes a lesson`;
 }
-// A message that ran as trials, in the chat log: your task, one card per trial, then the result.
+const rxResultText = run => run.result === "pass" ? `<span class="badge blue">PASS</span>${run.trials.length === 1 ? "in the first trial" : `in trial ${run.trials.length}`}`
+  : run.result === "error" ? `<span class="badge bad">No verdict</span>the Evaluator reply has no valid JSON`
+  : run.result === "fail" ? `<span class="badge bad">FAIL</span>after ${plural(run.trials.length, "trial")}` : run.stopped ? "Stopped" : "";
 function rxEntryHtml(run, ri, last) {
-  return `<div class="bubble user">${esc(run.task)}</div><div class="tok-meta user rx-tag"><span tabindex="0" data-tip-title="Reflexion" data-tip="This message ran as trials: the Actor, then the Evaluator, and after a FAIL, Self-Reflection.">Reflexion · up to ${plural(run.maxTrials || 3, "trial")}</span></div>`
-    + run.trials.map((tr, ti) => trialHtml(run, ri, tr, ti, last)).join("") + rxResult(run, ri)
-    + (!run.done && last ? `<div class="tok-meta assistant" id="liveMeta">${fmtSecs((Date.now() - run.t0) / 1000)}</div>` : "");
+  const tr = run.trials.at(-1);
+  let out = `<div class="bubble user">${esc(run.task)}</div><div class="tok-meta user" aria-hidden="true">&nbsp;</div>`;
+  if (tr) out += actorCards(run, ri, tr, run.trials.length - 1, last);
+  if (run.done && run.stopped) out += `<div class="bubble assistant"><span class="ph">Stopped.</span></div>`;
+  else if (run.done && run.result) out += `<div class="bubble assistant">${run.answer ? fmt(run.answer) : '<span class="ph">No final answer.</span>'}</div>`
+    + Composer.ansBar(ri, `<div class="tok-meta assistant"><span>${fmtSecs((run.t1 - run.t0) / 1000)}</span></div>`);
+  const state = !run.done ? `<span class="busy-dot" aria-hidden="true"></span><span id="liveMeta">${esc(rxPhase(run))}</span>` : rxResultText(run);
+  return out + `<div class="rx-line">Reflexion<span class="rx-sep">·</span><span class="rx-v">${state}</span><span class="rx-sep">·</span><button type="button" class="linkbtn" data-rx-open>See the Reflexion tab</button></div>`;
 }
-document.addEventListener("toggle", e => {
-  const d = e.target; if (!d.matches?.("details.trial")) return;
-  if (d.open) { openKeys.add(d.dataset.trial); closedTrials.delete(d.dataset.trial); } else { openKeys.delete(d.dataset.trial); closedTrials.add(d.dataset.trial); }
-}, true);
+// ---- Results in the Reflexion tab: per task, one compact card per trial (Actor, Evaluator, Self-Reflection), with the
+// prompts and replies behind Details.
+function rxTrialHtml(run, ri, tr, ti) {
+  const key = `rr${ri}t${ti}`, live = !run.done && ti === run.trials.length - 1;
+  const verdict = tr.ev.steps.find(s => s.type === "verdict"), lesson = tr.refl.steps.find(s => s.type === "lesson");
+  const wait = t => `<span class="rx-wait"><span class="busy-dot" aria-hidden="true"></span>${t}</span>`;
+  const ans = String(tr.actor.answer ?? "").trim();
+  const actor = tr.actor.done && !tr.actor.steps.some(s => s.failed) ? (ans ? esc(short(ans.replace(/[$*\\]/g, ""), 220)) : '<span class="ph">No final answer.</span>')
+    : live ? wait("Working…") : '<span class="ph">Stopped.</span>';
+  const evaluator = verdict ? (verdict.error ? `<span class="badge bad">No verdict</span>${esc(verdict.error)}` : `${verdictBadge(verdict.e)}<span class="rx-why">${esc(verdict.e.rationale)}</span>`)
+    : live && tr.actor.done ? wait("Auditing…") : "–";
+  const reflection = lesson ? (lesson.text ? esc(lesson.text) : '<span class="ph">No lesson: the reply was empty or cut.</span>')
+    : tr.e?.verdict === "PASS" ? '<span class="ph">Not needed: PASS.</span>' : live && verdict ? wait("Writing a lesson…") : "–";
+  const line = (k, v) => `<span class="rx-k">${k}</span><span class="rx-val">${v}</span>`;
+  const done = tr.actor.done && !tr.actor.steps.some(s => s.failed);
+  const details = (tr.lessonsIn.length ? `<p class="lbl">Lessons in the system prompt of the Actor</p><pre class="pre">${esc(Reflexion.lessonsBlock(tr.lessonsIn))}</pre>` : "")
+    + (done ? `<p class="lbl">Trajectory · what the Evaluator and Self-Reflection read</p><pre class="pre">${esc(trajOf(tr.actor).traj)}</pre>` : "")
+    + (tr.ev.steps.length ? `<p class="lbl">Evaluator · ${esc(run.evalModel)}</p>` + tr.ev.steps.map((s, i) => rxRowHtml(s, `${key}e.${i}`, run.evalModel)).join("") : "")
+    + (tr.refl.steps.length ? `<p class="lbl">Self-Reflection · ${esc(run.reflModel)}</p>` + tr.refl.steps.map((s, i) => rxRowHtml(s, `${key}r.${i}`, run.reflModel)).join("") : "");
+  return `<div class="rx-trial${live ? " live" : ""}"><div class="rx-trial-hd"><span class="rx-trial-n">Trial ${tr.n}</span>${tr.lessonsIn.length ? `<span class="rx-in-n">${plural(tr.lessonsIn.length, "lesson")} in</span>` : ""}</div>`
+    + `<div class="rx-grid">${line("Actor", actor)}${line("Evaluator", evaluator)}${line("Self-Reflection", reflection)}</div>`
+    + (details ? `<div class="rx-det">${det(key + "d", "Details", `<div class="rx-det-bd">${details}</div>`)}</div>` : "") + `</div>`;
+}
+function renderRxResults() {
+  const el = $("rxResults");
+  if (!el) return;
+  const runs = chat.map((t, i) => [t, i]).filter(([t]) => t.rx);
+  el.innerHTML = !runs.length ? `<div class="hint-s rx-none">No results yet. Turn Reflexion On, then send a task in the Chat tab.</div>`
+    : runs.map(([run, ri]) => `<div class="rx-run"><div class="rx-run-hd"><span class="rx-task">${esc(run.task)}</span><span class="rx-v">${run.done ? rxResultText(run) : `<span class="busy-dot" aria-hidden="true"></span>${esc(rxPhase(run))}`}</span></div>`
+      + run.trials.map((tr, ti) => rxTrialHtml(run, ri, tr, ti)).join("") + `</div>`).join("");
+}
+document.addEventListener("click", e => { if (e.target.closest("[data-rx-open]")) setTab("reflexion"); });
 
 // ---- The Reflexion rows: Evaluator, Self-Reflection, Long-term memory.
 function renderRxRows() {
@@ -1974,7 +2015,7 @@ function buildRequest(hist = history) {
   const model = $("chatModel").value, list = usable();
   const sys = [systemText(), actorCtx?.sysExtra].filter(Boolean).join("\n\n");
   const messages = sys ? [{ role: "system", content: sys }, ...hist] : [...hist];
-  const body = { model, messages, temperature: +S.temp, max_tokens: S.maxTokens, stream: false };
+  const body = { model, messages, temperature: +S.temp, max_tokens: S.maxTokens, stream: true, stream_options: { include_usage: true } };
   const defs = [...list.map(schemaOf), ...(S.planner === "plan" ? [Planner.UPDATE_PLAN] : [])];
   if (S.noteBy === "lmstudio" && defs.length) body.tools = defs;
   Object.assign(body, Composer.reasoningFields(model));  // Reasoning Off: reasoning_effort "none"
@@ -2088,7 +2129,7 @@ async function runTurn(text, ctx = null) {
       const t0 = Date.now() - 50;
       const reply = step(turn, { type: "reply", call, wait: true, model, noteBy: S.noteBy, t0: Date.now(), max: body.max_tokens });
       const inpP = logEntry("input", t0, () => reply.wait && !ctrl?.signal.aborted).then(async inp => { req.formatted = inp; await countTags(model, [inp]); req.kind = replyKind(req); renderChat(); return inp; });
-      const j = await post("/v1/chat/completions", body, ctrl.signal);
+      const j = await chatCompletion(body, ctrl.signal);
       stats.calls++; stats.tokens += j.usage?.total_tokens || 0;
       stats.ctx = (j.usage?.prompt_tokens || 0) + (j.usage?.completion_tokens || 0);
       const msg = j.choices?.[0]?.message || {}, finish = j.choices?.[0]?.finish_reason;
@@ -2098,7 +2139,9 @@ async function runTurn(text, ctx = null) {
       reply.raw = out;
       await countTags(model, [inp, out]);
       step(turn, { type: "json", call, msg, finish });  // LM Studio makes JSON from the tokens
-      const cut = finish === "length";
+      // The loop guard stopped the reply: the turn ends, as for a reply cut at Max tokens.
+      if (finish === "loop") { await must({ call, who: "Harness", text: "Stopping the reply" }); step(turn, { type: "guard", call, chars: Planner.LOOP_CHARS }); }
+      const cut = finish === "length" || finish === "loop";
       let calls;
       if (react) {
         // ReAct prompt: the reply is text. The harness reads THOUGHT and the JSON after ACTION.
@@ -2116,10 +2159,10 @@ async function runTurn(text, ctx = null) {
       } else {
         await must({ call, who: "Harness", text: "Parsing tool_calls" });
         calls = parseReply(msg);
-        // ReAct native: the thinking goes back with the tool calls until the final answer, so the model keeps its plan
-        // between the calls. Plan first: the plan is in the update_plan results, so the thinking does not go back.
-        // Tested with Gemma 4 12B: with its first thinking sent back, it wrote empty thinking tags until Max tokens.
-        const keepThought = !planFirst && msg.reasoning_content;
+        // The thinking goes back with the tool calls until the final answer, so the model keeps its plan between the calls.
+        // Tested with Gemma 4 12B and Plan first: without its thinking in the history, it wrote only empty lines after
+        // the last tool result (the loop guard stops that now). A new message removes the thinking (see above).
+        const keepThought = msg.reasoning_content;
         if (msg.tool_calls?.length) hist.push({ role: "assistant", content: answerText, tool_calls: msg.tool_calls, ...(keepThought ? { reasoning_content: msg.reasoning_content } : {}) });
         else hist.push({ role: "assistant", content: answerText });
         const lost = !calls.length && /\[TOOL_REQUEST\]|<tool_call>|"tool"\s*:|tool_call/i.test(msg.content || "");
@@ -2293,19 +2336,21 @@ function rowHtml(s, k) {
   }
   if (s.type === "reply") {
     if (s.wait) return row(k, "Model", `<span class="busy-dot" aria-hidden="true"></span><span data-since="${s.t0}">Generating tokens…</span>`, "", "");
-    const cut = s.finish === "length";
-    const n = s.usage?.completion_tokens ?? 0;
-    const meta = tipSpan(cut ? `${plural(n, "token")} · cut` : plural(n, "token"), "Tokens", `The model generates ${s.usage?.completion_tokens ?? "?"} tokens. finish_reason: ${s.finish || "?"}.\ntool_calls|It writes a tool call.\nstop|It is finished.\nlength|It reaches Max tokens (${s.max}).`);
+    const cut = s.finish === "length" || s.finish === "loop";
+    const n = s.usage?.completion_tokens;
+    const meta = s.finish === "loop" ? tipSpan("Stopped · loop", "Loop guard", "The harness stopped the reply: it ended in empty lines only. LM Studio sends no token count for a stopped reply.")
+      : tipSpan(cut ? `${plural(n ?? 0, "token")} · cut` : plural(n ?? 0, "token"), "Tokens", `The model generates ${n ?? "?"} tokens. finish_reason: ${s.finish || "?"}.\ntool_calls|It writes a tool call.\nstop|It is finished.\nlength|It reaches Max tokens (${s.max}).`);
     return row(k, "Model", tipped("Generating tokens", "The model generates the reply, one token at a time."), meta, bodyOf(s, k), cut ? "bad" : "");
   }
   if (s.type === "json") {
     return parsedRow(k + "p", s.msg || {})
-      + row(k, "LM Studio", tipped("Serializing JSON", "Writes the chat completion response in the format of the OpenAI Chat Completions API, a de facto standard. LM Studio, llama.cpp, Ollama and vLLM use it."), tipSpan(`finish_reason: ${esc(s.finish || "?")}`, "finish_reason", "Why the model stops.\ntool_calls|It writes a tool call.\nstop|It is finished.\nlength|It reaches Max tokens."), jsonOf(s));
+      + row(k, "LM Studio", tipped("Serializing JSON", "Writes the chat completion response in the format of the OpenAI Chat Completions API, a de facto standard. LM Studio, llama.cpp, Ollama and vLLM use it. It sends the response in chunks while the model writes (stream: true); the harness joins them into this one message."), tipSpan(`finish_reason: ${esc(s.finish || "?")}`, "finish_reason", "Why the model stops.\ntool_calls|It writes a tool call.\nstop|It is finished.\nlength|It reaches Max tokens.\nloop|Not from LM Studio: the loop guard of the harness stopped the reply."), jsonOf(s));
   }
+  if (s.type === "guard") return row(k, "Harness", tipped("Stopping the reply", `The loop guard: the reply ends in ${s.chars} characters of empty lines and nothing else, so the model is in a loop. The harness closes the request, and LM Studio stops the model. Without the guard, the model writes empty lines until Max tokens. The turn ends.`), "Loop guard", "", "bad");
   if (s.type === "nothing") return row(k, "Harness", tipped("Off", "The harness is off. Nothing reads the tool call, so no tool runs."), "", "", "bad");
   if (s.type === "parse") {
     const page = s.noteBy === "page";
-    if (!s.calls.length) return row(k, "Harness", s.cut && !cleanText(s.text) ? tipped("No tool call, no answer", "The reply is cut: the model reached Max tokens.") : s.lost ? tipped("No valid tool call", "The harness cannot read the tool call. It shows the text as the answer.") : tipped("No tool call", "The harness shows the text in content as the answer."), "", "", s.lost || s.cut ? "bad" : "");
+    if (!s.calls.length) return row(k, "Harness", s.cut && !cleanText(s.text) ? tipped("No tool call, no answer", "The reply is cut: the model reached Max tokens, or the loop guard stopped it.") : s.lost ? tipped("No valid tool call", "The harness cannot read the tool call. It shows the text as the answer.") : tipped("No tool call", "The harness shows the text in content as the answer."), "", "", s.lost || s.cut ? "bad" : "");
     const how = page ? 'The harness looks for "tool" in content, and reads the JSON from the first { to the last }.'
       : "The harness reads tool_calls, and converts the arguments from JSON text to an object.";
     const got = s.calls.map(c => `<pre class="pre">${esc(c.name || "?")} ${esc(c.args ? JSON.stringify(c.args) : c.raw || "")}</pre>`).join("");
@@ -2370,7 +2415,8 @@ const callText = c => c.error && !c.name ? c.error : c.name === "update_plan" &&
 function callSum(steps) {
   const p = [];
   for (const s of steps) {
-    if (s.type === "reply" && s.usage) p.push(`${plural(s.usage.completion_tokens || 0, "token")}${s.finish === "length" ? " · cut" : ""}`);
+    if (s.type === "reply" && s.finish === "loop") p.push("loop");
+    else if (s.type === "reply" && s.usage) p.push(`${plural(s.usage.completion_tokens || 0, "token")}${s.finish === "length" ? " · cut" : ""}`);
     else if (s.type === "react") p.push(s.rp.final != null ? "final_answer" : s.rp.call?.name ? s.rp.call.name : s.rp.call?.error ? "ACTION error" : "no ACTION");
     else if (s.type === "parse") { const n = s.calls.filter(c => c.name !== "update_plan" || !steps.some(x => x.type === "plan")).map(c => c.name || "?");  // the plan has its own part
       if (n.length || !s.calls.length) p.push(n.length ? n.join(", ") : s.cut && !cleanText(s.text) ? "no answer" : "answer"); }
@@ -2444,7 +2490,7 @@ function liveText(t) {
 setInterval(() => {
   const el = document.getElementById("liveMeta"); if (!el) return;
   const t = chat.at(-1);
-  if (t?.rx) { if (!t.done) el.textContent = `Running… (${fmtSecs((Date.now() - t.t0) / 1000)} · trial ${t.trials.length} of ${t.maxTrials})`; return; }
+  if (t?.rx) { if (!t.done) el.textContent = `${rxPhase(t)} (${fmtSecs((Date.now() - t.t0) / 1000)})`; return; }
   if (t && !t.done) el.textContent = liveText(t);
 }, 200);
 function renderChat(hold) {
@@ -2485,6 +2531,7 @@ function renderChat(hold) {
     return out;
   }).join("") + archEnd();
   log.scrollTop = atEnd ? log.scrollHeight : top;
+  renderRxResults();
   $("stats").innerHTML = `<span title="MCP servers: this page uses none. The MCP page connects a model to MCP servers.">MCP <b>–</b></span>`
     + `<span title="Skills: this page uses none. The Skills page gives the model skills.">Skills <b>–</b></span>`
     + `<span title="The tools that are on: the harness sends their definitions in each model call">Tools <b>${viewing ? (viewing.tools || []).length : (rxOn() ? active().filter(t => t.kind !== "harness") : active()).length}</b></span>`
@@ -2507,7 +2554,7 @@ const PLANNERS = {
   none: ["None", "One model call, with no loop. The harness runs the tool calls of the reply and adds the results to the history, then stops. The model cannot use a result in this turn: a task with several steps stays unfinished."],
   react: ["ReAct prompt", "The harness adds the ReAct instructions and a tool note to the system prompt. The request has no tools parameter. The model writes THOUGHT and ACTION as plain text; the harness parses them, runs the tool and sends back OBSERVATION. The tool final_answer ends the loop. This also works with a model that was not trained for tools."],
   native: ["ReAct native", "No instructions: the model was trained to reason and call tools. Its reasoning is the thought, its tool call is the action, and the tool result is the observation. The harness sends the tools in the tools parameter and calls the model again after each result. A reply without a tool call ends the loop."],
-  plan: ["Plan first", "The harness adds planning instructions to the system prompt and the update_plan tool to the tool list. The model writes its plan first, then marks each step as it works. The harness runs update_plan itself and shows the plan above the model calls. The plan is the memory of the task, so the thinking of a model call does not go back to the model. A reply without a tool call ends the loop, unless the plan has open steps and Keep going is On. When only the last step is open, the reply is that step: the harness marks it completed."],
+  plan: ["Plan first", "The harness adds planning instructions to the system prompt and the update_plan tool to the tool list. The model writes its plan first, then marks each step as it works. The harness runs update_plan itself and shows the plan above the model calls. The thinking of each model call goes back with its tool call, as in ReAct native. A reply without a tool call ends the loop, unless the plan has open steps and Keep going is On. When only the last step is open, the reply is that step: the harness marks it completed."],
 };
 function renderNote() {
   const p = S.planner, own = p === "react" || p === "plan";
