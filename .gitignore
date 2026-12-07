@@ -37,3 +37,7 @@ skill-chats/
 # The RAG page: its archived chats and saved questions.
 rag-chats/
 rag-prompts.json
+
+# The Planning page: its archived chats and saved examples.
+plan-chats/
+plan-prompts.json
