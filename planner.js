@@ -59,6 +59,17 @@ When all the steps are completed, give the final answer.`;
     },
   };
 
+  // ask_user: a tool that the harness runs itself. It shows the question to the user and ends the turn: the harness,
+  // not the model, gives control back to the user. The answer of the user comes in the next user message.
+  const ASK_USER = {
+    name: "ask_user",
+    description: "Ask the user a question when the task is not clear or a detail that you need is missing, for example which currency or which city. "
+      + "Do not ask for facts that a tool can find. The harness shows the question to the user and ends this turn. The answer of the user comes in the next message.",
+    params: [{ name: "question", type: "string", required: true, description: "One short question for the user, for example: Which currency do you want the price in?" }],
+  };
+  // What the model gets back for ask_user (tools parameter only: with ReAct prompt, the next user message is the observation).
+  const ASK_RESULT = "The question is shown to the user. This turn ends. The answer of the user comes in the next message.";
+
   // The JSON object that starts at text[i] ("{"), to its matching "}". Braces in strings do not count.
   function balanced(text, i) {
     let depth = 0, str = false, esc = false;
@@ -160,7 +171,7 @@ When all the steps are completed, give the final answer.`;
     return `Your plan has steps that are not completed:\n${planLines(openSteps(plan))}\nContinue with the next step. If the plan is wrong, call update_plan with a new plan.`;
   }
 
-  const api = { REACT_PROMPT, PLAN_PROMPT, UPDATE_PLAN, STATUSES, balanced, finalText, parseReact, checkPlan, openSteps, answersLastStep, planLines, planResult, REACT_NUDGE, planNudge };
+  const api = { REACT_PROMPT, PLAN_PROMPT, UPDATE_PLAN, ASK_USER, ASK_RESULT, STATUSES, balanced, finalText, parseReact, checkPlan, openSteps, answersLastStep, planLines, planResult, REACT_NUDGE, planNudge };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.Planner = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
