@@ -775,7 +775,7 @@
           </div>
           <div class="ctl">
             <div class="ctl-label"><label for="maxTok">Max tokens</label><span class="info" tabindex="0" data-tip-title="Max tokens" data-tip="The most tokens the model can write in one reply, its thinking included. A low limit cuts the reply: the model may stop in its thinking, before it writes the tool call or the answer.">i</span></div>
-            <div class="ctl-row"><input type="range" id="maxTok" min="0" max="9" step="1" aria-describedby="maxTokV"><output id="maxTokV"></output></div>
+            <div class="ctl-row"><input type="range" id="maxTok" min="0" max="12" step="1" aria-describedby="maxTokV"><output id="maxTokV"></output></div>
           </div>
           <div class="ctl">
             <div class="ctl-label"><label for="ctxLen">Context length</label><span class="info" tabindex="0" data-tip-title="Context length" data-tip="The most tokens that fit in one model call: the prompt (system prompt, tool definitions, messages, tool results) and the reply. It is a load setting: LM Studio must unload the model and load it again (POST /api/v1/models/load). A larger context uses more memory.">i</span></div>
@@ -789,7 +789,7 @@
         <summary><span class="chev"></span><span class="opt-title">Harness</span><span class="opt-state" id="stHarness"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Harness" data-tip="The loop around the model, here run by LM Trace: it calls the model, runs each tool call, sends the result back and calls the model again, up to Max model calls.">i</span></span></summary>
         <div class="sampling">
           <div class="ctl ctl-seg">
-            <div class="ctl-label"><span>Keep going</span><span class="info" tabindex="0" data-tip-title="Keep going" data-tip="What the harness does when a reply has no tool call, but the task is not finished: no final_answer (ReAct prompt), or open steps in the plan (Plan first). With ReAct native and None, the harness cannot tell: a reply without a tool call is the answer.&#10;On|The harness adds a message that asks the model to continue, and calls it again.&#10;Off|The turn ends. The text of the reply is the answer.">i</span></div>
+            <div class="ctl-label"><span>Keep going</span><span class="info" tabindex="0" data-tip-title="Keep going" data-tip="What the harness does when a reply has no tool call, but the task is not finished: no final_answer (ReAct prompt), or open steps in the plan (Plan first), except a last step that the reply answers. With ReAct native and None, the harness cannot tell: a reply without a tool call is the answer.&#10;On|The harness adds a message that asks the model to continue, and calls it again.&#10;Off|The turn ends. The text of the reply is the answer.">i</span></div>
             <div class="ctl-row"><span class="seg" id="keepGoing" role="group" aria-label="Keep going"><button data-v="off" aria-pressed="false">Off</button><button data-v="on" aria-pressed="true">On</button></span></div>
           </div>
           <div class="ctl ctl-calls">
@@ -829,10 +829,12 @@
   <!-- Tools tab: the tools of this page, as on the Tools page. Each one has its own On switch here. -->
   <div class="tabpane" id="pane-tools" role="tabpanel" hidden>
   <section class="panel" aria-label="Tools">
-    <div class="panel-head"><h2>Tools</h2><span class="sub">The tools this page can send to the model. Turn each one on or off here.</span></div>
+    <div class="panel-head"><h2>Tools</h2><span class="sub">Tool creation: a function with a name, a description and parameters. Tool definition: its JSON schema</span></div>
     <div class="card-tools top">
-      <a class="btn ghost" href="/tools.html" title="Create and edit tools on the Tools page">Manage tools</a>
-      <span class="hint">The math tools are built in. The other tools come from the Tools page (<code>tools.json</code>).</span>
+      <button type="button" class="btn ghost" id="addTool" title="Create a URL tool: the server calls the URL with the arguments in it">Create tool</button>
+      <select id="library" class="field" aria-label="Add a tool from the library"></select>
+      <button type="button" class="btn ghost warn" id="resetTools" title="Replace the tools of the Tools page with the 5 starter tools. The math tools of this page stay.">Reset tools</button>
+      <span class="hint">Saved in <code>tools.json</code></span>
     </div>
     <div class="tool-list" id="toolCards"></div>
   </section>
@@ -924,6 +926,58 @@ const MATH = [
   { name: "divide", title: "Divide", icon: "lucide:calculator", kind: "builtin", builtin: "math_divide", params: AB,
     description: 'Divide one number by another: a / b. Use it for every division, so the result is exact. Returns the quotient as text, for example 0.35' },
 ];
+// The starter set and the library of the Tools page: Create tool, the library and Reset tools work as there.
+// math.js: format(…, {notation: "fixed"}) writes 191536.71 instead of 1.9153671e+5, so a large result is easy to read.
+// The braces and quotes of the options are URL-encoded, so they are not read as a {parameter}.
+const MATH_URL = expr => `https://api.mathjs.org/v4/?expr=format(${expr},%7Bnotation:%22fixed%22%7D)`;
+const MULTIPLY_DESC = 'Multiply two numbers with math.js. Use it for every multiplication, so the result is exact. Returns the product as text in quotes, for example "90".';
+const STARTER = [
+  { name: "multiply", title: "Multiply", icon: "lucide:calculator", kind: "url", on: true, url: MATH_URL("{a}*{b}"), description: MULTIPLY_DESC,
+    params: [P("a", "number", true, "The first number, for example 12"), P("b", "number", true, "The second number, for example 7.5")] },
+  { name: "get_weather", title: "Weather", icon: "wi:day-cloudy", kind: "url", on: true, url: "https://wttr.in/{city}?format=%l:+%C,+%t,+feels+like+%f,+wind+%w,+humidity+%h",
+    description: "Get the current weather in a city from wttr.in: conditions, temperature, feels-like temperature, wind and humidity. Use it when the user asks about the weather now. It gives no forecast. Returns one line of text, for example: Toronto: Sunny, +9°C, feels like +7°C, wind →15km/h, humidity 72%",
+    params: [P("city", "string", true, "The name of the city in English, for example Toronto or New York")] },
+  { name: "exchange_rate", title: "Currency Exchange", icon: "andrsrxn:currency-exchange", kind: "url", on: true, url: "https://api.frankfurter.dev/v1/latest?amount={amount}&base={base}&symbols={target}",
+    description: "Convert an amount of money from one currency to another, with the latest daily rate of the European Central Bank (Frankfurter). Use it for currencies like USD, CAD and EUR. It does not convert cryptocurrencies. Returns JSON: amount and base are the input, date is the date of the rate, and rates holds the converted amount in the target currency.",
+    params: [P("amount", "number", true, "The amount of money to convert, for example 100"), P("base", "string", true, "The currency to convert from, as a 3-letter ISO code, for example USD"),
+      P("target", "string", true, "The currency to convert to, as a 3-letter ISO code, for example CAD")] },
+  { name: "top_tech_news", title: "Hacker News", icon: "la:hacker-news", kind: "url", on: true, url: "https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage={count}&attributesToRetrieve=title,url,points",
+    description: "Get the stories on the Hacker News front page now, sorted by points (Algolia). Use it when the user asks for tech news or what is popular on Hacker News. Returns JSON: hits is the list of stories, each with a title, its points and its url.",
+    params: [P("count", "integer", true, "How many stories, from 1 to 10. Use 3 if the user does not say.")] },
+  { name: "search_memory", title: "Memory search", icon: "andrsrxn:database-search", kind: "builtin", on: true, description: "Search the saved facts about the user on the Memory page (the long-term memory). Use it when the question needs a fact about the user, like where they live or what they like. Returns the 3 facts nearest to the query as plain text, one per line, or a note that no facts are saved.",
+    params: [P("query", "string", true, "What to look for, as a short question or phrase, for example: Where does Ilse live?")] },
+  { name: "search_wikipedia", title: "Wikipedia", icon: "tabler:brand-wikipedia", kind: "url", on: true, url: "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch={query}&srlimit={count}&srprop=snippet&format=json",
+    description: "Search English Wikipedia for pages about a topic. Use it for facts about people, places, events and ideas. Returns JSON: query.search is the list of pages found, each with a title and a snippet, a short extract that contains HTML tags.",
+    params: [P("query", "string", true, "What to search for, for example: Model Context Protocol"), P("count", "integer", true, "How many pages, from 1 to 10. Use 3 if the user does not say.")] },
+];
+// Each definition says the purpose, when to use it, what the output means, and the format of each parameter
+// (OpenAI function calling guide, "Best practices for defining functions"). crypto_price is long, so it has constants.
+const CRYPTO_DESC = "Get the current spot price of a cryptocurrency from Coinbase. Use it when the user asks for the price of a coin today, like Bitcoin or Ether. It gives no past prices. Returns JSON: data.amount is the price (a string), data.base is the coin and data.currency is the currency of the price.";
+const CRYPTO_PAIR = "The coin and the currency of the price, in the format COIN-CURRENCY with ticker symbols, for example BTC-USD (Bitcoin in US dollars) or ETH-CAD (Ether in Canadian dollars)";
+// More free APIs that need no key (each one tested). URL tools, so you can see and change the URL.
+const LIBRARY = [
+  { name: "power", title: "Power", icon: "lucide:superscript", kind: "url", url: MATH_URL("{base}%5E{exponent}"),
+    description: 'Raise a number to a power with math.js. Use it for every power, so the result is exact, for example the growth factor (1 + r)^n of compound growth: 10% a year for 10 years is base 1.1 and exponent 10. Returns the result as text in quotes, for example "2.5937424601".',
+    params: [P("base", "number", true, "The number to raise, for example 1.1"), P("exponent", "number", true, "The power, for example 10")] },
+  // One tool for a calculation that always takes the same steps (OpenAI guide: combine functions that are always called in sequence).
+  // %2B is the + of the formula: a + in a URL query means a space.
+  { name: "future_value", title: "Future value", icon: "lucide:chart-line", kind: "url", url: MATH_URL("{present_value}*(1%2B{rate})%5E{years}"),
+    description: 'Calculate the future value of an amount that grows at a fixed rate each year (compound growth), with math.js: present_value × (1 + rate)^years. Use it when the user asks what an amount or a price will be worth after some years at a yearly return. Returns the future value as text in quotes, for example "191535.03".',
+    params: [P("present_value", "number", true, "The amount or the price today, for example 73845.05"), P("rate", "number", true, "The yearly rate as a decimal, for example 0.1 for 10% or -0.05 for -5%"),
+      P("years", "number", true, "The number of years, for example 10")] },
+  { name: "search_wikipedia", title: "Wikipedia", icon: "tabler:brand-wikipedia", kind: "url", on: true, url: "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch={query}&srlimit={count}&srprop=snippet&format=json",
+    description: "Search English Wikipedia for pages about a topic. Use it for facts about people, places, events and ideas. Returns JSON: query.search is the list of pages found, each with a title and a snippet, a short extract that contains HTML tags.",
+    params: [P("query", "string", true, "What to search for, for example: Model Context Protocol"), P("count", "integer", true, "How many pages, from 1 to 10. Use 3 if the user does not say.")] },
+  { name: "crypto_price", title: "Cryptocurrency", icon: "ri:btc-line", kind: "url", url: "https://api.coinbase.com/v2/prices/{pair}/spot", description: CRYPTO_DESC,
+    params: [P("pair", "string", true, CRYPTO_PAIR)] },
+  { name: "wikipedia_summary", title: "Wikipedia summary", icon: "lucide:book-open", kind: "url", url: "https://en.wikipedia.org/api/rest_v1/page/summary/{title}", description: "Get the summary of one English Wikipedia article by its exact title. Use it when you know the title, for example after search_wikipedia. Returns JSON: title is the title of the article, description is a short description and extract is the summary.",
+    params: [P("title", "string", true, "The exact title of the article, for example Rayleigh scattering")] },
+  { name: "mastodon_trends", title: "Mastodon trends", icon: "lucide:trending-up", kind: "url", url: "https://mastodon.social/api/v1/trends/tags?limit={limit}", description: "Get the hashtags that are popular on mastodon.social now. Use it when the user asks what people talk about on Mastodon. Returns a JSON list: each item has the name of the hashtag, its url and its history, the uses and the accounts for each of the last 7 days, newest first.",
+    params: [P("limit", "integer", true, "How many hashtags, from 1 to 10. Use 5 if the user does not say.")] },
+  { name: "sample_post", title: "Sample post", icon: "lucide:file-text", kind: "url", url: "https://jsonplaceholder.typicode.com/posts/{id}", description: "Get a sample blog post from JSONPlaceholder: fake test data in Latin-like text. Use it only to test tool calls. Returns JSON: id, userId, title and body.",
+    params: [P("id", "integer", true, "The number of the post, from 1 to 100")] },
+  { name: "corporate_buzzword", title: "Corporate buzzwords", icon: "lucide:megaphone", kind: "url", url: "https://corporatebs-generator.sameerkumar.website/", description: "Get a random phrase of corporate buzzwords (a joke API). Use it when the user asks for a buzzword or a corporate-speak joke. Returns JSON: phrase is the phrase.", params: [] },
+];
 const ON_DEFAULT = ["add", "subtract", "multiply", "divide"];
 let planOn = new Set(ON_DEFAULT);
 try { const v = JSON.parse(localStorage.getItem("planTools")); if (Array.isArray(v)) planOn = new Set(v); } catch {}
@@ -948,18 +1002,25 @@ let planText = { ...PLAN_TEXT_DEFAULT };
 const plannerText = (p = S.planner) => p === "react" ? planText.react.replace("{tools}", toolLines() || "(no tools)") : p === "plan" ? planText.plan : "";
 const systemText = () => [$("system").value.trim(), plannerText()].filter(Boolean).join("\n\n");
 
+let jsonHidden = [];  // tools.json tools with the name of a math tool (multiply): not listed here, but kept in tools.json
 async function loadTools() {
   let list = [];
   try { list = await fetch("/tools").then(r => r.json()); } catch {}
   list = Array.isArray(list) ? list.filter(t => t && NAME_RE.test(t.name) && Array.isArray(t.params)) : [];
   // The math tools of this page first. A tool of the Tools page with the same name (multiply) is not listed twice.
-  tools = [...MATH.map(clone), ...list.filter(t => !MATH.some(m => m.name === t.name))];
+  jsonHidden = list.filter(t => MATH.some(m => m.name === t.name));
+  tools = [...MATH.map(m => ({ ...clone(m), page: true })), ...list.filter(t => !MATH.some(m => m.name === t.name)).map(t => ({ ...t, jsonOn: t.on !== false }))];
   tools.forEach(t => { t.on = planOn.has(t.name); });
 }
-// The switches of this page: in this browser only.
+// The switches of this page: in this browser. The tools of the Tools page: in tools.json, as on the Tools page.
+let saveTimer = null;
 function saveTools() {
   planOn = new Set(tools.filter(t => t.on).map(t => t.name));
   try { localStorage.setItem("planTools", JSON.stringify([...planOn])); } catch {}
+  const json = [...jsonHidden, ...tools.filter(t => !t.page).map(({ jsonOn, page, ...t }) => ({ ...t, on: jsonOn !== false }))];
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => fetch("/tools", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(json) })
+    .catch(e => { $("error").textContent = `Tools not saved: ${e.message}`; }), 400);
 }
 
 const S_DEFAULT = { planner: "native", keepGoing: "on", perm: "allow", temp: 0, maxTokens: 2048, maxCalls: 15 };
@@ -970,12 +1031,12 @@ if (!["none", "react", "native", "plan"].includes(S.planner)) S.planner = "nativ
 const noteByOf = p => p === "react" ? "page" : "lmstudio";
 S.noteBy = noteByOf(S.planner); S.harness = "on";
 const keep = () => { try { localStorage.setItem("planPage", JSON.stringify(S)); localStorage.setItem("planText", JSON.stringify(planText)); } catch {} };
-const TOK_STEPS = [16, 32, 64, 128, 256, 512, 1024, 1500, 2048, 4096];
+const TOK_STEPS = [16, 32, 64, 128, 256, 512, 1024, 1500, 2048, 4096, 8192, 16384, 32768];
 var ctxSummary = "";  // Context length in the closed row: set by renderCtx (it knows the loaded model)
 function renderSampling() {
   const t = $("temp"), m = $("maxTok");
   t.value = S.temp; t.style.setProperty("--fill", (S.temp / 2 * 100) + "%"); $("tempV").textContent = (+S.temp).toFixed(1);
-  const i = Math.max(0, TOK_STEPS.indexOf(S.maxTokens)); m.value = i; m.style.setProperty("--fill", (i / 9 * 100) + "%"); $("maxTokV").textContent = TOK_STEPS[i].toLocaleString();
+  const i = Math.max(0, TOK_STEPS.indexOf(S.maxTokens)); m.value = i; m.style.setProperty("--fill", (i / (TOK_STEPS.length - 1) * 100) + "%"); $("maxTokV").textContent = TOK_STEPS[i].toLocaleString();
   const c = $("maxCalls"); c.value = S.maxCalls; c.style.setProperty("--fill", ((S.maxCalls - 1) / 19 * 100) + "%"); $("maxCallsV").textContent = S.maxCalls;
   renderRowStates();
 }
@@ -1595,6 +1656,13 @@ async function runTurn(text) {
         step(turn, { type: "parse", call, calls, noteBy: S.noteBy, lost, kind: req.kind, cut, text: answerText });
         if (!calls.length) {
           // Plan first: a reply without a tool call while the plan has open steps is not the end.
+          // Plan first: when only the last step is open, a reply with text is that step (often "Give the final answer").
+          if (planFirst && !cut && Planner.answersLastStep(turn.plan, answerText)) {
+            turn.plan = turn.plan.map((st, i) => i === turn.plan.length - 1 ? { ...st, status: "completed" } : st);
+            step(turn, { type: "plandone", call, plan: clone(turn.plan) });
+            turn.answer = answerText;
+            break;
+          }
           const open = planFirst ? Planner.openSteps(turn.plan) : [];
           if (open.length && S.keepGoing === "on" && !cut && call < limit) { await nudge(call, Planner.planNudge(turn.plan)); lastResults = 1; continue; }
           // A reply cut at Max tokens is not a final answer: the page says "No final answer".
@@ -1722,8 +1790,7 @@ function rowHtml(s, k) {
   if (s.type === "request") {
     const b = s.body, nt = b.tools?.length || 0;
     const sentence = tipped("Sending request", nt ? "The harness sends the messages and the tool definitions to LM Studio (POST /v1/chat/completions). It sends them again in each model call." : "The harness sends the messages to LM Studio (POST /v1/chat/completions). No tools are on.");
-    const body = det(k + "m", "Messages", msgRows(b.messages, b.messages.length - 1, k + "m"), `${b.messages.length}`)
-      + (nt ? det(k + "t", "Tool list", `<pre class="pre">${esc(JSON.stringify(b.tools, null, 2))}</pre>`, plural(nt, "tool")) : "")
+    const body = (nt ? det(k + "t", "Tool list", `<pre class="pre">${esc(JSON.stringify(b.tools, null, 2))}</pre>`, plural(nt, "tool")) : "")
       + (() => { const { messages, tools, ...rest } = b; return det(k + "p", "Parameters", `<pre class="pre">${esc(JSON.stringify(rest, null, 2))}</pre>`, `${Object.keys(rest).length}`); })();
     return row(k, "Harness", sentence, "", body);
   }
@@ -1796,6 +1863,8 @@ function rowHtml(s, k) {
       `${done} of ${plural(s.plan.length, "step")} completed`, planHtml(s.plan) + (s.fixes.length ? `<p class="hint-s">Fixed by the harness: ${esc(s.fixes.join("; "))}.</p>` : "")
       + `<p class="lbl">Result · what the model gets</p><pre class="pre">${esc(s.text)}</pre>`);
   }
+  if (s.type === "plandone") return row(k, "Harness", tipped("Completing plan", "The reply has no tool call, and only the last step of the plan is open. The reply is that step, so the harness marks it completed and ends the loop."),
+    `${s.plan.length} of ${plural(s.plan.length, "step")} completed`, planHtml(s.plan));
   if (s.type === "nudge") return row(k, "Harness", tipped("Keep going", s.react ? "The reply has no ACTION and no final_answer, so the task is not finished. The harness asks the model to continue."
     : "The reply has no tool call, but the plan has steps that are not completed. The harness asks the model to continue."), "", msgRows(s.added, 0, k + "a"));
   return "";
@@ -1816,6 +1885,7 @@ function callSum(steps) {
     else if (s.type === "check" && s.checks.some(c => c.errors.length)) p.push("validation error");
     else if (s.type === "decide" && !s.ok) p.push("denied");
     else if (s.type === "plan") p.push(`plan ${s.plan.length - Planner.openSteps(s.plan).length}/${s.plan.length}`);
+    else if (s.type === "plandone") p.push(`plan ${s.plan.length}/${s.plan.length}`);
     else if (s.type === "run" && !s.wait) p.push(s.r.ok ? `→ ${short(String(s.r.result).replace(/^"|"$/g, ""), 28)}` : "tool failed");
     else if (s.type === "nudge") p.push("keep going");
     else if (s.type === "stop") p.push("stopped");
@@ -1843,27 +1913,26 @@ function taoHtml(steps) {
     + line("Observation", "tool", obs.length ? obs.join("\n") : final ? "none: the loop ends" : "–")
     + `</div>`;
 }
-// What the harness sends in this step: the new messages since the last reply of the model, and the tools.
-function sentHtml(steps) {
+// What the harness sends in this model call, in full: the new messages since the last reply of the model (open),
+// the earlier messages (the history, closed), and the tools. The Sending request row keeps only the JSON details.
+function sentHtml(steps, key) {
   const rq = steps.find(s => s.type === "request" && s.body);
   if (!rq) return "";
   const msgs = rq.body.messages || [];
   let from = 0;
   for (let i = msgs.length - 1; i >= 0; i--) if (msgs[i].role === "assistant") { from = i + 1; break; }
-  const text = m => typeof m.content === "string" ? m.content : Array.isArray(m.content) ? m.content.map(c => c.text || "").join(" ") : "";
-  const lines = msgs.slice(from).map(m => `${m.role}: ${short(text(m), 200)}`);
-  if (from) lines.unshift(`(${plural(from, "earlier message")}: the history)`);
   const tools = (rq.body.tools || []).map(t => t.function?.name).filter(Boolean);
-  const line = (k, v) => `<span class="tao-k">${esc(k)}</span><span class="tao-v">${esc(v)}</span>`;
+  const line = (k, v) => `<span class="tao-k">${esc(k)}</span><div class="tao-v">${v}</div>`;
   return `<div class="tao"><span class="tao-h">Sent to the model</span>`
-    + line("Messages", lines.join("\n"))
-    + (tools.length ? line("Tools", tools.join(", ")) : "")
+    + line("Messages", (from ? det(key + "sh", `${plural(from, "earlier message")}: the history`, msgRows(msgs.slice(0, from), Infinity, key + "sh")) : "")
+      + msgRows(msgs.slice(from), Infinity, key + "sn"))
+    + line("Tools", tools.length ? esc(tools.join(", ")) : rq.noteBy === "page" ? "none in the tools parameter: they are in the system prompt, as text" : "none")
     + `</div>`;
 }
 const callCard = (key, call, steps, rows, open) => {
   const live = steps.some(s => s.wait), bad = steps.some(s => s.failed);
   return `<details class="callcard" data-key="${key}"${open || openKeys.has(key) ? " open" : ""}><summary class="callcard-hd"><span class="chev"></span><span class="cc-title">Model call ${call}</span>`
-    + `<span class="cc-sum">${live ? '<span class="busy-dot" aria-hidden="true"></span>' : ""}${esc(bad ? "Failed" : callSum(steps))}</span></summary>${sentHtml(steps)}${rows}${taoHtml(steps)}</details>`;
+    + `<span class="cc-sum">${live ? '<span class="busy-dot" aria-hidden="true"></span>' : ""}${esc(bad ? "Failed" : callSum(steps))}</span></summary>${sentHtml(steps, key)}${rows}${taoHtml(steps)}</details>`;
 };
 // The plan as a checklist: completed, in progress (one step), pending.
 const planHtml = plan => `<ol class="plan">${plan.map(s => `<li class="ps-${s.status}"><span class="pi" title="${s.status.replace("_", " ")}"></span><span>${esc(s.step)}</span></li>`).join("")}</ol>`;
@@ -1938,7 +2007,7 @@ const PLANNERS = {
   none: ["None", "One model call, with no loop. The harness runs the tool calls of the reply and adds the results to the history, then stops. The model cannot use a result in this turn: a task with several steps stays unfinished."],
   react: ["ReAct prompt", "The harness adds the ReAct instructions and a tool note to the system prompt. The request has no tools parameter. The model writes THOUGHT and ACTION as plain text; the harness parses them, runs the tool and sends back OBSERVATION. The tool final_answer ends the loop. This also works with a model that was not trained for tools."],
   native: ["ReAct native", "No instructions: the model was trained to reason and call tools. Its reasoning is the thought, its tool call is the action, and the tool result is the observation. The harness sends the tools in the tools parameter and calls the model again after each result. A reply without a tool call ends the loop."],
-  plan: ["Plan first", "The harness adds planning instructions to the system prompt and the update_plan tool to the tool list. The model writes its plan first, then marks each step as it works. The harness runs update_plan itself and shows the plan above the model calls. The plan is the memory of the task, so the thinking of a model call does not go back to the model. A reply without a tool call ends the loop, unless the plan has open steps and Keep going is On."],
+  plan: ["Plan first", "The harness adds planning instructions to the system prompt and the update_plan tool to the tool list. The model writes its plan first, then marks each step as it works. The harness runs update_plan itself and shows the plan above the model calls. The plan is the memory of the task, so the thinking of a model call does not go back to the model. A reply without a tool call ends the loop, unless the plan has open steps and Keep going is On. When only the last step is open, the reply is that step: the harness marks it completed."],
 };
 function renderNote() {
   const p = S.planner, own = p === "react" || p === "plan";
@@ -1967,19 +2036,102 @@ function renderToolList() {
       : `<div class="hint-s inj">The tools parameter of each request. LM Studio puts it into the chat template. Turn tools on or off in the Tools tab, or with the <button type="button" class="linkbtn" id="toPlus">+ button</button>.</div><pre class="pre json gen">${esc(JSON.stringify(defs, null, 2))}</pre>`;
   if ($("toPlus")) $("toPlus").onclick = e => { e.stopPropagation(); $("plusBtn").scrollIntoView({ block: "center", behavior: "smooth" }); if ($("plusMenu").hidden) $("plusBtn").click(); };
 }
+let editing = null;  // the index of the tool in edit mode
+let editSnap = null;  // the tool as it was when the editor opened (null: a new tool), for Cancel
 function renderToolCards() {
   $("toolCards").innerHTML = tools.map((t, i) => {
     const builtin = t.kind === "builtin";
-    return `<div class="tool${t.on ? "" : " off"}"><div class="tool-hd"><label class="on" title="${t.on ? "On: the model gets this tool" : "Off: the model does not get this tool"}"><input type="checkbox" role="switch" data-on="${i}"${t.on ? " checked" : ""}${busy || viewing ? " disabled" : ""} aria-label="${esc(t.title || t.name)}"><span class="sw"></span></label>${iconHtml(t.icon, i)}<span class="nm" title="Function name: ${esc(t.name)}">${esc(t.title || t.name)}</span>
-      <span class="badge${builtin ? "" : " blue"}" tabindex="0" data-tip-title="${builtin ? "Built-in tool" : "URL tool"}" data-tip="${builtin ? "Python code in server.py." : "The server sends a GET request to the URL. Each {name} in the URL becomes the argument of that name."}">${builtin ? "Built-in" : "URL"}</span></div>
-      <div class="tool-bd tv"><div class="tv-row"><span class="tv-lbl">Function</span><div class="tv-val"><span class="sig">${esc(signature(t))}</span><span>${esc(t.description)}</span><span class="src">${builtin ? "Python code in server.py" : `GET ${esc(t.url)}`}</span></div></div>
-      <div class="tv-row"><span class="tv-lbl">Definition</span><div class="tv-val">${det("schema" + i, "JSON schema", `<pre class="pre gen">${esc(JSON.stringify(schemaOf(t), null, 2))}</pre>`)}</div></div></div></div>`;
-  }).join("") || `<div class="hint-s">No tools.</div>`;
+    const head = `<div class="tool-hd"><label class="on" title="${t.on ? "On: the model gets this tool" : "Off: the model does not get this tool"}"><input type="checkbox" role="switch" data-on="${i}"${t.on ? " checked" : ""} aria-label="${esc(t.title || t.name)}"><span class="sw"></span></label>${iconHtml(t.icon, i)}<span class="nm" title="Function name: ${esc(t.name)}">${esc(t.title || t.name)}</span>
+      <span class="badge${builtin ? "" : " blue"}" tabindex="0" data-tip-title="${builtin ? "Built-in tool" : "URL tool"}" data-tip="${t.page ? "Python code in server.py: exact decimal math. A tool of this page: you cannot change or delete it." : builtin ? "Python code in server.py. You can change the description, not the parameters." : "The server sends a GET request to the URL. Each {name} in the URL becomes the argument of that name."}">${builtin ? "Built-in" : "URL"}</span>
+      ${t.page ? "" : `<span class="right"><button type="button" class="copy" data-edit="${i}" title="${editing === i ? "Done" : "Edit this tool"}" aria-label="Edit ${esc(t.name)}">${ICON_EDIT}</button><button type="button" class="copy del" data-del="${i}" title="Delete this tool" aria-label="Delete ${esc(t.name)}">${ICON_DEL}</button></span>`}</div>`;
+    if (editing !== i) return `<div class="tool${t.on ? "" : " off"}">${head}<div class="tool-bd tv"><div class="tv-row"><span class="tv-lbl">Function</span><div class="tv-val"><span class="sig">${esc(signature(t))}</span><span>${esc(t.description)}</span><span class="src">${builtin ? "Python code in server.py" : `GET ${esc(t.url)}`}</span></div></div>
+      <div class="tv-row"><span class="tv-lbl">Definition</span><div class="tv-val">${det("schema" + i, "JSON schema", `<pre class="pre gen" title="Auto-generated from the tool creation fields. You cannot edit it.">${esc(JSON.stringify(schemaOf(t), null, 2))}</pre>`)}</div></div></div></div>`;
+    const prow = (p, j) => `<div class="prow"><input class="field mono" data-p="${i}.${j}.name" value="${esc(p.name)}" aria-label="Parameter name"${builtin ? " disabled" : ""}>
+      <select class="field" data-p="${i}.${j}.type" aria-label="Type"${builtin ? " disabled" : ""}>${TYPES.map(y => `<option${y === p.type ? " selected" : ""}>${y}</option>`).join("")}</select>
+      <label><input type="checkbox" data-p="${i}.${j}.required"${p.required ? " checked" : ""}${builtin ? " disabled" : ""}>required</label>
+      <input class="field" data-p="${i}.${j}.description" value="${esc(p.description || "")}" placeholder="What the model must give, its format and an example" aria-label="Description">
+      ${builtin ? "<span></span>" : `<button type="button" class="copy del" data-pdel="${i}.${j}" title="Delete this parameter" aria-label="Delete parameter">${ICON_DEL}</button>`}</div>`;
+    return `<div class="tool">${head}<div class="tool-bd"><div class="edit">
+      <span>Display name</span><input class="field" data-f="${i}.title" value="${esc(t.title || "")}" placeholder="${esc(t.name)}" aria-label="Display name" title="The name in the + Tools menu. The model never sees it.">
+      <span>Icon</span><div class="icon-row">${iconHtml(t.icon, i)}<input class="field mono" data-f="${i}.icon" value="${esc(t.icon || "")}" placeholder="lucide:wrench" aria-label="Icon" title="An Iconify icon name, prefix:name. The model never sees it."><a href="https://icon-sets.iconify.design/lucide/" target="_blank" rel="noopener">Browse icons</a></div>
+      <div class="grp">Tool creation</div>
+      ${t.kind === "url" ? `<span>URL</span><input class="field mono" data-f="${i}.url" value="${esc(t.url || "")}" placeholder="https://api.example.com/x?city={city}" aria-label="URL">` : `<span>Code</span><span class="src-b">Python code in server.py</span>`}
+      <span>Function name</span><input class="field mono" data-f="${i}.name" value="${esc(t.name)}"${builtin ? " disabled" : ""} aria-label="Function name" title="The name the model gets, and writes in its tool call">
+      <span>Description</span><textarea class="field" data-f="${i}.description" placeholder="What the tool does, when to use it (and when not), and what it returns. The model reads this to decide when to use the tool." aria-label="Description">${esc(t.description)}</textarea>
+      <span>Parameters</span><div class="ptab"><div class="prow hd"><span>Name</span><span>Type</span><span></span><span>Description</span><span></span></div>${t.params.map(prow).join("")}
+        ${builtin ? "" : `<div><button type="button" class="btn ghost small-btn" data-padd="${i}">Add parameter</button></div>`}</div>
+      <div class="grp">Tool definition</div>
+      <span>JSON schema</span><pre class="pre gen" id="tdef${i}" title="Auto-generated from the tool creation fields. You cannot edit it.">${esc(JSON.stringify(schemaOf(t), null, 2))}</pre>
+      </div><div class="error" id="terr${i}"></div>
+      <div class="edit-actions"><button type="button" class="btn ghost small-btn" data-cancel="${i}" title="Undo the changes since you opened the editor (Esc)">Cancel</button><button type="button" class="btn small-btn" data-done="${i}">Done</button></div></div></div>`;
+  }).join("") || `<div class="hint-s">No tools. Click Create tool, or Reset tools.</div>`;
+  $("library").replaceChildren(new Option("Add from the library…", ""), ...LIBRARY.filter(l => !tools.some(t => t.name === l.name)).map(l => new Option(`${l.name} · ${l.description.split(" (")[0]}`, l.name)));
 }
-document.addEventListener("change", e => {
-  if (e.target.dataset?.on === undefined || busy || viewing) return;
-  tools[+e.target.dataset.on].on = e.target.checked; saveTools(); renderTools(); renderChat();
+function toolError(i) {
+  const t = tools[i], names = t.params.map(p => p.name);
+  if (!NAME_RE.test(t.name)) return "The function name must be letters, digits or _ (no spaces), for example get_time. Put spaces in the display name.";
+  if (tools.some((x, j) => j !== i && x.name === t.name)) return "Two tools have the same name.";
+  if (names.some(n => !NAME_RE.test(n))) return "A parameter name must be letters, digits or _ (no spaces).";
+  if (new Set(names).size !== names.length) return "Two parameters have the same name.";
+  if (t.kind === "url" && !/^https?:\/\//.test(t.url || "")) return "The URL must start with https:// or http://.";
+  if (!(t.description || "").trim()) return "Write a description. The model reads it to decide when to use the tool.";
+  return "";
+}
+document.addEventListener("input", e => {
+  const f = e.target.dataset?.f, p = e.target.dataset?.p;
+  if (!f && !p) return;
+  if (f) { const [i, k] = f.split("."); tools[+i][k] = e.target.value; }
+  else { const [i, j, k] = p.split("."); tools[+i].params[+j][k] = e.target.type === "checkbox" ? e.target.checked : e.target.value; }
+  const i = +(f || p).split(".")[0], err = toolError(i);
+  $("terr" + i).textContent = err;
+  const def = $("tdef" + i); if (def) def.textContent = JSON.stringify(schemaOf(tools[i]), null, 2);
+  if (!err) saveTools();
+  if (f?.endsWith(".icon")) document.querySelectorAll(`[data-ticon="${i}"]`).forEach(el => { el.dataset.icon = tools[i].icon; el.innerHTML = iconSvg(tools[i].icon); });
+  if (f?.endsWith(".title")) {  // the card header shows the display name: update it as you type
+    const nm = document.querySelector(`[data-on="${i}"]`)?.closest(".tool-hd")?.querySelector(".nm");
+    if (nm) nm.textContent = tools[i].title || tools[i].name;
+    if (!$("toolsMenu").hidden) renderToolsMenu();
+  }
 });
+document.addEventListener("change", e => {
+  if (e.target.dataset?.on !== undefined) { tools[+e.target.dataset.on].on = e.target.checked; saveTools(); renderTools(); renderChat(); }
+  else if (e.target.dataset?.p?.endsWith(".required") || e.target.dataset?.p?.endsWith(".type")) e.target.dispatchEvent(new Event("input", { bubbles: true }));
+});
+document.addEventListener("click", e => {
+  const ed = e.target.closest("[data-edit]"), del = e.target.closest("[data-del]"), padd = e.target.closest("[data-padd]"), pdel = e.target.closest("[data-pdel]");
+  const cancel = e.target.closest("[data-cancel]"), done = e.target.closest("[data-done]");
+  if (ed) { const i = +ed.dataset.edit; if (editing === i && toolError(i)) return; openEditor(editing === i ? null : i); }
+  else if (cancel) cancelEdit();
+  else if (done) { const i = +done.dataset.done, err = toolError(i); if (err) { $("terr" + i).textContent = err; return; } saveTools(); openEditor(null); renderChat(); }
+  else if (del) { const i = +del.dataset.del; tools.splice(i, 1); editing = null; editSnap = null; saveTools(); renderTools(); renderChat(); }
+  else if (padd) { tools[+padd.dataset.padd].params.push(P(`param${tools[+padd.dataset.padd].params.length + 1}`, "string", true, "")); renderTools(); }
+  else if (pdel) { const [i, j] = pdel.dataset.pdel.split(".").map(Number); tools[i].params.splice(j, 1); if (!toolError(i)) saveTools(); renderTools(); }
+});
+$("addTool").onclick = () => {
+  let n = 1; while (tools.some(t => t.name === `my_tool_${n}`)) n++;
+  tools.push({ name: `my_tool_${n}`, title: "", icon: "lucide:link", kind: "url", on: true, jsonOn: true, url: "https://", description: "", params: [P("city", "string", true, "")] });
+  openEditor(tools.length - 1, true);
+};
+// The editor saves as you type. Cancel puts the tool back as it was when the editor opened; a new tool is removed.
+function openEditor(i, isNew = false) {
+  editing = i; editSnap = i == null ? null : { i, tool: isNew ? null : clone(tools[i]) }; renderTools();
+}
+function cancelEdit() {
+  if (!editSnap) return;
+  const { i, tool } = editSnap;
+  if (tool) tools[i] = tool; else tools.splice(i, 1);
+  saveTools(); openEditor(null); renderChat();
+}
+document.addEventListener("keydown", e => { if (e.key === "Escape" && editing != null && e.target.closest?.(".tool")) cancelEdit(); });
+$("library").onchange = e => {
+  const l = LIBRARY.find(x => x.name === e.target.value);
+  if (!l) return;
+  tools.push({ ...clone(l), on: true, jsonOn: true }); saveTools(); renderTools(); renderChat();
+};
+$("resetTools").onclick = () => {
+  const st = clone(STARTER), math = t => MATH.some(m => m.name === t.name);
+  jsonHidden = st.filter(math);  // multiply of the Tools page: kept in tools.json, not listed twice
+  tools = [...tools.filter(t => t.page), ...st.filter(t => !math(t)).map(t => ({ ...t, jsonOn: t.on, on: planOn.has(t.name) }))]; editing = null; saveTools(); renderTools(); renderChat(); };
 // ---- Tabs: Chat and Tools, as on the Tools page.
 function setTab(v) {
   S.tab = v; keep();
@@ -2222,7 +2374,7 @@ function setBusy() {
   // An archived chat: the settings are read only too (they are the settings of that run).
   const lock = busy || !!viewing;
   chatPick.setDisabled(lock);
-  ["newChat", "chatsBtn"].forEach(id => $(id).disabled = busy);
+  ["newChat", "chatsBtn", "resetTools", "addTool", "library"].forEach(id => $(id).disabled = busy);
   ["chatModel", "temp", "maxTok", "ctxLen", "maxCalls", "system", "sysExamples", "saveSystem", "delSystem", "plusBtn", "permBtn"].forEach(id => $(id).disabled = lock);
   document.querySelectorAll("#planner button, #keepGoing button, .starter").forEach(b => b.disabled = lock);
   if ($("noteText")) $("noteText").disabled = lock;
@@ -2372,7 +2524,8 @@ function renderPlus() {
   $("plusMenu").innerHTML = `<button type="button" role="menuitem" class="sub" id="plusTools" aria-haspopup="menu" aria-expanded="${!$("toolsMenu").hidden}">${LI("blocks")}<span>Tools</span>${ICON_CHEV}</button>`;
 }
 function renderToolsMenu() {
-  $("toolsMenu").innerHTML = `<button type="button" role="menuitem" data-act="manage" title="Create and edit tools on the Tools page">${LI("settings-2")}<span>Manage tools</span><span></span></button><div class="sep"></div>`
+  $("toolsMenu").innerHTML = `<button type="button" role="menuitem" data-act="create">${ICON_PLUS}<span>Create tool</span><span></span></button>`
+    + `<button type="button" role="menuitem" data-act="manage">${LI("settings-2")}<span>Manage tools</span><span></span></button><div class="sep"></div>`
     + (tools.map((t, i) => `<button type="button" role="menuitemcheckbox" class="tl" aria-checked="${!!t.on}" data-tool="${i}" title="${esc(t.name)}: ${esc(t.description)}">${toolIcon(t)}<span class="nm">${esc(t.title || t.name)}</span><span class="sw" aria-hidden="true"></span></button>`).join("")
       || `<div class="none">No tools.</div>`);
 }
@@ -2388,7 +2541,7 @@ $("plusMenu").onmouseover = e => { if (e.target.closest("#plusTools") && $("tool
 $("toolsMenu").onclick = e => {
   const t = e.target.closest("[data-tool]"), a = e.target.closest("[data-act]");
   if (t && !busy) { const tool = tools[+t.dataset.tool]; tool.on = !tool.on; saveTools(); renderTools(); renderChat(); renderToolsMenu(); }
-  else if (a) { openPlus(false); location.href = "/tools.html"; }
+  else if (a) { openPlus(false); setTab("tools"); if (a.dataset.act === "create") $("addTool").click(); }
 };
 // composedPath: the path at the time of the click, also when the clicked row was redrawn since.
 document.addEventListener("click", e => { if (!e.composedPath().some(n => n.classList?.contains("plus-wrap"))) openPlus(false); });

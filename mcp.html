@@ -1062,7 +1062,7 @@
       </div>
       <div class="ctl">
         <div class="ctl-label"><label for="maxTok">Max tokens</label><span class="info" tabindex="0" data-tip-title="Max tokens" data-tip="The most tokens the model can write in one model call, its thinking included (max_output_tokens). A turn with a tool has two or more model calls, so the turn can have more tokens. A low limit cuts the reply.">i</span></div>
-        <div class="ctl-row"><input type="range" id="maxTok" min="0" max="9" step="1" aria-describedby="maxTokV"><output id="maxTokV"></output></div>
+        <div class="ctl-row"><input type="range" id="maxTok" min="0" max="12" step="1" aria-describedby="maxTokV"><output id="maxTokV"></output></div>
       </div>
       <div class="ctl">
         <div class="ctl-label"><label for="ctxLen">Context length</label><span class="info" tabindex="0" data-tip-title="Context length" data-tip="The most tokens that fit in one model call: the prompt (system prompt, tool definitions, messages, tool results) and the reply. It is a load setting: LM Studio must unload the model and load it again (POST /api/v1/models/load). A larger context uses more memory.">i</span></div>
@@ -2261,12 +2261,12 @@ $("sendBtn").onclick = send;
 $("msg").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
 Composer.autoGrow($("msg"));
 $("newChat").onclick = () => { if (busy) return; chat = []; lastResponseId = null; chatId = null; viewing = null; openKeys.clear(); renderChat(); setStatus(""); $("error").textContent = ""; };
-const TOK_STEPS = [16, 32, 64, 128, 256, 512, 1024, 1500, 2048, 4096];
+const TOK_STEPS = [16, 32, 64, 128, 256, 512, 1024, 1500, 2048, 4096, 8192, 16384, 32768];
 if (!TOK_STEPS.includes(S.maxTokens)) S.maxTokens = 1500;
 function renderSampling() {
   const t = $("temp"), m = $("maxTok"), i = TOK_STEPS.indexOf(S.maxTokens);
   t.value = S.temp; $("tempV").textContent = S.temp.toFixed(1); t.style.setProperty("--fill", (S.temp / 2 * 100) + "%");
-  m.value = i; m.style.setProperty("--fill", (i / 9 * 100) + "%"); $("maxTokV").textContent = S.maxTokens.toLocaleString();
+  m.value = i; m.style.setProperty("--fill", (i / (TOK_STEPS.length - 1) * 100) + "%"); $("maxTokV").textContent = S.maxTokens.toLocaleString();
   renderInfState();
 }
 // The closed row: all three values. Context length comes from renderCtx (it knows the loaded model).
@@ -2654,7 +2654,7 @@ function renderViewBar() {
   if (v) {
     const t = $("temp"), m = $("maxTok");
     if (v.temp != null) { t.value = v.temp; $("tempV").textContent = (+v.temp).toFixed(1); t.style.setProperty("--fill", (v.temp / 2 * 100) + "%"); }
-    if (v.maxTokens != null) { const i = Math.max(0, TOK_STEPS.indexOf(v.maxTokens)); m.value = i; m.style.setProperty("--fill", (i / 9 * 100) + "%"); $("maxTokV").textContent = v.maxTokens.toLocaleString(); }
+    if (v.maxTokens != null) { const i = Math.max(0, TOK_STEPS.indexOf(v.maxTokens)); m.value = i; m.style.setProperty("--fill", (i / (TOK_STEPS.length - 1) * 100) + "%"); $("maxTokV").textContent = v.maxTokens.toLocaleString(); }
   } else renderSampling();
 }
 function archEnd() {

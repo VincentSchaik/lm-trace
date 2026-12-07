@@ -73,3 +73,14 @@ test("planResult and planNudge", () => {
   assert.match(P.planResult(plan.map(s => ({ ...s, status: "completed" }))), /All steps are completed/);
   assert.equal(P.planNudge(plan), "Your plan has steps that are not completed:\n[>] Multiply\n[ ] Subtract\nContinue with the next step. If the plan is wrong, call update_plan with a new plan.");
 });
+
+test("answersLastStep: only the last step is open and the reply has text", () => {
+  const st = (...a) => a.map((status, i) => ({ step: `Step ${i + 1}`, status }));
+  assert.equal(P.answersLastStep(st("completed", "completed", "in_progress"), "The answer is 42."), true);
+  assert.equal(P.answersLastStep(st("completed", "completed", "pending"), "The answer is 42."), true);
+  assert.equal(P.answersLastStep(st("completed", "in_progress", "pending"), "The answer is 42."), false);  // two open steps
+  assert.equal(P.answersLastStep(st("completed", "in_progress", "completed"), "The answer is 42."), false);  // the open step is not the last
+  assert.equal(P.answersLastStep(st("completed", "completed", "in_progress"), "  "), false);  // no text
+  assert.equal(P.answersLastStep(st("completed", "completed"), "Done."), false);  // no open step: the normal end
+  assert.equal(P.answersLastStep(null, "Done."), false);
+});

@@ -743,7 +743,7 @@
           </div>
           <div class="ctl">
             <div class="ctl-label"><label for="maxTok">Max tokens</label><span class="info" tabindex="0" data-tip-title="Max tokens" data-tip="The most tokens the model can write in one reply, its thinking included. A low limit cuts the reply: the model may stop in its thinking, before it writes the tool call or the answer.">i</span></div>
-            <div class="ctl-row"><input type="range" id="maxTok" min="0" max="9" step="1" aria-describedby="maxTokV"><output id="maxTokV"></output></div>
+            <div class="ctl-row"><input type="range" id="maxTok" min="0" max="12" step="1" aria-describedby="maxTokV"><output id="maxTokV"></output></div>
           </div>
           <div class="ctl">
             <div class="ctl-label"><label for="ctxLen">Context length</label><span class="info" tabindex="0" data-tip-title="Context length" data-tip="The most tokens that fit in one model call: the prompt (system prompt, tool definitions, messages, tool results) and the reply. It is a load setting: LM Studio must unload the model and load it again (POST /api/v1/models/load). A larger context uses more memory.">i</span></div>
@@ -1033,12 +1033,12 @@ const S = { ...S_DEFAULT };
 try { Object.assign(S, JSON.parse(localStorage.getItem("toolsPage2") || "{}")); noteText = localStorage.getItem("toolNote") || NOTE_DEFAULT; if (noteText === NOTE_OLD) noteText = NOTE_DEFAULT; } catch {}
 delete S.stepMode;  // the Mode switch (Step | Auto) is gone: the harness always runs each step by itself
 const keep = () => { try { localStorage.setItem("toolsPage2", JSON.stringify(S)); localStorage.setItem("toolNote", noteText); } catch {} };
-const TOK_STEPS = [16, 32, 64, 128, 256, 512, 1024, 1500, 2048, 4096];
+const TOK_STEPS = [16, 32, 64, 128, 256, 512, 1024, 1500, 2048, 4096, 8192, 16384, 32768];
 var ctxSummary = "";  // Context length in the closed row: set by renderCtx (it knows the loaded model)
 function renderSampling() {
   const t = $("temp"), m = $("maxTok");
   t.value = S.temp; t.style.setProperty("--fill", (S.temp / 2 * 100) + "%"); $("tempV").textContent = (+S.temp).toFixed(1);
-  const i = Math.max(0, TOK_STEPS.indexOf(S.maxTokens)); m.value = i; m.style.setProperty("--fill", (i / 9 * 100) + "%"); $("maxTokV").textContent = TOK_STEPS[i].toLocaleString();
+  const i = Math.max(0, TOK_STEPS.indexOf(S.maxTokens)); m.value = i; m.style.setProperty("--fill", (i / (TOK_STEPS.length - 1) * 100) + "%"); $("maxTokV").textContent = TOK_STEPS[i].toLocaleString();
   const c = $("maxCalls"); c.value = S.maxCalls; c.style.setProperty("--fill", ((S.maxCalls - 1) / 9 * 100) + "%"); $("maxCallsV").textContent = S.maxCalls;
   renderRowStates();
 }

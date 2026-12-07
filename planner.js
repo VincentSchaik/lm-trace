@@ -150,11 +150,17 @@ When all the steps are completed, give the final answer.`;
 
   // Keep going: the reply has no tool call, but the task is not finished. The message that the harness adds.
   const REACT_NUDGE = "OBSERVATION: Your reply has no ACTION. Use the ReAct format: THOUGHT, then one ACTION. When you are done, use the final_answer tool.";
+  // A reply with text and no tool call, when the only open step is the last one: the reply is that step (often
+  // "Give the final answer"). The harness marks it completed and ends the loop, and does not ask the model to continue.
+  function answersLastStep(plan, text) {
+    const open = openSteps(plan);
+    return !!plan?.length && open.length === 1 && open[0] === plan[plan.length - 1] && !!String(text || "").trim();
+  }
   function planNudge(plan) {
     return `Your plan has steps that are not completed:\n${planLines(openSteps(plan))}\nContinue with the next step. If the plan is wrong, call update_plan with a new plan.`;
   }
 
-  const api = { REACT_PROMPT, PLAN_PROMPT, UPDATE_PLAN, STATUSES, balanced, finalText, parseReact, checkPlan, openSteps, planLines, planResult, REACT_NUDGE, planNudge };
+  const api = { REACT_PROMPT, PLAN_PROMPT, UPDATE_PLAN, STATUSES, balanced, finalText, parseReact, checkPlan, openSteps, answersLastStep, planLines, planResult, REACT_NUDGE, planNudge };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.Planner = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
