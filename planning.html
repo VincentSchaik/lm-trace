@@ -396,6 +396,8 @@
   .rx-val { overflow-wrap: anywhere; }
   .rx-val .badge { margin-right: 6px; }
   .rx-val .rx-crit { margin-right: 6px; }
+  .rx-asks { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-3); }
+  .rx-asks svg { color: var(--red); }
   .rx-wait { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-3); }
   .rx-det { border-top: 1px solid var(--paper-2); padding: 2px 14px; }
   .rx-det-bd { padding: 4px 0 10px; display: grid; gap: 6px; }
@@ -910,7 +912,7 @@
     <div class="rx-top">
       <div class="sampling">
           <div class="ctl ctl-seg">
-            <div class="ctl-label"><span>Reflexion</span><span class="info" tabindex="0" data-tip-title="Reflexion" data-tip="Off|Each message runs once, as a chat.&#10;On|Each message is a task that runs in trials, each with an empty history and the lessons of this task. ask_user is off: no one answers in a trial.">i</span></div>
+            <div class="ctl-label"><span>Reflexion</span><span class="info" tabindex="0" data-tip-title="Reflexion" data-tip="Off|Each message runs once, as a chat.&#10;On|Each message is a task that runs in trials: the earlier messages, the task and the lessons of this task. When the agent asks you a question (ask_user), the run stops and waits for your answer.">i</span></div>
             <div class="ctl-row"><span class="seg" id="reflexion" role="group" aria-label="Reflexion"><button data-v="off" aria-pressed="true">Off</button><button data-v="on" aria-pressed="false">On</button></span></div>
           </div>
           <div class="ctl ctl-calls rx-on">
@@ -1131,9 +1133,9 @@ const TYPES = ["string", "number", "integer", "boolean"];
 const NAME_RE = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
 let tools = [];
 const active = () => tools.filter(t => t.on);
-// The tools the model gets now: in a Reflexion trial, not ask_user (no one is there to answer).
-var actorCtx = null;  // var: the Actor of a Reflexion trial, while it runs (runTurn)
-const usable = () => active().filter(t => !(actorCtx?.noAsk && t.kind === "harness"));
+// The tools the model gets now. actorCtx: the Actor of a Reflexion trial, while it runs (runTurn).
+var actorCtx = null;  // var: renderChat may run before this line
+const usable = () => active();
 const clone = x => JSON.parse(JSON.stringify(x));
 // The JSON schema of a tool, in the OpenAI format that the book uses (tool_schema, page 183).
 function schemaOf(t) {
@@ -1609,7 +1611,10 @@ async function runReflexion(task) {
       // 1. Actor: a fresh history (short-term memory); the lessons go into its system prompt.
       // 1. Actor: the conversation before this message (the short-term memory, as in a chat), the task, and the lessons in
       // its system prompt. Not the steps of the failed trials: the lessons stand for them.
-      await runTurn(task, { turn: trial.actor, hist: clone(before), noAsk: true, sysExtra: Reflexion.lessonsBlock(lessonsIn) });
+      await runTurn(task, { turn: trial.actor, hist: clone(before), sysExtra: Reflexion.lessonsBlock(lessonsIn) });
+      // ask_user: the Actor needs something from you. The run stops and shows the question; no verdict, no lesson
+      // (a question is not a final answer). Your answer starts the next run, with this conversation.
+      if (trial.actor.asked) { run.result = "asked"; run.answer = String(trial.actor.answer || "").trim(); break; }
       const out = trial.actor.answer != null && String(trial.actor.answer).trim() ? String(trial.actor.answer).trim() : "(no final answer)";
       const { traj, obs } = trajOf(trial.actor);
       // 2. Evaluator: the rubric, the data of the trial, and a JSON schema for the reply (structured output).
@@ -1707,7 +1712,7 @@ function rxPhase(run) {
   if (!tr.ev.steps.some(s => s.type === "verdict")) return `Trial ${tr.n}: the Evaluator audits the trial`;
   return `Trial ${tr.n}: FAIL, Self-Reflection writes a lesson`;
 }
-const rxResultText = run => run.result === "pass" ? `<span class="badge blue">PASS</span>${run.trials.length === 1 ? "in the first trial" : `in trial ${run.trials.length}`}`
+const rxResultText = run => run.result === "asked" ? `The Actor asks you a question in trial ${run.trials.length}. Your answer starts the next run.` : run.result === "pass" ? `<span class="badge blue">PASS</span>${run.trials.length === 1 ? "in the first trial" : `in trial ${run.trials.length}`}`
   : run.result === "error" ? `<span class="badge bad">No verdict</span>the Evaluator reply has no valid JSON`
   : run.result === "fail" ? `<span class="badge bad">FAIL</span>after ${plural(run.trials.length, "trial")}` : run.stopped ? "Stopped" : "";
 function rxEntryHtml(run, ri, last) {
@@ -1715,6 +1720,7 @@ function rxEntryHtml(run, ri, last) {
   let out = `<div class="bubble user">${esc(run.task)}</div><div class="tok-meta user" aria-hidden="true">&nbsp;</div>`;
   if (tr) out += actorCards(run, ri, tr, run.trials.length - 1, last);
   if (run.done && run.stopped) out += `<div class="bubble assistant"><span class="ph">Stopped.</span></div>`;
+  else if (run.done && run.result === "asked") out += `<div class="bubble assistant ask"><span class="ask-lbl">${ICON_ASK}Question · answer it in the message box</span>${fmt(run.answer)}</div>`;
   else if (run.done && run.result) out += `<div class="bubble assistant">${run.answer ? fmt(run.answer) : '<span class="ph">No final answer.</span>'}</div>`
     + Composer.ansBar(ri, `<div class="tok-meta assistant"><span>${fmtSecs((run.t1 - run.t0) / 1000)}</span></div>`);
   const state = !run.done ? `<span class="busy-dot" aria-hidden="true"></span><span id="liveMeta">${esc(rxPhase(run))}</span>` : rxResultText(run);
@@ -1727,12 +1733,13 @@ function rxTrialHtml(run, ri, tr, ti) {
   const verdict = tr.ev.steps.find(s => s.type === "verdict"), lesson = tr.refl.steps.find(s => s.type === "lesson");
   const wait = t => `<span class="rx-wait"><span class="busy-dot" aria-hidden="true"></span>${t}</span>`;
   const ans = String(tr.actor.answer ?? "").trim();
-  const actor = tr.actor.done && !tr.actor.steps.some(s => s.failed) ? (ans ? esc(short(ans.replace(/[$*\\]/g, ""), 220)) : '<span class="ph">No final answer.</span>')
+  const asked = tr.actor.asked;  // ask_user: the run stopped for your answer
+  const actor = asked ? `<span class="rx-asks">${ICON_ASK}Asks you:</span> ${esc(ans)}` : tr.actor.done && !tr.actor.steps.some(s => s.failed) ? (ans ? esc(short(ans.replace(/[$*\\]/g, ""), 220)) : '<span class="ph">No final answer.</span>')
     : live ? wait("Working…") : '<span class="ph">Stopped.</span>';
-  const evaluator = verdict ? (verdict.error ? `<span class="badge bad">No verdict</span>${esc(verdict.error)}` : `${verdictBadge(verdict.e)}<span class="rx-why">${esc(verdict.e.rationale)}</span>`)
+  const evaluator = asked ? '<span class="ph">Not needed: the Actor asked you a question.</span>' : verdict ? (verdict.error ? `<span class="badge bad">No verdict</span>${esc(verdict.error)}` : `${verdictBadge(verdict.e)}<span class="rx-why">${esc(verdict.e.rationale)}</span>`)
     : live && tr.actor.done ? wait("Auditing…") : "–";
   const reflection = lesson ? (lesson.text ? esc(lesson.text) : '<span class="ph">No lesson: the reply was empty or cut.</span>')
-    : tr.e?.verdict === "PASS" ? '<span class="ph">Not needed: PASS.</span>' : live && verdict ? wait("Writing a lesson…") : "–";
+    : tr.e?.verdict === "PASS" || asked ? '<span class="ph">Not needed.</span>' : live && verdict ? wait("Writing a lesson…") : "–";
   const line = (k, v) => `<span class="rx-k">${k}</span><span class="rx-val">${v}</span>`;
   const done = tr.actor.done && !tr.actor.steps.some(s => s.failed);
   const details = (tr.lessonsIn.length ? `<p class="lbl">Lessons in the system prompt of the Actor</p><pre class="pre">${esc(Reflexion.lessonsBlock(tr.lessonsIn))}</pre>` : "")
@@ -1766,7 +1773,7 @@ function renderRxRows() {
   const t = $("maxTrials"); t.value = S.maxTrials; t.style.setProperty("--fill", ((S.maxTrials - 1) / 4 * 100) + "%"); $("maxTrialsV").textContent = S.maxTrials;
   renderMem();
 }
-// Reflexion On or Off: its settings show inside the row; the examples and the Tool list follow (no ask_user in a trial).
+// Reflexion On or Off: its settings show in the Reflexion tab; the examples and the chip in the Chat tab follow.
 function applyRx() {
   document.querySelector(".tabbox").classList.toggle("rx", rxOn());
   $("rxChip").hidden = !rxOn();
@@ -1906,7 +1913,7 @@ function chatMd() {
         steps(tr.ev.steps, `x${ti}t${i}e`, () => "Evaluator · model call 1", (st, k) => rxRowHtml(st, k, t.evalModel), "####");
         steps(tr.refl.steps, `x${ti}t${i}r`, () => "Self-Reflection · model call 1", (st, k) => rxRowHtml(st, k, t.reflModel), "####");
       });
-      out.push("", "### Result", "", t.stopped ? "_Stopped._" : `${t.result === "pass" ? `PASS in trial ${t.trials.length}` : t.result === "error" ? "No verdict" : `FAIL after ${plural(t.trials.length, "trial")}`}`, "", (t.answer || "").trim() || "_No final answer._");
+      out.push("", "### Result", "", t.stopped ? "_Stopped._" : `${t.result === "asked" ? `Question for you (ask_user) in trial ${t.trials.length}` : t.result === "pass" ? `PASS in trial ${t.trials.length}` : t.result === "error" ? "No verdict" : `FAIL after ${plural(t.trials.length, "trial")}`}`, "", (t.answer || "").trim() || "_No final answer._");
       return;
     }
     steps(t.steps, `x${ti}`, st => `Model call ${st.call ?? 1}`);
@@ -2094,7 +2101,7 @@ async function must(next, approve, force) {
 // None: one step. ReAct prompt: THOUGHT and ACTION as text, final_answer ends it. ReAct native: the loop ends at a reply
 // without a tool call. Plan first: the same, with update_plan, a tool that the harness runs itself.
 // ctx (Reflexion): the Actor of one trial. Its own turn and its own history (the short-term memory of the trial), not
-// in the chat; the lessons go into the system prompt; no ask_user (no one answers in a trial).
+// in the chat; the lessons go into the system prompt.
 async function runTurn(text, ctx = null) {
   const model = $("chatModel").value;
   if (!model) throw new Error("Select a chat model.");
@@ -2536,7 +2543,7 @@ function renderChat(hold) {
   renderRxResults();
   $("stats").innerHTML = `<span title="MCP servers: this page uses none. The MCP page connects a model to MCP servers.">MCP <b>–</b></span>`
     + `<span title="Skills: this page uses none. The Skills page gives the model skills.">Skills <b>–</b></span>`
-    + `<span title="The tools that are on: the harness sends their definitions in each model call">Tools <b>${viewing ? (viewing.tools || []).length : (rxOn() ? active().filter(t => t.kind !== "harness") : active()).length}</b></span>`
+    + `<span title="The tools that are on: the harness sends their definitions in each model call">Tools <b>${viewing ? (viewing.tools || []).length : active().length}</b></span>`
     + `<span title="The tool calls of this chat: the harness ran each one">Tools called <b>${stats.tools}</b></span>`
     + (rxOn() || stats.trials ? `<span title="Reflexion: the trials of this chat. A trial is one run of the Actor, then the Evaluator.">Trials <b>${stats.trials || 0}</b></span>` : "")
     + `<span title="The model calls of this chat: the agent, and with Reflexion also the Evaluator and Self-Reflection">Model calls <b>${stats.calls}</b></span>${ctxHtml()}`;
@@ -2575,8 +2582,7 @@ function renderNote() {
 }
 // The Tool list row: the tools parameter of the request. With ReAct prompt, the tools go into the system prompt as text.
 function renderToolList() {
-  // The Reflexion tab: the Actor gets no ask_user (no one answers in a trial).
-  const p = S.planner, list = rxOn() ? active().filter(t => t.kind !== "harness") : active(), nOn = list.length;
+  const p = S.planner, list = active(), nOn = list.length;
   const defs = [...list.map(schemaOf), ...(p === "plan" ? [Planner.UPDATE_PLAN] : [])];
   $("stToolList").textContent = plural(nOn, "tool") + (p === "plan" ? " + update_plan" : "");
   $("toolListBox").innerHTML = !nOn && p !== "plan"
