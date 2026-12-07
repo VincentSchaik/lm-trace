@@ -340,13 +340,15 @@
   .ask-lbl svg { color: var(--red); flex: none; }
 
   /* ---- Reflexion tab: the same settings card, with group labels and three more rows; the log has one card per trial. */
-  /* Reflexion row: the switch and Max trials, then (On) its three settings as rows inside it, with a rule at the left. */
+  /* Reflexion tab: the switch and Max trials, then (On) its three settings as rows. Set here, seen in the Chat tab. */
   .rx-on { display: none !important; }
-  #pane-chat.rx .rx-on { display: block !important; }
-  #pane-chat.rx .ctl.rx-on { display: grid !important; }
-  .rx-rows { margin: 0 0 12px 5px; padding-left: 14px; border-left: 1px solid var(--line); }
-  .rx-rows .sysrow { padding: 0; }
-  .rx-rows .sysrow:last-child { border-bottom: 0; }
+  .tabbox.rx .rx-on { display: block !important; }
+  .tabbox.rx .ctl.rx-on { display: grid !important; }
+  .rx-top { padding: 4px 18px 14px; border-bottom: 1px solid var(--paper-2); }
+  .rx-chip { margin-left: auto; height: 26px; padding: 0 10px; border: 0; border-radius: 13px; background: rgba(var(--red-rgb), .12); color: var(--red); font: 500 12px var(--sans); cursor: pointer; }
+  .rx-chip:hover { background: rgba(var(--red-rgb), .2); }
+  .rx-chip:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .rx-chip[hidden] { display: none; }
   .rx-box { gap: 8px; }
   .rx-box .lbl-s { margin: 4px 0 0; }
   .rx-box .lbl-s code { font: 11.5px var(--mono); }
@@ -792,7 +794,7 @@
           <li><b>Task decomposition</b> · <i>Thought</i>. The model splits the task into smaller steps: the plan. It writes the plan in its reasoning, in a THOUGHT, or with the update_plan tool.</li>
           <li><b>Action sequencing</b> · <i>Model call 1, Model call 2…</i>. Each model call gives a thought, an action (a tool call) and an observation (the tool result). The harness sends the observation back and calls the model again.</li>
           <li><b>Stopping</b> · <i>Final answer</i>. The loop ends when the model gives the final answer, or when it reaches Max model calls.</li>
-          <li><b>Reflecting</b> · <i>Reflexion row</i>. The Actor does the task. The Evaluator audits the trial: PASS ends the loop. After a FAIL, Self-Reflection writes a lesson, and the next trial starts with it. The lessons are the long-term memory.</li>
+          <li><b>Reflecting</b> · <i>Reflexion tab</i>. The Actor does the task. The Evaluator audits the trial: PASS ends the loop. After a FAIL, Self-Reflection writes a lesson, and the next trial starts with it. The lessons are the long-term memory.</li>
           <li><b>Asking</b> · <i>ask_user</i>. When the task is not clear, the model can ask you a question with the ask_user tool. The harness shows the question and ends the turn. Your next message is the answer, and the loop continues.</li>
         </ol>
         <p>The planners: <b>None</b> makes one model call, with no loop. <b>ReAct prompt</b> adds instructions to the system prompt: the model writes THOUGHT and ACTION as plain text, and the harness parses them. This also works with models that were not trained for tools. <b>ReAct native</b> uses what the model learned in training: its reasoning is the thought, and its tool call is the action. <b>Plan first</b> asks the model to write its plan with the update_plan tool and to mark each step when it is done. The harness shows the plan above the model calls.</p>
@@ -802,6 +804,7 @@
   <div class="tabbox">
   <div class="tabs" role="tablist" aria-label="Views">
     <button type="button" role="tab" data-tab="chat" aria-selected="true">Chat</button>
+    <button type="button" role="tab" data-tab="reflexion" aria-selected="false">Reflexion<span class="cnt" id="rxTabState"></span></button>
     <button type="button" role="tab" data-tab="tools" aria-selected="false">Tools</button>
   </div>
 
@@ -809,7 +812,8 @@
   <section class="panel" aria-label="Chat">
     <div class="panel-head"><button type="button" id="newChat" class="btn ghost" title="Start a new chat: clear the conversation. The settings and the tools stay.">New</button>
       <div class="perm-wrap chats-wrap"><button type="button" id="chatsBtn" class="btn ghost" aria-haspopup="menu" aria-expanded="false" aria-controls="chatsMenu" title="Archived chats: each chat is archived when a message finishes. Open one to view it again, read only.">Archived</button>
-        <div class="perm-menu chats-menu" id="chatsMenu" role="menu" aria-label="Archived chats" hidden></div></div></div>
+        <div class="perm-menu chats-menu" id="chatsMenu" role="menu" aria-label="Archived chats" hidden></div></div>
+      <button type="button" class="rx-chip" id="rxChip" hidden title="Reflexion is On: each message runs as trials. Click to open the Reflexion tab.">Reflexion On</button></div>
     <!-- System prompt: the same row as on the Trace page. Sent first, in every model call. -->
     <div class="opts sysrow">
       <details class="opt" id="optSystem">
@@ -877,62 +881,6 @@
         </div>
       </details>
     </div>
-    <!-- Reflexion: an option of the harness. On: each message runs as trials. The Evaluator audits each trial; after a
-         FAIL, Self-Reflection writes a lesson for the long-term memory, and the next trial starts with it. -->
-    <div class="opts sysrow">
-      <details class="opt" id="optRx">
-        <summary><span class="chev"></span><span class="opt-title">Reflexion</span><span class="opt-state" id="stRx"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Reflexion" data-tip="An option of the harness: it runs the same agent again, with feedback. Each message runs as trials. After each trial, the Evaluator audits it: PASS ends the loop. After a FAIL, Self-Reflection writes a lesson, and the next trial starts with it. In Reflexion, the agent is called the Actor.">i</span></span></summary>
-        <div class="sampling">
-          <div class="ctl ctl-seg">
-            <div class="ctl-label"><span>Reflexion</span><span class="info" tabindex="0" data-tip-title="Reflexion" data-tip="Off|Each message runs once, as a chat.&#10;On|Each message is a task that runs in trials, each with an empty history and the lessons of this task. ask_user is off: no one answers in a trial.">i</span></div>
-            <div class="ctl-row"><span class="seg" id="reflexion" role="group" aria-label="Reflexion"><button data-v="off" aria-pressed="true">Off</button><button data-v="on" aria-pressed="false">On</button></span></div>
-          </div>
-          <div class="ctl ctl-calls rx-on">
-            <div class="ctl-label"><label for="maxTrials">Max trials</label><span class="info" tabindex="0" data-tip-title="Max trials" data-tip="A guardrail of the Reflexion loop: the most trials for one task. A trial is one full run of the Actor, then the Evaluator. The loop ends at the first PASS, or after this many trials.">i</span></div>
-            <div class="ctl-row"><input type="range" id="maxTrials" min="1" max="5" step="1" aria-describedby="maxTrialsV"><output id="maxTrialsV"></output></div>
-          </div>
-        </div>
-        <div class="rx-rows rx-on">
-      <div class="opts sysrow rx-sub">
-        <details class="opt" id="optEval">
-          <summary><span class="chev"></span><span class="opt-title">Evaluator</span><span class="opt-state" id="stEval"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Evaluator" data-tip="A model call after each trial. It audits the trajectory and the final output of the Actor against a rubric, and returns a verdict: PASS or FAIL. This is the stop rule of the loop. It can be a different, larger model than the Actor.">i</span></span></summary>
-          <div class="note-box rx-box">
-            <div class="rx-model"><span class="lbl-s">Model</span><div id="evalPick"></div><span class="hint-s" id="evalFixed"></span></div>
-            <p class="lbl-s">Prompt · each <code>{{name}}</code> becomes the data of the trial</p>
-            <textarea id="evalPrompt" class="input" spellcheck="false" aria-label="Evaluator prompt"></textarea>
-            <div class="rx-foot"><button type="button" class="btn ghost" id="evalReset" title="Use the first prompt again">Reset prompt</button><span id="evalSchema"></span></div>
-          </div>
-        </details>
-      </div>
-      <div class="opts sysrow rx-sub">
-        <details class="opt" id="optRefl">
-          <summary><span class="chev"></span><span class="opt-title">Self-Reflection</span><span class="opt-state" id="stRefl"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Self-Reflection" data-tip="A model call after each failed trial. It reads the full trajectory and the audit of the Evaluator, and writes one lesson: why the trial failed, and what to do differently. The harness saves the lesson in the long-term memory.">i</span></span></summary>
-          <div class="note-box rx-box">
-            <div class="rx-model"><span class="lbl-s">Model</span><div id="reflPick"></div></div>
-            <p class="lbl-s">Prompt · each <code>{{name}}</code> becomes the data of the trial</p>
-            <textarea id="reflPrompt" class="input" spellcheck="false" aria-label="Self-Reflection prompt"></textarea>
-            <div class="rx-foot"><button type="button" class="btn ghost" id="reflReset" title="Use the first prompt again">Reset prompt</button></div>
-          </div>
-        </details>
-      </div>
-      <div class="opts sysrow rx-sub">
-        <details class="opt" id="optMem">
-          <summary><span class="chev"></span><span class="opt-title">Long-term memory</span><span class="opt-state" id="stMem"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Long-term memory" data-tip="The lessons of Self-Reflection, kept between trials and between sessions in a Markdown file. At the start of a trial, the harness adds the newest lessons of the same task to the system prompt of the Actor.">i</span></span></summary>
-          <div class="note-box rx-box">
-            <div class="sampling rx-n">
-              <div class="ctl">
-                <div class="ctl-label"><label for="lessonsN">Lessons per trial</label><span class="info" tabindex="0" data-tip-title="Lessons per trial" data-tip="How many lessons of the same task the Actor gets, the newest ones.&#10;0|No memory: each trial starts again with nothing. Compare it with Reflexion.&#10;1 or more|The Actor gets the lessons in its system prompt.">i</span></div>
-                <div class="ctl-row"><input type="range" id="lessonsN" min="0" max="10" step="1" aria-describedby="lessonsNV"><output id="lessonsNV"></output></div>
-              </div>
-            </div>
-            <div id="memList"></div>
-            <div class="rx-foot"><span class="hint-s">Saved in <code id="memFile">reflexion-memory/lessons.md</code></span><button type="button" class="btn ghost warn" id="memClear" title="Delete all the lessons of all the tasks">Clear all</button></div>
-          </div>
-        </details>
-      </div>
-        </div>
-      </details>
-    </div>
   </section>
   <!-- The chat: its own card below the settings, as on the Trace page -->
   <section class="panel" aria-label="Chat log">
@@ -957,6 +905,64 @@
       <span class="status" id="status" aria-live="polite"></span>
     </div>
     <div class="error" id="error" role="alert"></div>
+  </section>
+  </div>
+
+  <!-- Reflexion tab: an option of the harness, set here, seen in the Chat tab. On: each message there runs as trials. -->
+  <div class="tabpane" id="pane-reflexion" role="tabpanel" hidden>
+  <section class="panel" aria-label="Reflexion">
+    <div class="panel-head"><h2>Reflexion</h2><span class="sub">The agent of the Chat tab runs in trials, with feedback</span></div>
+    <div class="rx-top">
+      <div class="sampling">
+          <div class="ctl ctl-seg">
+            <div class="ctl-label"><span>Reflexion</span><span class="info" tabindex="0" data-tip-title="Reflexion" data-tip="Off|Each message runs once, as a chat.&#10;On|Each message is a task that runs in trials, each with an empty history and the lessons of this task. ask_user is off: no one answers in a trial.">i</span></div>
+            <div class="ctl-row"><span class="seg" id="reflexion" role="group" aria-label="Reflexion"><button data-v="off" aria-pressed="true">Off</button><button data-v="on" aria-pressed="false">On</button></span></div>
+          </div>
+          <div class="ctl ctl-calls rx-on">
+            <div class="ctl-label"><label for="maxTrials">Max trials</label><span class="info" tabindex="0" data-tip-title="Max trials" data-tip="A guardrail of the Reflexion loop: the most trials for one task. A trial is one full run of the Actor, then the Evaluator. The loop ends at the first PASS, or after this many trials.">i</span></div>
+            <div class="ctl-row"><input type="range" id="maxTrials" min="1" max="5" step="1" aria-describedby="maxTrialsV"><output id="maxTrialsV"></output></div>
+          </div>
+        </div>
+    </div>
+    <div class="rx-rows rx-on">
+      <div class="opts sysrow">
+        <details class="opt" id="optEval">
+          <summary><span class="chev"></span><span class="opt-title">Evaluator</span><span class="opt-state" id="stEval"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Evaluator" data-tip="A model call after each trial. It audits the trajectory and the final output of the Actor against a rubric, and returns a verdict: PASS or FAIL. This is the stop rule of the loop. It can be a different, larger model than the Actor.">i</span></span></summary>
+          <div class="note-box rx-box">
+            <div class="rx-model"><span class="lbl-s">Model</span><div id="evalPick"></div><span class="hint-s" id="evalFixed"></span></div>
+            <p class="lbl-s">Prompt · each <code>{{name}}</code> becomes the data of the trial</p>
+            <textarea id="evalPrompt" class="input" spellcheck="false" aria-label="Evaluator prompt"></textarea>
+            <div class="rx-foot"><button type="button" class="btn ghost" id="evalReset" title="Use the first prompt again">Reset prompt</button><span id="evalSchema"></span></div>
+          </div>
+        </details>
+      </div>
+      <div class="opts sysrow">
+        <details class="opt" id="optRefl">
+          <summary><span class="chev"></span><span class="opt-title">Self-Reflection</span><span class="opt-state" id="stRefl"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Self-Reflection" data-tip="A model call after each failed trial. It reads the full trajectory and the audit of the Evaluator, and writes one lesson: why the trial failed, and what to do differently. The harness saves the lesson in the long-term memory.">i</span></span></summary>
+          <div class="note-box rx-box">
+            <div class="rx-model"><span class="lbl-s">Model</span><div id="reflPick"></div></div>
+            <p class="lbl-s">Prompt · each <code>{{name}}</code> becomes the data of the trial</p>
+            <textarea id="reflPrompt" class="input" spellcheck="false" aria-label="Self-Reflection prompt"></textarea>
+            <div class="rx-foot"><button type="button" class="btn ghost" id="reflReset" title="Use the first prompt again">Reset prompt</button></div>
+          </div>
+        </details>
+      </div>
+      <div class="opts sysrow">
+        <details class="opt" id="optMem">
+          <summary><span class="chev"></span><span class="opt-title">Long-term memory</span><span class="opt-state" id="stMem"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Long-term memory" data-tip="The lessons of Self-Reflection, kept between trials and between sessions in a Markdown file. At the start of a trial, the harness adds the newest lessons of the same task to the system prompt of the Actor.">i</span></span></summary>
+          <div class="note-box rx-box">
+            <div class="sampling rx-n">
+              <div class="ctl">
+                <div class="ctl-label"><label for="lessonsN">Lessons per trial</label><span class="info" tabindex="0" data-tip-title="Lessons per trial" data-tip="How many lessons of the same task the Actor gets, the newest ones.&#10;0|No memory: each trial starts again with nothing. Compare it with Reflexion.&#10;1 or more|The Actor gets the lessons in its system prompt.">i</span></div>
+                <div class="ctl-row"><input type="range" id="lessonsN" min="0" max="10" step="1" aria-describedby="lessonsNV"><output id="lessonsNV"></output></div>
+              </div>
+            </div>
+            <div id="memList"></div>
+            <div class="rx-foot"><span class="hint-s">Saved in <code id="memFile">reflexion-memory/lessons.md</code></span><button type="button" class="btn ghost warn" id="memClear" title="Delete all the lessons of all the tasks">Clear all</button></div>
+          </div>
+        </details>
+      </div>
+    </div>
   </section>
   </div>
 
@@ -1187,8 +1193,7 @@ function renderSampling() {
 function renderRowStates() {
   $("stInf").textContent = [`Temperature ${(+S.temp).toFixed(1)}`, `Max tokens ${S.maxTokens.toLocaleString()}`, ctxSummary].filter(Boolean).join(" · ");
   $("stHarness").textContent = `Keep going ${S.keepGoing === "on" ? "On" : "Off"} · Max model calls ${S.maxCalls}`;
-  $("stRx").textContent = rxOn() ? `On · Max trials ${S.maxTrials} · ${plural(lessons.length, "lesson")}` : "Off";
-  $("stRx").classList.toggle("on", rxOn());
+  if ($("rxTabState")) $("rxTabState").textContent = rxOn() ? "On" : "";
 }
 function setSeg(id, v) {
   S[id] = v;
@@ -1500,7 +1505,7 @@ try { Object.assign(rxText, JSON.parse(localStorage.getItem("planRxText") || "{}
 const keepRx = () => { try { localStorage.setItem("planRxText", JSON.stringify(rxText)); } catch {} };
 let lessons = [], lessonsFile = "reflexion-memory/lessons.md";
 const closedTrials = new Set();  // trials you closed: the newest trial is open until you close it
-// Reflexion On: each message runs as trials (the Reflexion row). A function: renderChat can run before this line.
+// Reflexion On: each message of the Chat tab runs as trials (set in the Reflexion tab). A function: renderChat can run before this line.
 function rxOn() { return S.reflexion === "on"; }
 
 async function loadLessons() {
@@ -1721,7 +1726,8 @@ function renderRxRows() {
 }
 // Reflexion On or Off: its settings show inside the row; the examples and the Tool list follow (no ask_user in a trial).
 function applyRx() {
-  $("pane-chat").classList.toggle("rx", rxOn());
+  document.querySelector(".tabbox").classList.toggle("rx", rxOn());
+  $("rxChip").hidden = !rxOn(); $("rxTabState").textContent = rxOn() ? "On" : "";
   renderStarters(); syncSave(); renderToolList(); renderRxRows(); renderChat(true);
 }
 function renderMem() {
@@ -2482,7 +2488,7 @@ function renderChat(hold) {
   log.scrollTop = atEnd ? log.scrollHeight : top;
   $("stats").innerHTML = `<span title="MCP servers: this page uses none. The MCP page connects a model to MCP servers.">MCP <b>–</b></span>`
     + `<span title="Skills: this page uses none. The Skills page gives the model skills.">Skills <b>–</b></span>`
-    + `<span title="The tools that are on: the harness sends their definitions in each model call">Tools <b>${viewing ? (viewing.tools || []).length : active().length}</b></span>`
+    + `<span title="The tools that are on: the harness sends their definitions in each model call">Tools <b>${viewing ? (viewing.tools || []).length : (rxOn() ? active().filter(t => t.kind !== "harness") : active()).length}</b></span>`
     + `<span title="The tool calls of this chat: the harness ran each one">Tools called <b>${stats.tools}</b></span>`
     + (rxOn() || stats.trials ? `<span title="Reflexion: the trials of this chat. A trial is one run of the Actor, then the Evaluator.">Trials <b>${stats.trials || 0}</b></span>` : "")
     + `<span title="The model calls of this chat: the agent, and with Reflexion also the Evaluator and Self-Reflection">Model calls <b>${stats.calls}</b></span>${ctxHtml()}`;
@@ -2632,8 +2638,8 @@ $("resetTools").onclick = () => {
 function setTab(v) {
   S.tab = v; keep();
   document.querySelectorAll(".tabs [data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === v));
-  $("pane-chat").hidden = v !== "chat"; $("pane-tools").hidden = v !== "tools";
-  if (v === "tools") renderToolCards(); else { sizeChat(); renderChat(true); }
+  $("pane-chat").hidden = v !== "chat"; $("pane-tools").hidden = v !== "tools"; $("pane-reflexion").hidden = v !== "reflexion";
+  if (v === "tools") renderToolCards(); else if (v === "reflexion") renderRxRows(); else { sizeChat(); renderChat(true); }
 }
 document.querySelectorAll(".tabs [data-tab]").forEach(b => b.onclick = () => setTab(b.dataset.tab));
 function renderTools() {
@@ -3079,7 +3085,8 @@ async function runAgain() {
   newChat(); renderChat(); setStatus("");
   for (const m of msgs) if (!(await send(m))) break;
 }
-setTab(S.tab === "tools" ? "tools" : "chat");
+setTab(["tools", "reflexion"].includes(S.tab) ? S.tab : "chat");
+$("rxChip").onclick = () => setTab("reflexion");
 loadLessons();
 renderAll();
 loadModels();
