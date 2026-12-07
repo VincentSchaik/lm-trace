@@ -17,7 +17,7 @@ POST /tool-run runs one tool of the Tools page: a built-in tool (Python, below) 
 MEMORY.md index (as Claude Code does it), and, with the optional `chromadb` package, the same
 facts as vectors in a Chroma collection on disk. The page sends the vectors (from LM Studio).
 """
-import atexit, glob, http.server, json, math, os, re, shutil, signal, socket, struct, subprocess, sys, threading, time, urllib.parse, urllib.request, urllib.error
+import atexit, decimal, glob, http.server, json, math, os, re, shutil, signal, socket, struct, subprocess, sys, threading, time, urllib.parse, urllib.request, urllib.error
 import mcp_lab  # the MCP page: mcp.json, the Inspect client, and the MCP server of LM Trace
 import skills_lab  # the Skills page: the skill folders, the three skill tools, import from GitHub
 
@@ -47,12 +47,12 @@ def lms_headers():
 PORT = int(os.environ.get("PORT", "8765"))
 # Saved lists: user prompts and system prompts, one JSON file each.
 LISTS = {k: os.path.join(ROOT, k.strip("/") + ".json") for k in ("/prompts", "/system-prompts", "/few-shot", "/schemas", "/presets",
-                                                                   "/embed-texts", "/rag-docs", "/rag-questions", "/tools", "/model-formats", "/embed-prefixes", "/tool-prompts", "/mcp-prompts", "/mcp-meta", "/skill-prompts", "/rag-prompts")}
+                                                                   "/embed-texts", "/rag-docs", "/rag-questions", "/tools", "/model-formats", "/embed-prefixes", "/tool-prompts", "/mcp-prompts", "/mcp-meta", "/skill-prompts", "/rag-prompts", "/plan-prompts")}
 # Saved chats of the Tools page: one JSON file each, view only. The id is the file name.
 CHATS = os.path.join(ROOT, "chats")
 # Saved chats of the MCP page: the same format, in their own folder.
 CHAT_STORES = {"/chats/": CHATS, "/mcp-chats/": os.path.join(ROOT, "mcp-chats"), "/skill-chats/": os.path.join(ROOT, "skill-chats"),
-               "/rag-chats/": os.path.join(ROOT, "rag-chats")}
+               "/rag-chats/": os.path.join(ROOT, "rag-chats"), "/plan-chats/": os.path.join(ROOT, "plan-chats")}
 CHAT_ID = re.compile(r"^[0-9a-z-]{1,40}$")
 
 
@@ -104,7 +104,7 @@ def embed_prefixes(model):
     row = next((r for r in rows if r.get("name", "").lower() == m), None) \
         or next((r for r in rows if r.get("name") and r["name"].lower() in m), None)
     return (row.get("query", ""), row.get("doc", "")) if row else ("", "")
-PAGES = ("/index.html", "/embeddings.html", "/rag.html", "/memory.html", "/tools.html", "/mcp.html", "/skills.html", "/settings.html", "/composer.js", "/composer.css", "/lms-status.js", "/skill-slash.js", "/skill-draft.js", "/theme.css")
+PAGES = ("/index.html", "/embeddings.html", "/rag.html", "/memory.html", "/tools.html", "/mcp.html", "/skills.html", "/planning.html", "/settings.html", "/composer.js", "/composer.css", "/lms-status.js", "/skill-slash.js", "/skill-draft.js", "/planner.js", "/theme.css")
 MEM_DIR = os.path.join(ROOT, "agent-memory")  # long-term memory of the Memory page
 LMS_CLI = shutil.which("lms") or os.path.expanduser("~/.lmstudio/bin/lms")
 # Only local names: a different Host means DNS rebinding; a different Origin means another website.
@@ -696,6 +696,38 @@ def t_multiply(a=None, b=None, **_):
     return str(num(a, "a") * num(b, "b"))  # Python's float result, as in the book: 3.1 * 6.5 = 20.150000000000002
 
 
+def exact(v, name):
+    """A number as a Decimal, so 4.6 + 6.685 is 11.285 and not 11.285000000000002."""
+    if isinstance(v, bool):
+        raise ValueError(f"{name} must be a number, got {json.dumps(v)}")
+    try:
+        d = decimal.Decimal(str(v).strip())
+    except (decimal.InvalidOperation, ValueError):
+        raise ValueError(f"{name} must be a number, got {json.dumps(v)}")
+    if not d.is_finite():
+        raise ValueError(f"{name} must be a finite number, got {json.dumps(v)}")
+    return d
+
+
+def plain(d):
+    """A Decimal as plain text, without an exponent or trailing zeros: 42, 0.35, 11.285."""
+    t = format(d, "f")
+    return t.rstrip("0").rstrip(".") if "." in t else t
+
+
+def t_math(op):
+    """The math tools of the Planning page: exact decimal arithmetic on this computer (no web API)."""
+    def run(a=None, b=None, **_):
+        x, y = exact(a, "a"), exact(b, "b")
+        if op == "divide" and y == 0:
+            raise ValueError("b must not be 0: division by zero")
+        with decimal.localcontext() as c:
+            c.prec = 28
+            r = {"add": x + y, "subtract": x - y, "multiply": x * y, "divide": x / y}[op]
+        return plain(r)
+    return run
+
+
 def t_get_weather(city=None, **_):
     if not isinstance(city, str) or not city.strip():
         raise ValueError("city is required")
@@ -789,7 +821,8 @@ def t_search_memory(query=None, k=3, **_):
 
 
 BUILTIN = {"multiply": t_multiply, "get_weather": t_get_weather, "top_tech_news": t_top_tech_news, "search_memory": t_search_memory,
-           "search_wikipedia": t_search_wikipedia}
+           "search_wikipedia": t_search_wikipedia,
+           "math_add": t_math("add"), "math_subtract": t_math("subtract"), "math_multiply": t_math("multiply"), "math_divide": t_math("divide")}
 
 
 def tool_run(tool, args):
@@ -1003,9 +1036,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if skills_lab.is_binary(p):
                 return self._json(200, {"binary": True, "type": skills_lab.mime_of(p), "size": os.path.getsize(p)})
             return self._json(200, {"text": open(p, encoding="utf-8", errors="replace").read(skills_lab.MAX_FILE), "type": skills_lab.mime_of(p)})
-        if self.path in ("/chats", "/mcp-chats", "/skill-chats", "/rag-chats"):
+        if self.path in ("/chats", "/mcp-chats", "/skill-chats", "/rag-chats", "/plan-chats"):
             return self._json(200, chat_list(CHAT_STORES[self.path + "/"]))
-        if self.path.startswith(("/chats/", "/mcp-chats/", "/skill-chats/", "/rag-chats/")):
+        if self.path.startswith(("/chats/", "/mcp-chats/", "/skill-chats/", "/rag-chats/", "/plan-chats/")):
             f = chat_path(self.path)
             try:
                 with open(f) as h:
@@ -1088,7 +1121,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             global sdk_client
             sdk_client = None  # the Tokenizer logs in again with the new token
             return self._json(200, {"set": bool(TOKEN), "source": "file" if TOKEN else None})
-        if self.path.startswith(("/chats/", "/mcp-chats/", "/skill-chats/", "/rag-chats/")):
+        if self.path.startswith(("/chats/", "/mcp-chats/", "/skill-chats/", "/rag-chats/", "/plan-chats/")):
             f = chat_path(self.path)
             if not f:
                 return self._json(400, {"error": "bad chat id"})
