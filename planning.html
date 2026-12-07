@@ -1689,7 +1689,7 @@ function roleCard(key, model, part, sum, live) {
     + `<span class="cc-sum">${live ? '<span class="busy-dot" aria-hidden="true"></span>' : ""}${sum}</span></summary>${rows}</details>`;
 }
 // ---- The Chat tab shows a Reflexion run as a normal turn: the model calls of the last trial (the Actor), the answer,
-// and one line with the result. The Reflexion tab shows the trials: the verdicts of the Evaluator and the lessons.
+// and one line with the result (Reflexion · PASS in trial 2). The Reflexion tab shows the trials: the verdicts of the Evaluator and the lessons.
 function actorCards(run, ri, tr, ti, last) {
   const key = `rx${ri}t${ti}`, a = tr.actor, groups = new Map();
   a.steps.forEach((s, si) => {
@@ -1718,7 +1718,7 @@ function rxEntryHtml(run, ri, last) {
   else if (run.done && run.result) out += `<div class="bubble assistant">${run.answer ? fmt(run.answer) : '<span class="ph">No final answer.</span>'}</div>`
     + Composer.ansBar(ri, `<div class="tok-meta assistant"><span>${fmtSecs((run.t1 - run.t0) / 1000)}</span></div>`);
   const state = !run.done ? `<span class="busy-dot" aria-hidden="true"></span><span id="liveMeta">${esc(rxPhase(run))}</span>` : rxResultText(run);
-  return out + `<div class="rx-line">Reflexion<span class="rx-sep">·</span><span class="rx-v">${state}</span><span class="rx-sep">·</span><button type="button" class="linkbtn" data-rx-open>See the Reflexion tab</button></div>`;
+  return out + `<div class="rx-line">Reflexion<span class="rx-sep">·</span><span class="rx-v">${state}</span></div>`;
 }
 // ---- Results in the Reflexion tab: per task, one compact card per trial (Actor, Evaluator, Self-Reflection), with the
 // prompts and replies behind Details.
@@ -1751,7 +1751,6 @@ function renderRxResults() {
     : runs.map(([run, ri]) => `<div class="rx-run"><div class="rx-run-hd"><span class="rx-task">${esc(run.task)}</span><span class="rx-v">${run.done ? rxResultText(run) : `<span class="busy-dot" aria-hidden="true"></span>${esc(rxPhase(run))}`}</span></div>`
       + run.trials.map((tr, ti) => rxTrialHtml(run, ri, tr, ti)).join("") + `</div>`).join("");
 }
-document.addEventListener("click", e => { if (e.target.closest("[data-rx-open]")) setTab("reflexion"); });
 
 // ---- The Reflexion rows: Evaluator, Self-Reflection, Long-term memory.
 function renderRxRows() {
