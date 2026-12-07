@@ -1596,6 +1596,7 @@ async function runReflexion(task) {
   if (!actorModel) throw new Error("Select a chat model for the Actor.");
   const evalModel = $("evalModel").value || actorModel, reflModel = $("reflModel").value || evalModel;
   // A message of the chat, run as trials. user: the task, as for a chat turn (Archived, Run again, export).
+  const before = clone(history), asked = Reflexion.withContext(task, before);  // the chat before this message
   const run = { rx: true, user: task, task, trials: [], t0: Date.now(), done: false, result: null, answer: null, actorModel, evalModel, reflModel, planner: S.planner, maxTrials: S.maxTrials };
   chat.push(run);
   try {
@@ -1606,11 +1607,13 @@ async function runReflexion(task) {
       run.trials.push(trial); stats.trials = (stats.trials || 0) + 1;
       renderChat();
       // 1. Actor: a fresh history (short-term memory); the lessons go into its system prompt.
-      await runTurn(task, { turn: trial.actor, hist: [], noAsk: true, sysExtra: Reflexion.lessonsBlock(lessonsIn) });
+      // 1. Actor: the conversation before this message (the short-term memory, as in a chat), the task, and the lessons in
+      // its system prompt. Not the steps of the failed trials: the lessons stand for them.
+      await runTurn(task, { turn: trial.actor, hist: clone(before), noAsk: true, sysExtra: Reflexion.lessonsBlock(lessonsIn) });
       const out = trial.actor.answer != null && String(trial.actor.answer).trim() ? String(trial.actor.answer).trim() : "(no final answer)";
       const { traj, obs } = trajOf(trial.actor);
       // 2. Evaluator: the rubric, the data of the trial, and a JSON schema for the reply (structured output).
-      const evText = await roleCall(trial.ev, "eval", evalModel, Reflexion.fill(rxText.eval, { user_prompt: task, system_constraints: $("system").value.trim() || "(none)",
+      const evText = await roleCall(trial.ev, "eval", evalModel, Reflexion.fill(rxText.eval, { user_prompt: asked, system_constraints: $("system").value.trim() || "(none)",
         trajectory: traj, tool_outputs: obs, final_output: out }), { response_format: { type: "json_schema", json_schema: { name: "evaluation", strict: true, schema: Reflexion.EVAL_SCHEMA } } });
       await must({ who: "Harness", text: "Reading the verdict" });
       const v = Reflexion.parseVerdict(evText);
@@ -1619,9 +1622,9 @@ async function runReflexion(task) {
       trial.e = v.e;
       if (v.e.verdict === "PASS") { run.result = "pass"; run.answer = out; break; }
       // 3. Self-Reflection: the full trajectory and the audit; one lesson.
-      const before = Reflexion.lessonsFor(lessons, task, 100);
-      const lesson = Reflexion.oneLine(await roleCall(trial.refl, "refl", reflModel, Reflexion.fill(rxText.refl, { user_prompt: task, trajectory: `${traj}\n\nTool observations:\n${obs}`,
-        final_output: out, evaluation: JSON.stringify(v.e, null, 2), lessons: before.map(l => `- ${Reflexion.oneLine(l.text)}`).join("\n") || "(none)" }), {}));
+      const earlier = Reflexion.lessonsFor(lessons, task, 100);
+      const lesson = Reflexion.oneLine(await roleCall(trial.refl, "refl", reflModel, Reflexion.fill(rxText.refl, { user_prompt: asked, trajectory: `${traj}\n\nTool observations:\n${obs}`,
+        final_output: out, evaluation: JSON.stringify(v.e, null, 2), lessons: earlier.map(l => `- ${Reflexion.oneLine(l.text)}`).join("\n") || "(none)" }), {}));
       // 4. The harness saves the lesson: the long-term memory.
       await must({ who: "Harness", text: "Saving lesson" });
       if (lesson) {
@@ -1631,7 +1634,7 @@ async function runReflexion(task) {
         try { await saveLessons(); } catch { saved = false; }
         step(trial.refl, { type: "lesson", text: lesson, saved, count: Reflexion.lessonsFor(lessons, task, 100).length });
         renderMem();
-      } else step(trial.refl, { type: "lesson", text: "", saved: false, count: before.length });
+      } else step(trial.refl, { type: "lesson", text: "", saved: false, count: earlier.length });
       if (n === S.maxTrials) { run.result = "fail"; run.answer = out; }
     }
   } catch (e) {

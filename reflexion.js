@@ -130,9 +130,17 @@ and give a more concrete step. Do not solve the task yourself.
   const lessonsBlock = lessons => !lessons.length ? "" : "# Lessons from earlier trials\n"
     + "You tried this task before and failed. Use these lessons in this trial:\n" + lessons.map(l => `- ${oneLine(l.text)}`).join("\n");
 
+  // The task with the earlier conversation, for the Evaluator and Self-Reflection: a follow-up ("Add 15% instead") only
+  // makes sense with what came before. Only the text of you and the agent: no tool calls, tool results or observations.
+  function withContext(task, history) {
+    const lines = (history || []).filter(m => (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim()
+      && !/^OBSERVATION:/.test(m.content)).map(m => `${m.role === "user" ? "User" : "Assistant"}: ${oneLine(m.content)}`);
+    return lines.length ? `${task}\n(Earlier conversation, for context:\n${lines.join("\n")})` : String(task);
+  }
+
   const stamp = (d = new Date()) => { const p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
 
-  const api = { EVAL_PROMPT, EVAL_SCHEMA, REFL_PROMPT, CRITERIA, fill, slots, taskKey, oneLine, parseVerdict, parseLessons, formatLessons, lessonsFor, lessonsBlock, stamp };
+  const api = { EVAL_PROMPT, EVAL_SCHEMA, REFL_PROMPT, CRITERIA, withContext, fill, slots, taskKey, oneLine, parseVerdict, parseLessons, formatLessons, lessonsFor, lessonsBlock, stamp };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.Reflexion = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

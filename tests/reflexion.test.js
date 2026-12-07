@@ -42,3 +42,10 @@ test("lessonsBlock: nothing without lessons; one line per lesson", () => {
   assert.equal(R.lessonsBlock([]), "");
   assert.equal(R.lessonsBlock([{ text: "I forgot to round." }]), "# Lessons from earlier trials\nYou tried this task before and failed. Use these lessons in this trial:\n- I forgot to round.");
 });
+
+test("withContext: the task alone, or with the text of the earlier conversation", () => {
+  assert.equal(R.withContext("Add 15% instead.", []), "Add 15% instead.");
+  const h = [{ role: "user", content: "It's $80. Add 20% tip." }, { role: "assistant", content: "", tool_calls: [{}] }, { role: "tool", content: "16" },
+    { role: "user", content: "OBSERVATION: 96" }, { role: "assistant", content: "The total\nis $96." }];
+  assert.equal(R.withContext("Add 15% instead.", h), "Add 15% instead.\n(Earlier conversation, for context:\nUser: It's $80. Add 20% tip.\nAssistant: The total is $96.)");
+});
