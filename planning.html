@@ -345,6 +345,7 @@
   .tabbox.rx .rx-on { display: block !important; }
   .tabbox.rx .ctl.rx-on { display: grid !important; }
   .rx-top { padding: 4px 18px 14px; border-bottom: 1px solid var(--paper-2); }
+  .rx-warn { margin: 0; padding: 10px 18px; border-bottom: 1px solid var(--paper-2); background: color-mix(in srgb, var(--danger) 6%, transparent); color: var(--ink-2); }
   .rx-chip { margin-left: auto; height: 26px; padding: 0 10px; border: 0; border-radius: 13px; background: rgba(var(--red-rgb), .12); color: var(--red); font: 500 12px var(--sans); cursor: pointer; }
   .rx-chip:hover { background: rgba(var(--red-rgb), .2); }
   .rx-chip:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
@@ -916,6 +917,7 @@
           </div>
         </div>
     </div>
+    <p class="hint-s rx-warn" id="rxWarn" hidden>Planner None makes one model call, with no loop: a task that needs a tool cannot finish, so each trial fails. Select another planner in the Chat tab.</p>
     <div class="rx-rows rx-on">
       <div class="opts sysrow">
         <details class="opt" id="optEval">
@@ -1196,6 +1198,7 @@ function setSeg(id, v) {
   document.querySelectorAll(`#${id} button`).forEach(b => b.setAttribute("aria-pressed", b.dataset.v === v));
   keep(); if ($("stHarness")) renderRowStates();
   if (id === "reflexion") applyRx();
+  else if (id === "planner") renderRxRows();  // the warning for None
 }
 ["planner", "keepGoing", "reflexion"].forEach(id => document.querySelectorAll(`#${id} button`).forEach(b => b.onclick = () => {
   if (busy || viewing) return;
@@ -1804,6 +1807,7 @@ function renderRxResults() {
 
 // ---- The Reflexion rows: Evaluator, Self-Reflection, Long-term memory.
 function renderRxRows() {
+  $("rxWarn").hidden = !(rxOn() && S.planner === "none");
   const em = $("evalModel").value, rm = $("reflModel").value;
   $("stEval").textContent = [em, "Temperature 0", "PASS or FAIL"].filter(Boolean).join(" · ");
   $("stRefl").textContent = [rm, "1 lesson per failed trial"].filter(Boolean).join(" · ");
