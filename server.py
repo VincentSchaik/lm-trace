@@ -16,6 +16,9 @@ POST /tool-run runs one tool of the Tools page: a built-in tool (Python, below) 
 /agent-memory/* is the long-term memory of the Memory page: one .md file per fact plus a
 MEMORY.md index (as Claude Code does it), and, with the optional `chromadb` package, the same
 facts as vectors in a Chroma collection on disk. The page sends the vectors (from LM Studio).
+
+/reflexion-lessons is the long-term memory of the Reflexion tab on the Planning page: the lessons of the
+Self-Reflection model, in reflexion-memory/lessons.md (GET the text, PUT the whole text).
 """
 import atexit, decimal, glob, http.server, json, math, os, re, shutil, signal, socket, struct, subprocess, sys, threading, time, urllib.parse, urllib.request, urllib.error
 import mcp_lab  # the MCP page: mcp.json, the Inspect client, and the MCP server of LM Trace
@@ -54,6 +57,9 @@ CHATS = os.path.join(ROOT, "chats")
 CHAT_STORES = {"/chats/": CHATS, "/mcp-chats/": os.path.join(ROOT, "mcp-chats"), "/skill-chats/": os.path.join(ROOT, "skill-chats"),
                "/rag-chats/": os.path.join(ROOT, "rag-chats"), "/plan-chats/": os.path.join(ROOT, "plan-chats")}
 CHAT_ID = re.compile(r"^[0-9a-z-]{1,40}$")
+# The long-term memory of the Reflexion tab (Planning page): the lessons of the Self-Reflection model, one Markdown
+# file. The page reads and writes the whole text. Not in agent-memory/: those are facts about the user.
+LESSONS = os.path.join(ROOT, "reflexion-memory", "lessons.md")
 
 
 def chat_path(path):
@@ -104,7 +110,7 @@ def embed_prefixes(model):
     row = next((r for r in rows if r.get("name", "").lower() == m), None) \
         or next((r for r in rows if r.get("name") and r["name"].lower() in m), None)
     return (row.get("query", ""), row.get("doc", "")) if row else ("", "")
-PAGES = ("/index.html", "/embeddings.html", "/rag.html", "/memory.html", "/tools.html", "/mcp.html", "/skills.html", "/planning.html", "/settings.html", "/composer.js", "/composer.css", "/lms-status.js", "/skill-slash.js", "/skill-draft.js", "/planner.js", "/theme.css")
+PAGES = ("/index.html", "/embeddings.html", "/rag.html", "/memory.html", "/tools.html", "/mcp.html", "/skills.html", "/planning.html", "/settings.html", "/composer.js", "/composer.css", "/lms-status.js", "/skill-slash.js", "/skill-draft.js", "/planner.js", "/reflexion.js", "/theme.css")
 MEM_DIR = os.path.join(ROOT, "agent-memory")  # long-term memory of the Memory page
 LMS_CLI = shutil.which("lms") or os.path.expanduser("~/.lmstudio/bin/lms")
 # Only local names: a different Host means DNS rebinding; a different Origin means another website.
@@ -995,6 +1001,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
         if self._blocked():
             return
+        if self.path == "/reflexion-lessons":
+            try:
+                with open(LESSONS) as f:
+                    text = f.read()
+            except FileNotFoundError:
+                text = ""
+            return self._json(200, {"text": text, "file": os.path.relpath(LESSONS, ROOT)})
         if self.path in LISTS:
             try:
                 with open(LISTS[self.path]) as f:
@@ -1100,6 +1113,17 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_PUT(self):
         if self._blocked(write=True):
             return
+        if self.path == "/reflexion-lessons":
+            try:
+                text = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0)))).get("text")
+                if not isinstance(text, str) or len(text) > 1_000_000:
+                    raise ValueError
+            except (ValueError, AttributeError):
+                return self._json(400, {"error": {"message": "expected {\"text\": str}"}})
+            os.makedirs(os.path.dirname(LESSONS), exist_ok=True)
+            with open(LESSONS, "w") as f:
+                f.write(text)
+            return self._json(200, {"saved": True, "file": os.path.relpath(LESSONS, ROOT)})
         if self.path == "/lmstudio-token":
             global TOKEN
             try:

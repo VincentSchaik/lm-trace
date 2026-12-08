@@ -171,7 +171,51 @@ When all the steps are completed, give the final answer.`;
     return `Your plan has steps that are not completed:\n${planLines(openSteps(plan))}\nContinue with the next step. If the plan is wrong, call update_plan with a new plan.`;
   }
 
-  const api = { REACT_PROMPT, PLAN_PROMPT, UPDATE_PLAN, ASK_USER, ASK_RESULT, STATUSES, balanced, finalText, parseReact, checkPlan, openSteps, answersLastStep, planLines, planResult, REACT_NUDGE, planNudge };
+  // ---- Streaming: the harness reads the reply while the model writes it, so it can stop a reply that runs in a loop.
+  // A chat completion stream (OpenAI format) becomes the same response as without streaming: one message with content,
+  // reasoning_content and tool_calls, the finish_reason and the usage.
+  function streamReply() {
+    const msg = { role: "assistant", content: "", reasoning_content: "" }, calls = [];
+    let finish = null, usage = null, chunks = 0;
+    return {
+      add(j) {
+        chunks++;
+        if (j.usage) usage = j.usage;
+        const c = j.choices?.[0];
+        if (!c) return;
+        const d = c.delta || {};
+        if (typeof d.content === "string") msg.content += d.content;
+        if (typeof d.reasoning_content === "string") msg.reasoning_content += d.reasoning_content;
+        for (const t of d.tool_calls || []) {
+          const k = t.index ?? calls.length, cur = calls[k] || (calls[k] = { id: t.id, type: t.type || "function", function: { name: "", arguments: "" } });
+          if (t.id) cur.id = t.id;
+          if (t.function?.name) cur.function.name += t.function.name;
+          if (t.function?.arguments) cur.function.arguments += t.function.arguments;
+        }
+        if (c.finish_reason) finish = c.finish_reason;
+      },
+      // What the model wrote so far: thinking, then text.
+      text: () => msg.reasoning_content + msg.content,
+      chunks: () => chunks,
+      result(finishOverride) {
+        const m = { role: "assistant", content: msg.content };
+        if (msg.reasoning_content) m.reasoning_content = msg.reasoning_content;
+        const tc = calls.filter(Boolean);
+        if (tc.length) m.tool_calls = tc;
+        return { choices: [{ index: 0, message: m, finish_reason: finishOverride || finish }], usage };
+      },
+    };
+  }
+  // The loop guard: the reply ends in this many characters of white space (empty lines) and nothing else. A model in
+  // this loop writes only new lines until Max tokens. Normal text, thinking or JSON never has so many in a row.
+  const LOOP_CHARS = 200;
+  function emptyLoop(text, n = LOOP_CHARS) {
+    const t = String(text ?? "");
+    if (t.length < n) return false;
+    return !/\S/.test(t.slice(-n));
+  }
+
+  const api = { streamReply, emptyLoop, LOOP_CHARS, REACT_PROMPT, PLAN_PROMPT, UPDATE_PLAN, ASK_USER, ASK_RESULT, STATUSES, balanced, finalText, parseReact, checkPlan, openSteps, answersLastStep, planLines, planResult, REACT_NUDGE, planNudge };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.Planner = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
