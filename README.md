@@ -365,6 +365,44 @@ When an answer has a `SKILL.md` in it, **Create skill** under the answer opens t
 
 Tests for saving skills (create, edit, rename, collisions, rollback), `/` activation, skill-creator-lite and Create skill: `python3 -m unittest discover tests` and `node --test tests/*.test.js`.
 
+## Planning
+
+Open **Planning** in the sidebar. The page is a playground for planning: how a harness turns a model that calls tools into an agent that works through a task with several steps. A task like "What is (4.6 + 6.685) × 4, and then subtract 3.14 from the result?" needs three tool calls in order, and each call needs the result of the call before it. One model call cannot do that. The harness must call the model again with each result.
+
+The page has two tabs, as on the Tools page:
+
+- **Chat:** the rows **System prompt**, **Tool list**, **Planner**, **Inference parameters** and **Harness** (**Keep going** and **Max model calls**). Under each message, one card per model call reads from top to bottom: **Sent to the model** (the new messages in full, and the earlier messages closed), then the rows of the Harness, LM Studio, the Model and the Tool, then **Result**: Thought (model), Action (model) and Observation (tool).
+- **Tools:** the same as the Tools tab of the Tools page. Four math tools come first: **add**, **subtract**, **multiply** and **divide**. They are built in (Python code in `server.py`) and give exact decimal results, for example 4.6 + 6.685 = 11.285. The other tools are the tools of the Tools page: **Create tool**, the library, **Edit** and **Delete** change `tools.json`. The **On** switches belong to this page.
+
+**Planner** has four options. The harness loop is the same for each option: run each tool call, send the result back, and call the model again.
+
+| Planner | What the harness adds | How the model plans and acts | When the loop ends |
+|---|---|---|---|
+| **None** | Nothing | One model call, with no loop | After 1 model call: a task with several steps stays unfinished |
+| **ReAct prompt** | ReAct instructions and a tool note in the system prompt; no `tools` parameter | The model writes `THOUGHT:` and `ACTION:` (JSON) as text. The harness parses them, runs the tool and sends back `OBSERVATION:` | The tool `final_answer` |
+| **ReAct native** | Nothing | The model was trained for tools: its reasoning is the thought, its tool call is the action, the tool result is the observation | A reply with no tool call |
+| **Plan first** | Planning instructions, and the `update_plan` tool | The model writes a plan with `update_plan`, then marks each step as it works. The harness runs `update_plan` itself and shows the plan as a checklist | All the steps are completed |
+
+**ReAct prompt** is for models that were not trained to call tools. The instructions are in the **Planner** row, and you can edit them. **Plan first** is how coding agents like Claude Code work: a to-do list that you can see. It uses about twice the model calls of **ReAct native**: one for each tool and one for each plan update.
+
+**Keep going** is for a reply with no tool call when the task is not finished: no `final_answer` (ReAct prompt), or open steps in the plan (Plan first). The harness adds a message that asks the model to continue. When only the last step of the plan is open, a reply with text is that step (often "Give the final answer"): the harness marks it completed and ends the loop. **Max model calls** (default 15) stops a model that never gives a final answer.
+
+Results with Gemma 4 12B and Gemma 3 12B, temperature 0:
+
+| Example | Planner | Model | Result |
+|---|---|---|---|
+| **Three steps in order** | None | Gemma 4 12B | `add` → 11.285, then the harness stops: no final answer |
+| **Three steps in order** | ReAct native | Gemma 4 12B | 42, in 4 model calls |
+| **Three steps in order** | ReAct prompt | Gemma 3 12B | 42, in 4 model calls: `add`, `multiply`, `subtract`, `final_answer` |
+| **Change from $50** | Plan first | Gemma 4 12B | $9, in 10 model calls (ReAct native: 5) |
+| **Bitcoin in 5 years** | Plan first | Gemma 4 12B | The price in CAD and its value in 5 years, in 6 model calls (turn on **crypto_price** and **future_value**) |
+
+Gemma 4 12B does not complete the ReAct prompt format: it writes the THOUGHT, then empty thinking blocks until Max tokens, with no ACTION. Use Gemma 3 12B for ReAct prompt.
+
+Your archived chats are in `plan-chats/`, and your saved examples in `plan-prompts.json`. Git ignores them.
+
+Tests for the planners (ReAct parsing, plan checks, the last-step rule) and the math tools: `node --test tests/planner.test.js` and `python3 -m unittest tests.test_math_tools`.
+
 ## Limitations
 
 These limitations come from LM Studio:
@@ -384,6 +422,7 @@ Thank you to the authors of these works. They are the basis of the ideas and exa
 
 - Wei et al. (2022). [Chain-of-Thought Prompting Elicits Reasoning in Large Language Models](https://arxiv.org/abs/2201.11903).
 - Kojima et al. (2022). [Large Language Models are Zero-Shot Reasoners](https://arxiv.org/abs/2205.11916).
+- Yao et al. (2022). [ReAct: Synergizing Reasoning and Acting in Language Models](https://arxiv.org/abs/2210.03629).
 - Renze & Guven (2024). [The Benefits of a Concise Chain of Thought on Problem-Solving in Large Language Models](https://arxiv.org/abs/2401.05618).
-- Jay Alammar and Maarten Grootendorst. [An Illustrated Guide to AI Agents](https://learning.oreilly.com/library/view/an-illustrated-guide/9798341662681/). O'Reilly. The book explains how language models reason, from chain-of-thought prompting to reasoning models trained with reinforcement learning. The penguin and flamingo examples in LM Trace come from this book. The examples on the Memory page come from chapter 4 ([code](https://github.com/HandsOnLLM/An-Illustrated-Guide-To-AI-Agents/tree/main/chapter04)).
+- Jay Alammar and Maarten Grootendorst. [An Illustrated Guide to AI Agents](https://learning.oreilly.com/library/view/an-illustrated-guide/9798341662681/). O'Reilly. The book explains how language models reason, from chain-of-thought prompting to reasoning models trained with reinforcement learning. The penguin and flamingo examples in LM Trace come from this book. The examples on the Memory page come from chapter 4 ([code](https://github.com/HandsOnLLM/An-Illustrated-Guide-To-AI-Agents/tree/main/chapter04)). The ReAct prompt and the first example on the Planning page come from chapter 6.
 - LM Studio. [Tool Use](https://lmstudio.ai/docs/developer/openai-compat/tools). The OpenAI-compatible tool use API that the Tools page is built on.
