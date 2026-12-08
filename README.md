@@ -369,7 +369,7 @@ Tests for saving skills (create, edit, rename, collisions, rollback), `/` activa
 
 Open **Planning** in the sidebar. The page is a playground for planning: how a harness turns a model that calls tools into an agent that works through a task with several steps. A task like "What is (4.6 + 6.685) × 4, and then subtract 3.14 from the result?" needs three tool calls in order, and each call needs the result of the call before it. One model call cannot do that. The harness must call the model again with each result.
 
-The page has two tabs, as on the Tools page:
+The page has three tabs: **Chat**, **Reflexion** (see [Reflexion](#reflexion) below) and **Tools**.
 
 - **Chat:** the rows **System prompt**, **Tool list**, **Planner**, **Inference parameters** and **Harness** (**Keep going** and **Max model calls**). Under each message, one card per model call reads from top to bottom: **Sent to the model** (the new messages in full, and the earlier messages closed), then the rows of the Harness, LM Studio, the Model and the Tool, then **Result**: Thought (model), Action (model) and Observation (tool).
 - **Tools:** the same as the Tools tab of the Tools page. Four math tools come first: **add**, **subtract**, **multiply** and **divide**. They are built in (Python code in `server.py`) and give exact decimal results, for example 4.6 + 6.685 = 11.285. The other tools are the tools of the Tools page: **Create tool**, the library, **Edit** and **Delete** change `tools.json`. The **On** switches belong to this page.
@@ -403,6 +403,39 @@ Your archived chats are in `plan-chats/`, and your saved examples in `plan-promp
 
 Tests for the planners (ReAct parsing, plan checks, the last-step rule) and the math tools: `node --test tests/planner.test.js` and `python3 -m unittest tests.test_math_tools`.
 
+### Reflexion
+
+Open the **Reflexion** tab on the Planning page. Reflexion is an option of the harness: it runs the agent of the Chat tab again, with feedback, until the answer is correct. Three model roles work together:
+
+- **Actor:** the agent of the Chat tab, with its rows (System prompt, Tool list, Planner, Inference parameters, Harness). It does the task.
+- **Evaluator:** judges the attempt. It reads the task and the trajectory (each action with its observation) and returns JSON: each of four criteria (**Faithfulness**, **Tool validity**, **Constraints**, **Task completion**) as PASS or FAIL with evidence, then the verdict. PASS is a reward of 1 and stops the loop; FAIL is 0. It uses structured output (a JSON schema) and temperature 0.
+- **Self-Reflection:** only after a FAIL. It reads the trajectory and the Evaluator's audit, and writes one lesson: "I failed because… Next time, I will…".
+
+The words: each **message** that you send with Reflexion On runs as one or more **trials**. A trial is one complete attempt by the Actor, then the Evaluator's judgement. A new trial starts only after a FAIL, up to **Max trials**.
+
+The memory:
+
+- **Short-term memory:** each trial starts with the earlier chat messages and the task. The steps of a failed trial do not go to the next trial: the lesson stands for them.
+- **Long-term memory:** the harness saves each lesson in `reflexion-memory/lessons.md`. At the start of a trial, it adds the newest lessons of the same task (**Lessons per trial**, default 3) to the end of the Actor's system prompt. The lesson text is the only feedback that the Actor gets.
+
+The **Reflexion** tab has the settings (Reflexion **Off** / **On**, **Max trials**, then **Evaluator**, **Self-Reflection** and **Long-term memory**, each with its own model and an editable prompt) and the **Workflow**: for each trial, one row per step in time order, with the role that does it (Long-term memory, Actor, Environment, Short-term memory, Evaluator, Self-Reflection). **Details** shows the real data: the lessons, the trajectory, the prompts and the replies. The Chat tab stays a normal chat, with one line per message ("Reflexion · PASS in trial 2").
+
+- The Evaluator and Self-Reflection can use a larger model than the Actor.
+- The Actor can ask you a question (`ask_user`): the message stops, and your answer is a new message.
+- Reflexion needs a planner with a loop: with Reflexion On, **None** is greyed out.
+
+Results (Evaluator and Self-Reflection: Gemma 4 12B):
+
+| Message | Actor | Trials |
+|---|---|---|
+| "I buy 13 mugs at 4.85 each and 4 plates at 7.40 each, and I pay with a 100 bill…" | Qwen3 4B, Reasoning Off, ReAct native, temperature 0 | 1 and 2: no tool call, FAIL (Task completion). 3, with 2 lessons: 4 tool calls → 7.35, PASS |
+| "I buy 17 pens at 1.35 each and 3 notebooks at 4.20 each…", with 2 saved lessons | Qwen3 4B, Reasoning Off, ReAct native, temperature 0 | 1: all 4 tool calls in one reply, a guessed 21.45 → 15.95, FAIL (Tool validity). 2, with the new lesson: 22.95 → 14.45, PASS |
+| "What is my total bill?", then "It's $100 plus %15." | Gemma 4 12B, Plan first, temperature 1.0 | The Actor asks for the prices (`ask_user`). Then 15 → 115, PASS in trial 1 |
+
+**Gemma 4 12B with Reasoning On** can loop on empty thinking blocks after a tool result (a known Gemma 4 issue). Two things help. First, Google's current chat template: in the lmstudio-community download, `tokenizer_config.json` already has it, but LM Studio reads the older `chat_template.jinja` next to it, so copy the new template into that file. Second, the recommended temperature of 1.0. At temperature 0 it can repeat one broken `update_plan` call until **Max model calls**. As a guard, the harness streams each model call and stops a reply that ends in 200 characters of empty lines.
+
+Tests for Reflexion (prompts, verdict, criteria, the lessons file): `node --test tests/reflexion.test.js`.
+
 ## Limitations
 
 These limitations come from LM Studio:
@@ -423,6 +456,7 @@ Thank you to the authors of these works. They are the basis of the ideas and exa
 - Wei et al. (2022). [Chain-of-Thought Prompting Elicits Reasoning in Large Language Models](https://arxiv.org/abs/2201.11903).
 - Kojima et al. (2022). [Large Language Models are Zero-Shot Reasoners](https://arxiv.org/abs/2205.11916).
 - Yao et al. (2022). [ReAct: Synergizing Reasoning and Acting in Language Models](https://arxiv.org/abs/2210.03629).
+- Shinn et al. (2023). [Reflexion: Language Agents with Verbal Reinforcement Learning](https://arxiv.org/abs/2303.11366).
 - Renze & Guven (2024). [The Benefits of a Concise Chain of Thought on Problem-Solving in Large Language Models](https://arxiv.org/abs/2401.05618).
-- Jay Alammar and Maarten Grootendorst. [An Illustrated Guide to AI Agents](https://learning.oreilly.com/library/view/an-illustrated-guide/9798341662681/). O'Reilly. The book explains how language models reason, from chain-of-thought prompting to reasoning models trained with reinforcement learning. The penguin and flamingo examples in LM Trace come from this book. The examples on the Memory page come from chapter 4 ([code](https://github.com/HandsOnLLM/An-Illustrated-Guide-To-AI-Agents/tree/main/chapter04)). The ReAct prompt and the first example on the Planning page come from chapter 6.
+- Jay Alammar and Maarten Grootendorst. [An Illustrated Guide to AI Agents](https://learning.oreilly.com/library/view/an-illustrated-guide/9798341662681/). O'Reilly. The book explains how language models reason, from chain-of-thought prompting to reasoning models trained with reinforcement learning. The penguin and flamingo examples in LM Trace come from this book. The examples on the Memory page come from chapter 4 ([code](https://github.com/HandsOnLLM/An-Illustrated-Guide-To-AI-Agents/tree/main/chapter04)). The ReAct prompt, the first example on the Planning page and the design of Reflexion (Actor, Evaluator, Self-Reflection, short-term and long-term memory) come from chapter 6.
 - LM Studio. [Tool Use](https://lmstudio.ai/docs/developer/openai-compat/tools). The OpenAI-compatible tool use API that the Tools page is built on.
