@@ -395,6 +395,7 @@
   .rx-c.ok { background: rgba(var(--red-rgb), .1); color: var(--red); }
   .rx-c.no { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
   .rx-conflict { margin: 6px 0; }
+  .rx-flow .rx-skip { color: var(--ink-3); }
   .rx-flow .ev.now .what { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-3); }
   .rx-flow .ev.now .ev-row { background: rgba(var(--red-rgb), .04); }
   .rx-audit { border-bottom: 0; padding: 4px 0; }
@@ -1742,7 +1743,15 @@ function rxFlowRows(run, ri, tr, ti) {
   const wait = (who, what) => `<div class="ev now"><div class="ev-row"><span class="who">${who}</span><span class="what"><span class="busy-dot" aria-hidden="true"></span>${what}</span><span class="meta"></span><span class="more"></span></div></div>`;
   const pre = t => `<pre class="pre rx-lesson">${esc(t)}</pre>`;
   const n = tr.lessonsIn.length;
-  rows.push(row(`${key}m`, "Long-term memory", tipped(n ? `Gives the Actor ${plural(n, "lesson")} for this task` : "Has no lesson for this task yet",
+  // Where each lesson comes from: an earlier trial of this run, or an earlier run (its time and trial).
+  const own = tr.lessonsIn.map(l => run.trials.find(t => t !== tr && t.lesson && Reflexion.oneLine(t.lesson) === Reflexion.oneLine(l.text)));
+  const nOld = own.filter(x => !x).length, fromRun = own.filter(Boolean).map(t => t.n);
+  const oldOne = tr.lessonsIn.find((l, i) => !own[i]);
+  const trials = `${fromRun.length > 1 ? "trials" : "trial"} ${fromRun.join(" and ")} of this run`;
+  const origin = !n ? "" : !nOld ? `, from ${trials}`
+    : !fromRun.length ? (n === 1 ? `, from an earlier run (${oldOne.date.slice(11)}, trial ${oldOne.trial})` : `, from earlier runs`)
+    : `: ${nOld} from earlier runs, ${fromRun.length} from ${trials}`;
+  rows.push(row(`${key}m`, "Long-term memory", tipped(n ? `Gives the Actor ${plural(n, "lesson")}${origin}` : "Has no lesson for this task yet",
     "The harness reads the lessons of this task from the long-term memory and adds the newest ones to the system prompt of the Actor."), n ? plural(n, "lesson") : "", n ? pre(Reflexion.lessonsBlock(tr.lessonsIn)) : ""));
   // The Actor acts (ReAct): its tool calls go to the environment, the tools; the results come back as observations.
   const calls = a.steps.filter(s => s.type === "parse" || s.type === "react").flatMap(s => s.type === "react" ? (s.rp.call?.name ? [s.rp.call.name] : []) : s.calls.map(c => c.name || "?"));
@@ -1761,7 +1770,8 @@ function rxFlowRows(run, ri, tr, ti) {
   const ans = String(a.answer ?? "").trim();
   rows.push(row(`${key}o`, "Actor", a.asked ? tipped(`Asks you: ${short(ans, 110)}`, "The Actor calls ask_user. The run stops and waits for your answer in the Chat tab.") : ans ? `Answers: ${esc(short(ans.replace(/[$*\\]/g, ""), 110))}` : "Gives no final answer",
     "", ans && (a.asked || ans.length > 110) ? pre(ans) : "", ans ? "" : "bad"));
-  if (a.asked) return rows.join("");
+  const skip = (k, who, what) => row(`${key}${k}`, who, `<span class="rx-skip">${what}</span>`, "", "");
+  if (a.asked) return rows.join("") + skip("nv", "Evaluator", "Not needed: the Actor asked you a question") + skip("nr", "Self-Reflection", "Not needed: no trial to reflect on");
   // Evaluator: internal feedback, a reward. Self-Reflection: the reflective text, from the trajectory and the feedback.
   const verdict = tr.ev.steps.find(s => s.type === "verdict");
   const evDetail = () => tr.ev.steps.map((s, i) => rxRowHtml(s, `${key}v.${i}`, run.evalModel)).join("");
@@ -1773,7 +1783,7 @@ function rxFlowRows(run, ri, tr, ti) {
     `<span class="rx-v">${verdictBadge(e)}</span>`, critTable(e.criteria)
       + (e.conflict ? `<p class="hint-s rx-conflict">The verdict is PASS, but a criterion is FAIL. The rubric says: if any single criterion is violated, the verdict must be FAIL. The harness follows the verdict, as the model wrote it.</p>` : "")
       + `<div class="tao rx-audit"><span class="tao-k">Rationale</span><span class="tao-v">${esc(e.rationale)}</span>${e.remediation ? `<span class="tao-k">Remediation</span><span class="tao-v">${esc(e.remediation)}</span>` : ""}</div>${evDetail()}`, e.conflict ? "bad" : ""));
-  if (pass) { rows.push(row(`${key}p`, "Harness", "Stops the loop: the Evaluator says PASS", "", "")); return rows.join(""); }
+  if (pass) { rows.push(skip("nr", "Self-Reflection", "Not needed: the Evaluator says PASS"), row(`${key}p`, "Harness", "Stops the loop: the Evaluator says PASS", "", "")); return rows.join(""); }
   const lesson = tr.refl.steps.find(s => s.type === "lesson");
   if (!lesson) { if (live) rows.push(wait("Self-Reflection", "Writes a lesson…")); return rows.join(""); }
   const rfDetail = tr.refl.steps.map((s, i) => rxRowHtml(s, `${key}r.${i}`, run.reflModel)).join("");
