@@ -907,11 +907,11 @@
     <div class="rx-top">
       <div class="sampling">
           <div class="ctl ctl-seg">
-            <div class="ctl-label"><span>Reflexion</span><span class="info" tabindex="0" data-tip-title="Reflexion" data-tip="Off|Each message runs once, as a chat.&#10;On|Each message is a task that runs in trials: the earlier messages, the task and the lessons of this task. When the agent asks you a question (ask_user), the run stops and waits for your answer.">i</span></div>
+            <div class="ctl-label"><span>Reflexion</span><span class="info" tabindex="0" data-tip-title="Reflexion" data-tip="Off|Each message runs once, as a chat.&#10;On|Each message is a task that runs in trials: the earlier messages, the task and the lessons of this task. When the agent asks you a question (ask_user), this message stops and waits for your answer.">i</span></div>
             <div class="ctl-row"><span class="seg" id="reflexion" role="group" aria-label="Reflexion"><button data-v="off" aria-pressed="true">Off</button><button data-v="on" aria-pressed="false">On</button></span></div>
           </div>
           <div class="ctl ctl-calls rx-on">
-            <div class="ctl-label"><label for="maxTrials">Max trials</label><span class="info" tabindex="0" data-tip-title="Max trials" data-tip="A guardrail of the Reflexion loop: the most trials for one task. A trial is one full run of the Actor, then the Evaluator. The loop ends at the first PASS, or after this many trials.">i</span></div>
+            <div class="ctl-label"><label for="maxTrials">Max trials</label><span class="info" tabindex="0" data-tip-title="Max trials" data-tip="A guardrail of the Reflexion loop: the most trials for one task. A trial is one full attempt of the Actor, then the Evaluator. The loop ends at the first PASS, or after this many trials.">i</span></div>
             <div class="ctl-row"><input type="range" id="maxTrials" min="1" max="5" step="1" aria-describedby="maxTrialsV"><output id="maxTrialsV"></output></div>
           </div>
         </div>
@@ -1719,7 +1719,7 @@ function rxPhase(run) {
   if (!tr.ev.steps.some(s => s.type === "verdict")) return `Trial ${tr.n}: the Evaluator audits the trial`;
   return `Trial ${tr.n}: FAIL, Self-Reflection writes a lesson`;
 }
-const rxResultText = run => run.result === "asked" ? `The Actor asks you a question in trial ${run.trials.length}. Your answer starts the next run.` : run.result === "pass" ? `<span class="badge blue">PASS</span>${run.trials.length === 1 ? "in the first trial" : `in trial ${run.trials.length}`}`
+const rxResultText = run => run.result === "asked" ? `The Actor asks you a question in trial ${run.trials.length}. Your answer is a new message.` : run.result === "pass" ? `<span class="badge blue">PASS</span>${run.trials.length === 1 ? "in the first trial" : `in trial ${run.trials.length}`}`
   : run.result === "error" ? `<span class="badge bad">No verdict</span>the Evaluator reply has no valid JSON`
   : run.result === "fail" ? `<span class="badge bad">FAIL</span>after ${plural(run.trials.length, "trial")}` : run.stopped ? "Stopped" : "";
 function rxEntryHtml(run, ri, last) {
@@ -1747,10 +1747,10 @@ function rxFlowRows(run, ri, tr, ti) {
   const own = tr.lessonsIn.map(l => run.trials.find(t => t !== tr && t.lesson && Reflexion.oneLine(t.lesson) === Reflexion.oneLine(l.text)));
   const nOld = own.filter(x => !x).length, fromRun = own.filter(Boolean).map(t => t.n);
   const oldOne = tr.lessonsIn.find((l, i) => !own[i]);
-  const trials = `${fromRun.length > 1 ? "trials" : "trial"} ${fromRun.join(" and ")} of this run`;
+  const trials = `${fromRun.length > 1 ? "trials" : "trial"} ${fromRun.join(" and ")} of this message`;
   const origin = !n ? "" : !nOld ? `, from ${trials}`
-    : !fromRun.length ? (n === 1 ? `, from an earlier run (${oldOne.date.slice(11)}, trial ${oldOne.trial})` : `, from earlier runs`)
-    : `: ${nOld} from earlier runs, ${fromRun.length} from ${trials}`;
+    : !fromRun.length ? (n === 1 ? `, from an earlier message (${oldOne.date.slice(11)}, trial ${oldOne.trial})` : `, from earlier messages`)
+    : `: ${nOld} from earlier messages, ${fromRun.length} from ${trials}`;
   rows.push(row(`${key}m`, "Long-term memory", tipped(n ? `Gives the Actor ${plural(n, "lesson")}${origin}` : "Has no lesson for this task yet",
     "The harness reads the lessons of this task from the long-term memory and adds the newest ones to the system prompt of the Actor."), n ? plural(n, "lesson") : "", n ? pre(Reflexion.lessonsBlock(tr.lessonsIn)) : ""));
   // The Actor acts (ReAct): its tool calls go to the environment, the tools; the results come back as observations.
@@ -1768,7 +1768,7 @@ function rxFlowRows(run, ri, tr, ti) {
   rows.push(row(`${key}s`, "Short-term memory", tipped(`Holds the trajectory: ${plural(calls.length, "action")}, ${plural(runs.length, "observation")}`,
     "The trajectory of this trial: what the Actor did and what it observed, in order. The Evaluator and Self-Reflection read it."), "", pre(trajOf(a).traj)));
   const ans = String(a.answer ?? "").trim();
-  rows.push(row(`${key}o`, "Actor", a.asked ? tipped(`Asks you: ${short(ans, 110)}`, "The Actor calls ask_user. The run stops and waits for your answer in the Chat tab.") : ans ? `Answers: ${esc(short(ans.replace(/[$*\\]/g, ""), 110))}` : "Gives no final answer",
+  rows.push(row(`${key}o`, "Actor", a.asked ? tipped(`Asks you: ${short(ans, 110)}`, "The Actor calls ask_user. This message stops and waits for your answer in the Chat tab.") : ans ? `Answers: ${esc(short(ans.replace(/[$*\\]/g, ""), 110))}` : "Gives no final answer",
     "", ans && (a.asked || ans.length > 110) ? pre(ans) : "", ans ? "" : "bad"));
   const skip = (k, who, what) => row(`${key}${k}`, who, `<span class="rx-skip">${what}</span>`, "", "");
   if (a.asked) return rows.join("") + skip("nv", "Evaluator", "Not needed: the Actor asked you a question") + skip("nr", "Self-Reflection", "Not needed: no trial to reflect on");
@@ -2588,7 +2588,7 @@ function renderChat(hold) {
     + `<span title="Skills: this page uses none. The Skills page gives the model skills.">Skills <b>–</b></span>`
     + `<span title="The tools that are on: the harness sends their definitions in each model call">Tools <b>${viewing ? (viewing.tools || []).length : active().length}</b></span>`
     + `<span title="The tool calls of this chat: the harness ran each one">Tools called <b>${stats.tools}</b></span>`
-    + (rxOn() || stats.trials ? `<span title="Reflexion: the trials of this chat. A trial is one run of the Actor, then the Evaluator.">Trials <b>${stats.trials || 0}</b></span>` : "")
+    + (rxOn() || stats.trials ? `<span title="Reflexion: the trials of this chat. A trial is one attempt of the Actor, then the Evaluator.">Trials <b>${stats.trials || 0}</b></span>` : "")
     + `<span title="The model calls of this chat: the agent, and with Reflexion also the Evaluator and Self-Reflection">Model calls <b>${stats.calls}</b></span>${ctxHtml()}`;
   estimateCtx();
 }
