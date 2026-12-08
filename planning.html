@@ -1577,6 +1577,7 @@ function trajOf(turn) {
     } else if (s.type === "run" && !s.wait) pair(s, s.c.name, argText(s.args), short(s.r.result, 400));
     else if (s.type === "skip") pair(s, s.c.name || "?", s.c.args ? argText(s.c.args) : "", short(s.text, 300));
     else if (s.type === "decide" && !s.ok) pair(s, s.c.name, argText(s.args), "denied by the user");
+    else if (s.type === "guard") traj.push(`[call ${s.call}] HARNESS: loop guard stopped a reply of only empty thoughts`);
     else if (s.type === "nudge") traj.push(`[call ${s.call}] HARNESS: keep going (no action)`);
     else if (s.type === "stop") traj.push(`HARNESS: stopped at Max model calls (${s.call})`);
   }
@@ -2201,9 +2202,9 @@ async function runTurn(text, ctx = null) {
         await must({ call, who: "Harness", text: "Parsing tool_calls" });
         calls = parseReply(msg);
         // The thinking goes back with the tool calls until the final answer, so the model keeps its plan between the calls.
-        // Tested with Gemma 4 12B and Plan first: without its thinking in the history, it wrote only empty lines after
-        // the last tool result (the loop guard stops that now). A new message removes the thinking (see above).
-        const keepThought = msg.reasoning_content;
+        // Only real thinking: tested with Gemma 4 12B, an empty thought (one new line) in the history makes it write only
+        // empty thoughts again (the loop guard stops that). A new message removes the thinking (see above).
+        const keepThought = String(msg.reasoning_content || "").trim() ? msg.reasoning_content : null;
         if (msg.tool_calls?.length) hist.push({ role: "assistant", content: answerText, tool_calls: msg.tool_calls, ...(keepThought ? { reasoning_content: msg.reasoning_content } : {}) });
         else hist.push({ role: "assistant", content: answerText });
         const lost = !calls.length && /\[TOOL_REQUEST\]|<tool_call>|"tool"\s*:|tool_call/i.test(msg.content || "");
