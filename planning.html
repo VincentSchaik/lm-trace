@@ -2004,8 +2004,11 @@ async function viewChat(id) {
 // run used. The controls are read only while the archived chat is on screen. New keeps them for the next chat.
 function applySettings(v) {
   ["temp", "maxTokens", "maxCalls", "perm"].forEach(k => { if (v[k] != null) S[k] = v[k]; });
-  ["planner", "keepGoing", "reflexion"].forEach(k => { if (v[k] != null) setSeg(k, v[k]); });
+  // Max trials and Lessons per trial first: setSeg("reflexion") draws the Reflexion tab, and the sliders must show the
+  // values that the loop uses.
   if (v.reflexion === "on") { if (v.maxTrials) S.maxTrials = v.maxTrials; if (v.lessonsN != null) S.lessonsN = v.lessonsN; }
+  ["planner", "keepGoing", "reflexion"].forEach(k => { if (v[k] != null) setSeg(k, v[k]); });
+  renderRxRows();
   S.noteBy = noteByOf(S.planner);
   if (v.planText != null && planText[v.planner] != null) planText[v.planner] = v.planText;
   keep(); renderSampling(); renderPerm();
