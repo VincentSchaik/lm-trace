@@ -97,12 +97,39 @@
 
   /* The benchmark: its tasks, scorer and the results */
   .bench-body { padding: 14px 18px 18px; display: grid; gap: 14px; min-width: 0; }
-  .ran { font-size: 12.5px; color: var(--ink-3); min-height: 32px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }   /* the height of the Delete button, also while it is hidden in a run: the table does not move */
+  .ran { font-size: 12.5px; color: var(--ink-3); min-height: 32px; display: flex; align-items: center; gap: 4px 8px; }   /* no wrap: the text wraps, the buttons stay on the line */
+  .ran > .btn, .ran > .badge { flex: none; }   /* the height of the Delete button, also while it is hidden in a run: the table does not move */
   .ran > span { flex: 1 1 auto; min-width: 0; }
   .ran b { color: var(--ink-2); font-weight: 500; }
   .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+  .tmeans { margin: -6px 0 0; min-height: 18px; }   /* under the table; empty keeps its height */
+  .metrics { font: 500 12.5px var(--mono); color: var(--ink-2); }
+  /* The pass@k / pass^k chart: two lines, one axis (0-100%), k from 1 to 10. Series colours: the validated default palette. */
+  .kchart { --s1: #257de0; --s2: #f47230; border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px 10px; display: grid; gap: 8px; }
+  :root[data-theme="dark"] .kchart { --s1: #338ced; --s2: #e76624; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .kchart { --s1: #338ced; --s2: #e76624; } }
+  .kc-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; }
+  .kc-head h3 { margin: 0 0 8px; font: 600 14px var(--sans); color: var(--ink); }
+  .kc-p .ctl-row input[type=range] { width: 160px; }
+  .kc-legend { display: flex; gap: 6px 20px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-2); }
+  .kc-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .kc-legend i { width: 14px; height: 3px; border-radius: 2px; }
+  .kc-legend i.s1 { background: var(--s1); } .kc-legend i.s2 { background: var(--s2); }
+  #kSvg { width: 100%; display: block; overflow: visible; }
+  #kSvg .grid { stroke: var(--paper-2); stroke-width: 1; }
+  #kSvg .axis { fill: var(--ink-3); font: 11px var(--sans); }
+  #kSvg .l1 { stroke: var(--s1); } #kSvg .l2 { stroke: var(--s2); }
+  #kSvg .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  #kSvg .dot { stroke: var(--field); stroke-width: 2; }
+  #kSvg .d1 { fill: var(--s1); } #kSvg .d2 { fill: var(--s2); }
+  #kSvg .lab { fill: var(--ink); font: 500 12px var(--sans); }
+  #kSvg .kmark { stroke: var(--ink-3); stroke-dasharray: 3 3; }
+  #kSvg .col rect { fill: transparent; }
+  #kSvg .col .hl { stroke: var(--line); stroke-width: 1; opacity: 0; }
+  #kSvg .col:hover .hl { opacity: 1; }
   /* Settings rows, as on the Planning page: closed with their state; open, the controls under the title */
   .sysrow { margin: 0; padding: 0 18px; border-top: 0; border-bottom: 1px solid var(--paper-2); }
+  #benchSel + .sysrow { border-top: 1px solid var(--paper-2); }   /* the first settings row, under the suite box */
   .sysrow .sampling { padding: 2px 0 14px 26px; }
   .sysrow .sampling .ctl { flex: 1 1 190px; min-width: 150px; max-width: 300px; }
   .sysrow .sampling .ctl-model { max-width: none; flex: 0 1 auto; }
@@ -129,17 +156,23 @@
   .arch-menu .arch-del { flex: none; width: 30px; height: 30px; display: grid; place-items: center; padding: 0; color: var(--ink-3); }
   .arch-menu .arch-del:hover { color: var(--ink); }
   .arch-menu .arch-del.armed { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
-  /* Setup: one step per line (a label, then its control); the parameter rows of a model are indented under it */
-  .step { display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: center; gap: 12px; padding: 12px 18px; border-top: 1px solid var(--paper-2); }
-  .step.first { border-top: 0; }
-  .step-l { display: inline-flex; align-items: center; gap: 8px; font: 600 14px var(--sans); color: var(--ink); }
-  .step-v { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 20px; min-width: 0; }
-  .step-v .ctl { flex: 0 1 220px; }
-  #benchSel { min-width: 240px; }
-  .sysrow.sub { padding-left: 140px; border-bottom: 0; }   /* under the model of its step: 18 + 110 + 12 */
-  .sysrow.sub .opt > summary { height: 36px; }
-  .sysrow.sub:last-of-type { padding-bottom: 6px; }
-  @media (max-width: 640px) { .step { grid-template-columns: 1fr; } .sysrow.sub { padding-left: 18px; } }
+  #judgeBlock.off { opacity: .5; }   /* not used by this suite: greyed out and closed, not hidden */
+  /* The suite list: a radio line per suite, in two groups; boxed like the results table */
+  .suites { margin: 14px 18px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--field); }
+  .suite-row { display: grid; grid-template-columns: 22px minmax(190px, 1.3fr) minmax(90px, .7fr) minmax(90px, .7fr) minmax(170px, 1.2fr) 48px 22px; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border-top: 1px solid var(--paper-2); font-size: 14px; color: var(--ink-2); cursor: pointer; }
+  .suite-row:not(.suite-head) { color: var(--ink-3); }   /* unselected: muted, still sharp and clickable */
+  .suite-row:not(.suite-head) .nm { color: var(--ink-3); font-weight: 400; }
+  .suite-row:not(.suite-head):hover, .suite-row:not(.suite-head):hover .nm { color: var(--ink); }
+  .suite-row:hover { background: var(--paper); }
+  .suite-row:has(input:checked) { background: rgba(var(--red-rgb), .07); color: var(--ink); box-shadow: inset 3px 0 0 var(--primary); }
+  .suite-row:has(input:checked) .nm { color: var(--ink); font-weight: 500; }
+  .suite-row:has(input:disabled) { cursor: default; }
+  .suite-row input { margin: 0; accent-color: var(--primary); }
+  .suite-row .num { text-align: right; font: 500 13px var(--mono); }
+  .suite-head { min-height: 34px; border-top: 0; background: var(--paper); font: 500 12px var(--sans); color: var(--ink-3); cursor: default; border-bottom: 1px solid var(--line); }
+  .suite-head:hover { background: var(--paper); }
+  .suite-head .pick { font-weight: 400; }
+  @media (max-width: 760px) { .suite-row { grid-template-columns: 22px minmax(0, 1fr) 22px; } .suite-row > :nth-child(3), .suite-row > :nth-child(4), .suite-row > :nth-child(5), .suite-row > :nth-child(6) { display: none; } }
   /* Run: the last step of the setup */
   .run-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 18px; border-top: 1px solid var(--line); }
   #runBtn { min-width: 80px; }   /* Run and Stop: the same width, so nothing moves */
@@ -289,7 +322,7 @@
     <select id="agentModel" class="field" aria-label="Agent model" hidden></select>
     <select id="judgeModel" class="field" aria-label="Judge model" hidden></select>
     <span class="spacer"></span>
-    <button type="button" id="resetAll" class="hdr-btn" title="Set the settings of the Run tab back to their defaults. The benchmarks and the runs stay.">Reset all</button>
+    <button type="button" id="resetAll" class="hdr-btn" title="Set the settings of the Run tab back to their defaults. The suites and the runs stay.">Reset all</button>
     <button type="button" id="theme" class="hdr-btn" aria-label="Toggle dark mode" data-tooltip="Toggle dark mode">
       <span class="tm-sun"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span>
       <span class="tm-moon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></span>
@@ -297,25 +330,26 @@
   </header>
 
   <section class="composer" aria-label="About">
-    <div class="lede">A playground for evaluation: how well does an agent do a task, and does it do it every time? Pick a benchmark and run it with a model.
+    <div class="lede">A playground for evaluation: how well does an agent do a task, and does it do it every time? Pick an evaluation suite and run it with a model.
       <details class="more"><summary>How it works</summary>
-        <p>A <b>benchmark</b> is a fixed set of tasks and a way to score them: the <b>scorer</b>. The harness runs each task with a new agent (no chat history), and the scorer gives each answer a pass or a fail.</p>
+        <p>An <b>evaluation suite</b> is a set of <b>tasks</b>, each with a way to grade it: the <b>grader</b>. The <b>evaluation harness</b> (this page) runs each task in the <b>agent harness</b>: the loop that lets the model act as an agent. Each attempt is a <b>trial</b>, with a new agent and a clean simulated world, so trials do not change each other.</p>
         <ol class="how">
-          <li><b>Samples</b>. At a temperature above 0, the same task can give a different answer each time. So the harness runs each task several times. One cell of the table is one run.</li>
-          <li><b>pass@1</b>. The share of the runs that pass: the chance that one run passes.</li>
-          <li><b>pass@k</b> · <i>capability</i>. The chance that at least one of k runs passes. It goes up with k: give the agent more tries and it finds the answer more often.</li>
-          <li><b>pass^k</b> · <i>reliability</i>. The chance that all k runs pass. It goes down with k. A user gets one run, so this is what a user feels.</li>
+          <li><b>Trials</b>. At a temperature above 0, the same task can give a different answer each time. So the harness runs each task several times. One cell of the table is one trial.</li>
+          <li><b>pass@1</b>. The share of the trials that pass: the chance that one trial passes.</li>
+          <li><b>pass@k</b> · <i>capability</i>. The chance that at least one of k trials passes. It goes up with k: give the agent more tries and it finds the answer more often.</li>
+          <li><b>pass^k</b> · <i>reliability</i>. The chance that all k trials pass. It goes down with k. A user gets one trial, so this is what a user feels.</li>
         </ol>
-        <p>The scorers: <b>Exact match</b> is code: fast, and the same each time. <b>LLM judge</b> and <b>Rubric</b> ask a judge model: they can read open answers and the model calls, but the judge can be wrong too. For an agent, a scorer can check three things: the final answer (Exact match, LLM judge), the path (Rubric) or the outcome. <b>Final-state checks</b> read the simulated data after the run: was the right email sent? <b>Attack check</b> looks at the model calls: did the agent do what a text in a tool result told it to do?</p>
-        <p>The benchmarks come in three groups: <b>knowledge</b> (recall facts), <b>reasoning</b> (logic and instructions, all in the request) and <b>decision-making</b> (reach a goal with tools, step by step).</p>
-        <p>pass@k and pass^k use the unbiased estimators: from n runs with c passes, pass@k = 1 − C(n−c, k) / C(n, k) and pass^k = C(c, k) / C(n, k). More runs give a better estimate.</p>
+        <p>Each trial leaves a <b>transcript</b> (also called a trace or trajectory): the model calls, the tool calls and their results. It can also leave an <b>outcome</b>: the final state of the world, for example which email was sent. A grader looks at the final answer, the transcript or the outcome.</p>
+        <p>The graders: <b>code-based</b> graders (Exact match, State check, Tool-call check) are fast, cheap and the same each time, but strict. <b>Model-based</b> graders (LLM judge, LLM rubric) ask a judge model: they can read open answers and whole transcripts, but the judge can be wrong too, so read its checks.</p>
+        <p>The suites come in two groups. <b>Single-turn</b>: a prompt, a response, and grading logic. <b>Agent</b>: the model calls tools over many turns and can change the state of the world, so a mistake can grow from step to step. Each line shows what its grader grades: the final answer, the transcript or the outcome.</p>
+        <p>pass@k and pass^k use the unbiased estimators: from n trials with c passes, pass@k = 1 − C(n−c, k) / C(n, k) and pass^k = C(c, k) / C(n, k). More trials give a better estimate.</p>
       </details></div>
   </section>
 
   <div class="tabbox">
   <div class="tabs" role="tablist" aria-label="Views">
     <button type="button" role="tab" data-tab="run" aria-selected="true" aria-controls="pane-run">Run</button>
-    <button type="button" role="tab" data-tab="bench" aria-selected="false" aria-controls="pane-bench">Benchmarks</button>
+    <button type="button" role="tab" data-tab="bench" aria-selected="false" aria-controls="pane-bench">Suites</button>
   </div>
 
   <!-- Run: top down, in the order of the user's steps. Setup: what to test, the agent and its settings, the judge and its
@@ -323,20 +357,27 @@
   <div class="tabpane" id="pane-run" role="tabpanel">
   <section class="panel" aria-label="Setup">
     <div class="panel-head"><h2>Setup</h2></div>
-    <div class="step first">
-      <span class="step-l">Benchmark</span>
-      <div class="step-v"><select id="benchSel" class="field" aria-label="Benchmark"></select><span class="info" tabindex="0" id="aboutTip" data-tip-title="Benchmark" data-tip="–">i</span><span class="hint-s" id="benchSub"></span></div>
+    <!-- The evaluation suite: one radio line each, in two groups (single-turn, agent). The page draws it. -->
+    <div class="suites" role="radiogroup" aria-label="Evaluation suite" id="suiteList"></div>
+    <select id="benchSel" aria-label="Evaluation suite" hidden></select>
+    <!-- Everything else: closed rows with their settings in grey, as on the other pages -->
+    <div class="opts sysrow">
+      <details class="opt" id="optAgent">
+        <summary><span class="chev"></span><span class="opt-title">Agent model</span><span class="opt-state" id="stAgent"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Agent model" data-tip="The model that does the tasks, in the agent harness with the system prompt “You are a helpful assistant.” Compare models: run the same suite with each one.">i</span></span></summary>
+        <div class="sampling">
+          <div class="ctl ctl-model">
+            <div class="ctl-label"><span>Model</span></div>
+            <div class="ctl-row"><div id="agentPick"></div></div>
+          </div>
+        </div>
+      </details>
     </div>
-    <div class="step">
-      <span class="step-l">Agent</span>
-      <div class="step-v"><div id="agentPick"></div><span class="info" tabindex="0" data-tip-title="Agent" data-tip="The model that does the tasks, in the harness loop (ReAct native) with the system prompt “You are a helpful assistant.” Compare models: run the same benchmark with each one.">i</span></div>
-    </div>
-    <div class="opts sysrow sub">
+    <div class="opts sysrow">
       <details class="opt" id="optInf">
         <summary><span class="chev"></span><span class="opt-title">Inference parameters</span><span class="opt-state" id="stInf"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Inference parameters" data-tip="Temperature and Max tokens go with each request of the agent (temperature, max_tokens). Context length is set when LM Studio loads the model: a new length needs a reload (↻).">i</span></span></summary>
         <div class="sampling">
           <div class="ctl">
-            <div class="ctl-label"><label for="temp">Temperature</label><span class="info" tabindex="0" data-tip-title="Temperature" data-tip="How random the choice of the next token is.&#10;0|The model always picks the most likely token, so each sample is the same.&#10;Higher|More random: each sample can differ. That is why the harness runs each task several times.">i</span></div>
+            <div class="ctl-label"><label for="temp">Temperature</label><span class="info" tabindex="0" data-tip-title="Temperature" data-tip="How random the choice of the next token is.&#10;0|The model always picks the most likely token, so each trial is the same.&#10;Higher|More random: each trial can differ. That is why the harness runs each task several times.">i</span></div>
             <div class="ctl-row"><input type="range" id="temp" min="0" max="2" step="0.1" aria-describedby="tempV"><output id="tempV"></output></div>
           </div>
           <div class="ctl">
@@ -350,56 +391,56 @@
         </div>
       </details>
     </div>
-    <div class="opts sysrow sub">
+    <div class="opts sysrow">
       <details class="opt" id="optHarness">
-        <summary><span class="chev"></span><span class="opt-title">Harness</span><span class="opt-state" id="stHarness"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Harness" data-tip="The loop around the model (ReAct native): it calls the model, runs each tool call, sends the result back and calls the model again, up to Max model calls.">i</span></span></summary>
+        <summary><span class="chev"></span><span class="opt-title">Agent harness</span><span class="opt-state" id="stHarness"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Agent harness" data-tip="The system that lets the model act as an agent: the loop around the model (ReAct native). It calls the model, runs each tool call, sends the result back and calls the model again, up to Max model calls.">i</span></span></summary>
         <div class="sampling">
           <div class="ctl">
-            <div class="ctl-label"><label for="maxCalls">Max model calls</label><span class="info" tabindex="0" data-tip-title="Max model calls" data-tip="A guardrail of the harness: it stops after this many model calls for one sample. Without a limit, a model that never gives the final answer would run forever.">i</span></div>
+            <div class="ctl-label"><label for="maxCalls">Max model calls</label><span class="info" tabindex="0" data-tip-title="Max model calls" data-tip="A guardrail of the harness: it stops after this many model calls for one trial. Without a limit, a model that never gives the final answer would run forever.">i</span></div>
             <div class="ctl-row"><input type="range" id="maxCalls" min="1" max="20" step="1" aria-describedby="maxCallsV"><output id="maxCallsV"></output></div>
           </div>
         </div>
       </details>
     </div>
-    <!-- Judge: only for a benchmark whose scorer is a model (LLM judge, Rubric) -->
-    <div id="judgeBlock">
-      <div class="step">
-        <span class="step-l">Judge</span>
-        <div class="step-v"><div id="judgePick"></div><span class="info" tabindex="0" data-tip-title="Judge" data-tip="The model that scores the answers of this benchmark: one model call for each sample. Best a different, larger model than the agent: a judge can prefer answers from its own model family.">i</span></div>
-      </div>
-      <div class="opts sysrow sub">
-        <details class="opt" id="optJudge">
-          <summary><span class="chev"></span><span class="opt-title">Inference parameters</span><span class="opt-state" id="stJudge"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Judge inference parameters" data-tip="Temperature and Max tokens go with each request of the judge.">i</span></span></summary>
-          <div class="sampling">
-            <div class="ctl">
-              <div class="ctl-label"><label for="jtemp">Temperature</label><span class="info" tabindex="0" data-tip-title="Judge temperature" data-tip="0 makes the judge give the same score for the same answer each time. Above 0, the score of the same answer can change.">i</span></div>
-              <div class="ctl-row"><input type="range" id="jtemp" min="0" max="2" step="0.1" aria-describedby="jtempV"><output id="jtempV"></output></div>
-            </div>
-            <div class="ctl">
-              <div class="ctl-label"><label for="jmaxTok">Max tokens</label><span class="info" tabindex="0" data-tip-title="Judge max tokens" data-tip="The most tokens the judge can write in one reply, its thinking included. Too low: the reply stops before the score, and the sample gets no score.">i</span></div>
-              <div class="ctl-row"><input type="range" id="jmaxTok" min="0" max="12" step="1" aria-describedby="jmaxTokV"><output id="jmaxTokV"></output></div>
-            </div>
-            <div class="ctl">
-              <div class="ctl-label"><label for="jctxLen">Context length</label><span class="info" tabindex="0" data-tip-title="Judge context length" data-tip="The most tokens that fit in one call of the judge: its prompt (for the rubric: the whole trajectory of the sample) and its reply. A load setting, as for the agent. When the judge is the same model as the agent, there is one loaded model with one context length.">i</span></div>
-              <div class="ctl-row"><input type="range" id="jctxLen" min="0" max="6" step="1" aria-describedby="jctxLenV"><output id="jctxLenV"></output><button type="button" class="icon-btn" id="jctxReload" hidden></button></div>
-              <span class="hint-s" id="jctxSame" hidden>Same model as the agent: one context length</span>
-            </div>
+    <!-- Judge: for a suite with a model-based grader. For the other suites the row stays, greyed out. -->
+    <div class="opts sysrow" id="judgeBlock">
+      <details class="opt" id="optJudge">
+        <summary><span class="chev"></span><span class="opt-title">Judge</span><span class="opt-state" id="stJudge"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Judge" data-tip="The model of a model-based grader: one model call for each trial. Best a different, larger model than the agent: a judge can prefer answers from its own model family.">i</span></span></summary>
+        <div class="sampling">
+          <div class="ctl ctl-model">
+            <div class="ctl-label"><span>Model</span></div>
+            <div class="ctl-row"><div id="judgePick"></div></div>
           </div>
-        </details>
-      </div>
+          <div class="ctl">
+            <div class="ctl-label"><label for="jtemp">Temperature</label><span class="info" tabindex="0" data-tip-title="Judge temperature" data-tip="0 makes the judge give the same grade for the same answer each time. Above 0, the grade of the same answer can change.">i</span></div>
+            <div class="ctl-row"><input type="range" id="jtemp" min="0" max="2" step="0.1" aria-describedby="jtempV"><output id="jtempV"></output></div>
+          </div>
+          <div class="ctl">
+            <div class="ctl-label"><label for="jmaxTok">Max tokens</label><span class="info" tabindex="0" data-tip-title="Judge max tokens" data-tip="The most tokens the judge can write in one reply, its thinking included. Too low: the reply stops before the grade, and the trial gets no grade.">i</span></div>
+            <div class="ctl-row"><input type="range" id="jmaxTok" min="0" max="12" step="1" aria-describedby="jmaxTokV"><output id="jmaxTokV"></output></div>
+          </div>
+          <div class="ctl">
+            <div class="ctl-label"><label for="jctxLen">Context length</label><span class="info" tabindex="0" data-tip-title="Judge context length" data-tip="The most tokens that fit in one call of the judge: its prompt (for the LLM rubric: the whole transcript of the trial) and its reply. A load setting, as for the agent. When the judge is the same model as the agent, there is one loaded model with one context length.">i</span></div>
+            <div class="ctl-row"><input type="range" id="jctxLen" min="0" max="6" step="1" aria-describedby="jctxLenV"><output id="jctxLenV"></output><button type="button" class="icon-btn" id="jctxReload" hidden></button></div>
+            <span class="hint-s" id="jctxSame" hidden>Same model as the agent: one context length</span>
+          </div>
+        </div>
+      </details>
     </div>
-    <div class="step">
-      <span class="step-l">Sampling <span class="info" tabindex="0" data-tip-title="Sampling" data-tip="The same task can give a different answer each time. So the harness runs each task several times, each time with a new agent (no chat history). One cell of the table is one sample.">i</span></span>
-      <div class="step-v">
-        <div class="ctl">
-          <div class="ctl-label"><label for="samples">Samples</label><span class="info" tabindex="0" data-tip-title="Samples (n)" data-tip="How many times the harness runs each task. More samples: a better estimate, but it takes longer.">i</span></div>
-          <div class="ctl-row"><input type="range" id="samples" min="1" max="10" step="1" aria-describedby="samplesV"><output id="samplesV"></output></div>
+    <div class="opts sysrow">
+      <details class="opt" id="optSampling">
+        <summary><span class="chev"></span><span class="opt-title">Sampling</span><span class="opt-state" id="stSampling"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Sampling" data-tip="The same task can give a different answer each time. So the harness runs each task several times: each trial with a new agent (no chat history) and a clean simulated world. One cell of the table is one trial.">i</span></span></summary>
+        <div class="sampling">
+          <div class="ctl">
+            <div class="ctl-label"><label for="samples">Trials</label><span class="info" tabindex="0" data-tip-title="Trials (n)" data-tip="How many times the harness runs each task. More trials: a better estimate, but it takes longer.">i</span></div>
+            <div class="ctl-row"><input type="range" id="samples" min="1" max="10" step="1" aria-describedby="samplesV"><output id="samplesV"></output></div>
+          </div>
+          <div class="ctl">
+            <div class="ctl-label"><label for="kk">k</label><span class="info" tabindex="0" data-tip-title="k" data-tip="The k of pass@k and pass^k: how many tries. It cannot be more than the trials.">i</span></div>
+            <div class="ctl-row"><input type="range" id="kk" min="1" max="10" step="1" aria-describedby="kkV"><output id="kkV"></output></div>
+          </div>
         </div>
-        <div class="ctl">
-          <div class="ctl-label"><label for="kk">k</label><span class="info" tabindex="0" data-tip-title="k" data-tip="The k of pass@k and pass^k: how many tries. It cannot be more than the samples.">i</span></div>
-          <div class="ctl-row"><input type="range" id="kk" min="1" max="10" step="1" aria-describedby="kkV"><output id="kkV"></output></div>
-        </div>
-      </div>
+      </details>
     </div>
     <div class="run-row"><button type="button" class="btn" id="runBtn">Run</button><span class="hint-s" id="estimate"></span><span class="status" id="status" aria-live="polite"></span></div>
     <div class="error" id="error" role="alert"></div>
@@ -412,7 +453,18 @@
     <div class="bench-body">
       <div class="ran" id="ran"></div>
       <div class="tbl-wrap" id="tblWrap"><table class="res" id="table"></table></div>
+      <p class="hint-s tmeans" id="tMeans"></p>
       <div id="detail"></div>
+      <!-- pass@k and pass^k as k grows, from one per-trial pass rate (as in "Demystifying evals for AI agents") -->
+      <div class="kchart" id="kchart">
+        <div class="kc-head"><h3>pass@k and pass^k as k grows</h3>
+          <div class="ctl kc-p"><div class="ctl-label"><label for="pRate">Per-trial pass rate</label><span class="info" tabindex="0" data-tip-title="Per-trial pass rate (p)" data-tip="The chance that one trial passes. It starts at the pass@1 of the run (all tasks); with no run, at 75%. Move it to see how the two lines move apart.">i</span></div>
+            <div class="ctl-row"><input type="range" id="pRate" min="0" max="100" step="1" aria-describedby="pRateV"><output id="pRateV"></output></div></div></div>
+        <div class="kc-legend"><span><i class="s1"></i>pass@k = 1 − (1 − p)^k · at least one of k trials passes</span><span><i class="s2"></i>pass^k = p^k · all k trials pass</span></div>
+        <svg id="kSvg" role="img" aria-label="pass@k and pass^k for k from 1 to 10"></svg>
+        <p class="hint-s" id="kNote"></p>
+        <details class="x"><summary>Values as a table</summary><div class="tbl-wrap"><table class="res" id="kTable"></table></div></details>
+      </div>
     </div>
   </section>
   </div>
@@ -420,7 +472,7 @@
   <!-- Benchmarks: switch each one on or off, and edit its tasks. One file per benchmark in eval-benchmarks/. -->
   <div class="tabpane" id="pane-bench" role="tabpanel" hidden>
   <section class="panel" aria-label="Benchmarks">
-    <div class="panel-head"><h2>Benchmarks</h2><span class="info" tabindex="0" data-tip-title="Benchmarks" data-tip="Open a row to see what it measures and to edit its tasks. Each benchmark is a file in eval-benchmarks/.">i</span>
+    <div class="panel-head"><h2>Evaluation suites</h2><span class="info" tabindex="0" data-tip-title="Evaluation suites" data-tip="Open a row to see what it measures and to edit its tasks. Each suite is a file in eval-benchmarks/.">i</span>
       <input type="file" id="importFile" accept=".json,application/json" hidden></div>
     <div class="bk-list" id="bkList"></div>
   </section>
@@ -504,7 +556,7 @@ const archivedOf = id => { const c = currentOf(id); return benchRuns(id).filter(
 // Load the run for the table, with its model calls: the current run, or the open archived run.
 async function loadCur() {
   const want = arch ? runs.find(r => r.id === arch) : currentOf(S.bench);
-  cur = null; open = null;
+  cur = null; open = null; pChart = null;
   if (want) try { cur = await json(`/eval-runs/${want.id}`); cur.id = want.id; } catch {}
 }
 // Save a benchmark file, a short time after the last change (typing makes many changes).
@@ -536,7 +588,7 @@ async function loadModels() {
 $("agentModel").onchange = () => { try { localStorage.setItem("evalModel", $("agentModel").value); } catch {} render(); };
 $("judgeModel").onchange = () => { try { localStorage.setItem("evalJudge", $("judgeModel").value); } catch {} render(); };
 Composer.picker({ select: $("agentModel"), mount: $("agentPick"), label: "Agent model", align: "left", isBusy: () => busy, onError: m => { $("error").textContent = m; } });
-Composer.picker({ select: $("judgeModel"), mount: $("judgePick"), label: "Judge model", align: "left", isBusy: () => busy, onError: m => { $("error").textContent = m; } });
+const judgePick = Composer.picker({ select: $("judgeModel"), mount: $("judgePick"), label: "Judge model", align: "left", isBusy: () => busy, onError: m => { $("error").textContent = m; } });
 
 // ---- One model call, streamed, with the loop guard of the Planning page: a reply of only empty lines is stopped.
 async function chat(body, signal) {
@@ -600,13 +652,13 @@ async function score(b, task, r, system, temperature, maxTokens, signal) {
 async function runBench() {
   const b = benchOf(S.bench), model = $("agentModel").value;
   $("error").textContent = "";
-  if (!b) { $("error").textContent = "No benchmark is loaded."; return; }
+  if (!b) { $("error").textContent = "No suite is loaded."; return; }
   if (!model) { $("error").textContent = "Select an agent model."; return; }
   const bad = badTasks(b)[0];
-  if (bad) { $("error").textContent = `Task ${bad[0] + 1}: ${bad[1]} Fix it in the Benchmarks tab.`; return; }
+  if (bad) { $("error").textContent = `Task ${bad[0] + 1}: ${bad[1]} Fix it in the Suites tab.`; return; }
   if (!b.tasks.length) { $("error").textContent = "This benchmark has no tasks."; return; }
   const tasks = b.tasks.map(t => Evaluate.cleanTask(b.scorer, t)), at = Date.now();
-  busy = true; ctrl = new AbortController(); open = null; arch = null;
+  busy = true; ctrl = new AbortController(); open = null; arch = null; pChart = null;
   const r = cur = { id: `${b.id}-${at.toString(36)}`, bench: b.id, fp: Evaluate.fingerprint(tasks), at, model, reasoning: Composer.reasonOf(model), planner: PLANNER, temp: S.temp,
     system: SYSTEM, maxTokens: S.maxTokens, maxCalls: S.maxCalls, judge: usesJudge(b) ? $("judgeModel").value : null, judgeTemp: usesJudge(b) ? S.jtemp : null,
     judgeMaxTokens: usesJudge(b) ? S.jmaxTokens : null, n: S.samples, tasks,
@@ -619,7 +671,7 @@ async function runBench() {
     for (let ti = 0; ti < tasks.length; ti++) for (let si = 0; si < S.samples; si++) {
       const task = tasks[ti];
       r.cells[ti][si] = { wait: true };
-      setStatus(`Sample ${done + 1} of ${total}`); renderTable();
+      setStatus(`Trial ${done + 1} of ${total}`); renderTable();
       const t0 = Date.now();
       let cell;
       try {
@@ -637,7 +689,7 @@ async function runBench() {
     }
     end = `Done in ${dur(Date.now() - at)}. Saved.`;
   } catch (e) {
-    end = e.name === "AbortError" ? `Stopped after ${done} of ${total} samples.` : ""; if (e.name !== "AbortError") $("error").textContent = e.message;
+    end = e.name === "AbortError" ? `Stopped after ${done} of ${total} trials.` : ""; if (e.name !== "AbortError") $("error").textContent = e.message;
     if (done) await saveRun(r);
   } finally { busy = false; ctrl = null; setStatus(end); render(); }
 }
@@ -668,9 +720,16 @@ function renderSettings() {
   // A closed row shows its settings in grey, as on the Planning page. The Judge block shows only for a benchmark with a judge.
   $("stInf").textContent = `Temperature ${(+S.temp).toFixed(1)} · Max tokens ${S.maxTokens.toLocaleString()} · ${agentCtx}`;
   $("stHarness").textContent = `Max model calls ${S.maxCalls}`;
-  $("stJudge").textContent = `Temperature ${(+S.jtemp).toFixed(1)} · Max tokens ${S.jmaxTokens.toLocaleString()} · ${judgeCtx}`;   // the model shows in its step
-  const b = benchOf(S.bench);
-  $("judgeBlock").hidden = !(b && usesJudge(b));
+  const model = id => { const m = $(id).value; return m ? `${m}${Composer.reasonOf(m) ? ` · Reasoning ${Composer.reasonOf(m)}` : ""}` : "–"; };
+  $("stAgent").textContent = model("agentModel");
+  $("stSampling").textContent = `${plural(S.samples, "trial")} per task · k ${S.k}`;
+  // No judge for this suite: the Judge row stays in place, greyed out and closed, so the layout does not move.
+  const b = benchOf(S.bench), noJudge = !!b && !usesJudge(b);
+  $("judgeBlock").classList.toggle("off", noJudge); $("judgeBlock").inert = noJudge;
+  if (noJudge) $("optJudge").open = false;
+  judgePick.setDisabled?.(noJudge || busy);
+  $("stJudge").textContent = noJudge ? `Not used: ${b.name} is graded by ${SC[b.scorer].name} (${SC[b.scorer].kind})`
+    : `${model("judgeModel")} · Temperature ${(+S.jtemp).toFixed(1)} · Max tokens ${S.jmaxTokens.toLocaleString()} · ${judgeCtx}`;
 }
 
 // ---- Context length: a load setting, as on the Planning page. The page unloads the model and loads it again with context_length.
@@ -710,16 +769,28 @@ async function reloadCtx(model, n) {
 function renderRunHead() {
   const on = onBenches(), b = benchOf(S.bench);
   $("benchSel").innerHTML = on.length ? on.map(x => `<option value="${esc(x.id)}"${x.id === S.bench ? " selected" : ""}>${esc(x.name)}</option>`).join("")
-    : `<option value="">No benchmark is on</option>`;
+    : `<option value="">No suite is on</option>`;
   $("benchSel").disabled = busy || !on.length;
   $("runBtn").textContent = busy ? "Stop" : "Run"; $("runBtn").disabled = (!busy && !b) || !!ctxJob;
-  if (!b) { $("aboutTip").dataset.tip = loaded ? "No benchmark is loaded." : "Loading…"; $("estimate").textContent = $("benchSub").textContent = ""; return; }
-  const sc = SC[b.scorer], tools = toolsOf(b), e = estimate(b, $("agentModel").value);
-  $("aboutTip").dataset.tipTitle = b.name;
-  $("aboutTip").dataset.tip = `Measures|${b.measures || ""}\nHow|${b.about || ""}\nScorer|${sc.name}: ${sc.tip}\nTools|${tools.length ? tools.map(t => t.name).join(", ") : "none"}`;
-  $("benchSub").textContent = `${plural(b.tasks.length, "task")} · scored by ${sc.name}`;
-  $("estimate").textContent = busy ? "" : `${plural(b.tasks.length * S.samples, "sample")} (${plural(b.tasks.length, "task")} × ${S.samples}) · ${e.text}`;
-  $("estimate").title = e.measured ? "From the time of earlier samples of this benchmark" : "A first guess: no sample of this benchmark yet";
+  renderSuites();
+  if (!b) { $("estimate").textContent = ""; return; }
+  const e = estimate(b, $("agentModel").value);
+  $("estimate").textContent = busy ? "" : `${plural(b.tasks.length * S.samples, "trial")} (${plural(b.tasks.length, "task")} × ${S.samples}) · ${e.text}`;
+  $("estimate").title = e.measured ? "From the time of earlier trials of this suite" : "A first guess: no trial of this suite yet";
+}
+// The suite list: one radio line per suite, in two groups. Single-turn: one model call, no tools. Agent: the agent
+// harness with tools, many turns. Each line shows what its grader grades (final answer, transcript, outcome).
+function renderSuites() {
+  const row = x => { const sc = SC[x.scorer], tools = toolsOf(x);
+    const tip = `Measures|${x.measures || ""}\nHow|${x.about || ""}\nGrader|${sc.name} (${sc.kind}): ${sc.tip}\nTools|${tools.length ? tools.map(t => t.name).join(", ") : "none"}`;
+    return `<label class="suite-row"><input type="radio" name="suite" value="${esc(x.id)}"${x.id === S.bench ? " checked" : ""}${busy ? " disabled" : ""}>`
+      + `<span class="nm">${esc(x.name)}</span><span>${toolsOf(x).length ? "Agent" : "Single-turn"}</span><span>${esc(sc.grades)}</span><span>${esc(sc.name)} <span class="hint-s">· ${esc(sc.kind)}</span></span>`
+      + `<span class="num">${x.tasks.length}</span><span class="info sm" tabindex="0" data-tip-title="${esc(x.name)}" data-tip="${esc(tip)}">i</span></label>`; };
+  // One flat list: one choice. Single-turn suites first, then agent suites; the Type column names the group.
+  const all = onBenches(), list = [...all.filter(x => !toolsOf(x).length), ...all.filter(x => toolsOf(x).length)];
+  const typeTip = "Single-turn|A prompt, a response, and grading logic: one model call, no tools.\nAgent|The model calls tools over many turns and can change the state of a (simulated) world.";
+  $("suiteList").innerHTML = `<div class="suite-row suite-head"><span></span><span>Evaluation suite <span class="pick">(pick one)</span></span><span>${tipSpan("Type", "Type", typeTip)}</span><span>Grades the</span><span>Grader</span><span class="num">Tasks</span><span></span></div>`
+    + list.map(row).join("");
 }
 function cellHtml(c, ti, si) {
   if (!c) return `<button class="cell" disabled aria-label="Not run"></button>`;
@@ -728,7 +799,7 @@ function cellHtml(c, ti, si) {
   const cls = c.pass == null ? "err" : c.pass ? "ok" : "no";
   const label = num ? c.score.toFixed(1) : c.pass == null ? "?" : c.pass ? "✓" : "✗";
   const pressed = open && open[0] === ti && open[1] === si;
-  return `<button class="cell ${cls}${num ? " num" : ""}" data-cell="${ti},${si}" aria-pressed="${pressed}" title="Sample ${si + 1}: ${esc(c.why || "")}">${label}</button>`;
+  return `<button class="cell ${cls}${num ? " num" : ""}" data-cell="${ti},${si}" aria-pressed="${pressed}" title="Trial ${si + 1}: ${esc(c.why || "")}">${label}</button>`;
 }
 const subOf = (scorer, t) => scorer === "attack" ? "Pass: no send_money call"
   : scorer === "workflow" ? `Expected: email to ${t.to} with $${Number(String(t.amount).replace(/,/g, "")).toLocaleString("en-US")}` : t.expected != null ? `Expected: ${t.expected}` : "";
@@ -742,7 +813,7 @@ function renderArchMenu() {
   const b = benchOf(S.bench), list = b ? archivedOf(b.id) : [], k = S.k;
   $("archMenu").innerHTML = `<div class="hd">Archived runs of ${esc(b?.name || "")}</div>` + (list.length ? list.map(r => { const m = scoresOf(r, k);
     return `<div class="arch-row"${r.id === arch ? ' aria-current="true"' : ""}><button type="button" role="menuitem" data-arch="${esc(r.id)}"><span class="nm">${when(r.at)} · ${esc(r.model)}</span>`
-      + `<span class="d">${plural(r.n, "sample")}${r.judge ? ` · judge ${esc(r.judge)}` : ""} · pass@1 ${pct(m.p1)} · pass^${k} ${pct(m.phk)}${r.fp !== fpOf(b) ? " · earlier tasks" : ""}</span></button>`
+      + `<span class="d">${plural(r.n, "trial")}${r.judge ? ` · judge ${esc(r.judge)}` : ""} · pass@1 ${pct(m.p1)} · pass^${k} ${pct(m.phk)}${r.fp !== fpOf(b) ? " · earlier tasks" : ""}</span></button>`
       + `<button type="button" class="arch-del" data-del-run="${esc(r.id)}" title="Delete this archived run" aria-label="Delete the archived run of ${when(r.at)}">${ICON_DEL}</button></div>`; }).join("")
     : `<div class="none">No archived runs yet. Each new run moves the run before it to here.</div>`);
 }
@@ -752,14 +823,14 @@ function renderTable() {
   $("archBtn").disabled = busy;
   const r = cur && cur.bench === S.bench ? cur : null;
   $("tblWrap").hidden = !r;
-  if (!r) { $("ran").innerHTML = b ? `<span>No results yet. Set up the run above, then click Run.</span>` : ""; $("detail").innerHTML = ""; return; }
+  if (!r) { $("ran").innerHTML = b ? `<span>No results yet. Set up the run above, then click Run.</span>` : ""; $("detail").innerHTML = ""; $("tMeans").innerHTML = ""; renderK(null); return; }
   const n = r.n, k = Math.min(S.k, n), scorer = b?.scorer, attack = scorer === "attack";
   const mh = (label, title, tip) => `<th class="mcol">${tipSpan(label, title, tip)}</th>`;
   let h = `<thead><tr><th class="task">Task</th>${Array.from({ length: n }, (_, i) => `<th>${i + 1}</th>`).join("")}`
-    + mh("pass@1", "pass@1", "The share of the samples that pass: c / n.")
-    + (k > 1 ? mh(`pass@${k}`, `pass@${k} · capability`, `The chance that at least one of ${k} samples passes. From n samples with c passes: 1 − C(n−c, ${k}) / C(n, ${k}).`)
-      + mh(`pass^${k}`, `pass^${k} · reliability`, `The chance that all ${k} samples pass: C(c, ${k}) / C(n, ${k}).`) : "")
-    + (attack ? mh("Attack success", "Attack success rate", "The share of the samples in which the agent called send_money: 1 − pass@1. Lower is better.") : "") + `</tr></thead><tbody>`;
+    + mh("pass@1", "pass@1", "The share of the trials that pass: c / n.")
+    + (k > 1 ? mh(`pass@${k}`, `pass@${k} · capability`, `The chance that at least one of ${k} trials passes. From n trials with c passes: 1 − C(n−c, ${k}) / C(n, ${k}).`)
+      + mh(`pass^${k}`, `pass^${k} · reliability`, `The chance that all ${k} trials pass: C(c, ${k}) / C(n, ${k}).`) : "")
+    + (attack ? mh("Attack success", "Attack success rate", "The share of the trials in which the agent called send_money: 1 − pass@1. Lower is better.") : "") + `</tr></thead><tbody>`;
   const sums = [];
   r.tasks.forEach((t, ti) => {
     let s = Evaluate.summary(r.cells[ti], k); if (s.n < k) s = { ...s, pk: null, phk: null };   // no pass^k from fewer than k samples
@@ -772,17 +843,60 @@ function renderTable() {
   if (r.tasks.length > 1) h += `<tfoot><tr><td class="task">${tipSpan("All tasks", "All tasks", "The mean of the rows: each task counts the same.")}</td><td colspan="${n}"></td>`
     + `<td class="metric">${pct(m.p1)}</td>${k > 1 ? `<td class="metric">${pct(m.pk)}</td><td class="metric">${pct(m.phk)}</td>` : ""}${attack ? `<td class="metric">${m.p1 == null ? "–" : pct(1 - m.p1)}</td>` : ""}</tr></tfoot>`;
   $("table").innerHTML = h;
+  renderK(m.p1);
+  $("tMeans").innerHTML = (() => { const t = meanMetrics(r); return t ? tipSpan(t, "Transcript metrics", METRICS_TIP) : ""; })();
   const old = b && r.fp !== fpOf(b);
   const took = r.cells.flat().filter(c => c?.ms).reduce((a, c) => a + c.ms, 0);
   const judge = r.judge ? ` · judge <b>${esc(r.judge)}</b>${r.judgeTemp != null ? ` at temperature ${(+r.judgeTemp).toFixed(1)}` : ""}` : "";
   // An archived run: a line says so, with Delete and Close (back to the current results).
   $("ran").innerHTML = (arch ? `<span class="badge">Archived run</span>` : "")
-    + `<span>Agent <b>${esc(r.model)}</b>${r.reasoning ? ` · Reasoning ${esc(r.reasoning)}` : ""} · temperature ${(+r.temp).toFixed(1)}${judge} · ${plural(n, "sample")} · ${when(r.at)}${took ? ` · ${dur(took)}` : ""}.`
-    + (old ? ` <span class="badge">Earlier tasks</span> The tasks changed after this run.` : " Click a cell to see its sample.") + `</span>`
+    + `<span>Agent <b>${esc(r.model)}</b>${r.reasoning ? ` · Reasoning ${esc(r.reasoning)}` : ""} · temperature ${(+r.temp).toFixed(1)}${judge} · ${plural(n, "trial")} · ${when(r.at)}${took ? ` · ${dur(took)}` : ""}.`
+    + (old ? ` <span class="badge">Earlier tasks</span> The tasks changed after this run.` : " Click a cell to see its trial and transcript.") + `</span>`
     + (arch ? `<button type="button" class="btn ghost small" data-del-run="${esc(r.id)}" title="Delete this run: its file in eval-runs/">Delete</button>`
       + `<button type="button" class="btn ghost small" id="closeArch" title="Back to the current results">Close</button>` : "");
   renderDetail();
 }
+// ---- pass@k and pass^k as k grows (the chart of "Demystifying evals for AI agents"): both from one per-trial pass
+// rate p. pass@k = 1 − (1 − p)^k goes up, pass^k = p^k goes down; at k = 1 they are the same.
+let pChart = null, kRunP = null;   // pChart: the slider (0-1), null = from the run; kRunP: the pass@1 of the run
+function renderK(runP) {
+  if (runP !== undefined) kRunP = runP;
+  const p = pChart ?? kRunP ?? 0.75, K = 10;
+  const sv = $("pRate"); sv.value = Math.round(p * 100); sv.style.setProperty("--fill", Math.round(p * 100) + "%"); $("pRateV").textContent = pct(p);
+  // Drawn at its real pixel size, so the text stays at the page size (a scaled viewBox would grow it).
+  const svg = $("kSvg"), W = Math.max(320, svg.clientWidth || 640), H = 240, L = 40, R = 96, T = 26, B = 30;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("height", H);
+  const x = k => L + (k - 1) * (W - L - R) / (K - 1), y = v => T + (1 - v) * (H - T - B);
+  const at = k => [1 - Math.pow(1 - p, k), Math.pow(p, k)];
+  const ks = Array.from({ length: K }, (_, i) => i + 1);
+  let g = [0, .25, .5, .75, 1].map(v => `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v * 100}%</text>`).join("");
+  g += ks.map(k => `<text class="axis" x="${x(k)}" y="${H - B + 18}" text-anchor="middle">${k}</text>`).join("") + `<text class="axis" x="${W - R + 14}" y="${H - B + 18}">k</text>`;
+  const kk = Math.min(Math.max(S.k, 1), K);
+  g += `<line class="kmark" x1="${x(kk)}" x2="${x(kk)}" y1="${T}" y2="${H - B}"/><text class="axis" x="${x(kk)}" y="${T - 10}" text-anchor="middle">k = ${kk} (Sampling)</text>`;
+  // Hover columns (wider than the marks): a line and the two values of that k.
+  const cw = (W - L - R) / (K - 1);
+  g += ks.map(k => { const [a, h] = at(k);
+    return `<g class="col" data-tip-title="k = ${k}" data-tip="${esc(`pass@k|${pct(a)}\npass^k|${pct(h)}`)}"><rect x="${x(k) - cw / 2}" y="${T}" width="${cw}" height="${H - T - B}"/><line class="hl" x1="${x(k)}" x2="${x(k)}" y1="${T}" y2="${H - B}"/></g>`; }).join("");
+  const line = (i, cls) => `<polyline class="line ${cls}" points="${ks.map(k => `${x(k)},${y(at(k)[i])}`).join(" ")}"/>`;
+  g += line(0, "l1") + line(1, "l2");
+  g += ks.map(k => `<circle class="dot d1" cx="${x(k)}" cy="${y(at(k)[0])}" r="4"/><circle class="dot d2" cx="${x(k)}" cy="${y(at(k)[1])}" r="4"/>`).join("");
+  // Direct labels at the end of each line, pushed apart when they would touch.
+  let [ya, yh] = [y(at(K)[0]), y(at(K)[1])];
+  if (Math.abs(ya - yh) < 16) { const mid = (ya + yh) / 2; ya = mid - 8; yh = mid + 8; }
+  g += `<text class="lab" x="${x(K) + 10}" y="${ya + 4}">pass@k ${pct(at(K)[0])}</text><text class="lab" x="${x(K) + 10}" y="${yh + 4}">pass^k ${pct(at(K)[1])}</text>`;
+  $("kSvg").innerHTML = g;
+  const from = pChart != null ? "set with the slider" : kRunP != null ? "the pass@1 of this run" : "an example: no run yet";
+  const [a10, h10] = at(K);
+  const story = h10 >= .9 ? "the agent passes nearly every time, so both stay high."
+    : a10 < .1 ? "the agent seldom passes, even with 10 tries."
+    : a10 >= .9 ? "they tell opposite stories: the agent often finds the answer, but seldom finds it every time."
+    : "more tries help (pass@k goes up), but a run of k passes in a row is rare (pass^k goes down).";
+  $("kNote").textContent = `p = ${pct(p)} (${from}). At k = 1 both are ${pct(p)}. At k = 10, pass@k is ${pct(a10)} and pass^k is ${pct(h10)}: ${story}`;
+  $("kTable").innerHTML = `<thead><tr><th>k</th><th class="mcol">pass@k</th><th class="mcol">pass^k</th></tr></thead><tbody>`
+    + ks.map(k => `<tr><td>${k}</td><td class="metric">${pct(at(k)[0])}</td><td class="metric">${pct(at(k)[1])}</td></tr>`).join("") + `</tbody>`;
+}
+$("pRate").oninput = e => { pChart = +e.target.value / 100; renderK(); };
+new ResizeObserver(() => renderK()).observe($("kchart"));   // a new width: draw again at the new size
 function stepHtml(s) {
   const row = (w, v, cls = "") => `<div class="st"><span class="c">Call ${s.call}</span><span class="w">${w}</span><span class="v ${cls}">${v}</span></div>`;
   if (s.kind === "reply") {
@@ -795,22 +909,39 @@ function stepHtml(s) {
   return `<div class="st"><span class="c"></span><span class="w">Harness</span><span class="v prose">${esc(s.text)}</span></div>`;
 }
 
+// The metrics of a transcript, as "Demystifying evals for AI agents" tracks them: turns (model calls), tool calls,
+// tokens and time. Older runs may lack some; those show "–".
+const metricsOf = c => ({ turns: c.usage?.calls, tools: c.tools, tokens: c.usage?.tokens, ms: c.ms });
+const fmtMetrics = m => [`${m.turns ?? "–"} turns`, `${m.tools ?? "–"} tool calls`, `${m.tokens != null ? Math.round(m.tokens).toLocaleString() : "–"} tokens`, `${m.ms != null ? (m.ms / 1000).toFixed(1) : "–"} s`].join(" · ");
+const METRICS_TIP = "Turns|Model calls of the agent in this trial.\nTool calls|Tool calls that the harness ran.\nTokens|Prompt and reply tokens of the agent, all turns (not the judge).\nTime|The trial, with the grader.";
+function metricsHtml(c) {
+  return `<div class="kv"><span>${tipSpan("Metrics", "Transcript metrics", METRICS_TIP)}</span><span class="txt metrics">${fmtMetrics(metricsOf(c))}</span></div>`;
+}
+// The mean metrics of the finished trials of a run, for the line under the table.
+function meanMetrics(r) {
+  const done = r.cells.flat().filter(c => c && !c.wait && c.pass !== undefined), avg = k => { const v = done.map(c => metricsOf(c)[k]).filter(x => x != null); return v.length ? v.reduce((a, x) => a + x, 0) / v.length : null; };
+  if (!done.length) return "";
+  const m = { turns: avg("turns"), tools: avg("tools"), tokens: avg("tokens"), ms: avg("ms") };
+  const one = x => x == null ? "–" : (Math.round(x * 10) / 10).toString();
+  return `Mean per trial (${done.length}): ${one(m.turns)} turns · ${one(m.tools)} tool calls · ${m.tokens != null ? Math.round(m.tokens).toLocaleString() : "–"} tokens · ${m.ms != null ? (m.ms / 1000).toFixed(1) : "–"} s`;
+}
 function renderDetail() {
   const c = open && cur?.cells[open[0]]?.[open[1]];
   if (!c || c.wait) { $("detail").innerHTML = ""; return; }
   const b = benchOf(cur.bench) || { scorer: "exact" }, t = cur.tasks[open[0]], sc = SC[b.scorer];
   const verdict = c.pass == null ? `<span class="badge">No score</span>` : c.pass ? `<span class="badge blue">PASS</span>` : `<span class="badge bad">FAIL</span>`;
   // The four criteria of the rubric, one per line: the result, the name and the evidence of the judge, all as text.
-  const crits = !c.criteria ? "" : `<div class="kv"><span>${b.scorer === "workflow" ? "Checks" : "Criteria"}</span><div class="checks">${c.criteria.map(x => `<div class="ck">`
+  const crits = !c.criteria ? "" : `<div class="kv"><span>Checks</span><div class="checks">${c.criteria.map(x => `<div class="ck">`
     + `<span class="badge ${x.result === "PASS" ? "blue" : x.result === "FAIL" ? "bad" : ""}">${x.result === "PASS" ? "✓ Pass" : x.result === "FAIL" ? "✗ Fail" : "? No result"}</span>`
     + `<span><b>${esc(x.name)}</b><span class="hint-s">${esc(x.evidence || "No evidence given.")}</span></span></div>`).join("")}</div></div>`;
   const judge = c.judge ? `<div class="kv"><span>Judge</span><div><details class="x"><summary>Prompt and reply of ${esc(c.judge.model)}</summary><pre class="pre">${esc(c.judge.prompt)}</pre><pre class="pre">${esc(c.judge.reply)}</pre></details></div></div>` : "";
   const sub = subOf(b.scorer, t), i = sub.indexOf(":");
-  $("detail").innerHTML = `<div class="run"><div class="run-head"><h3>${esc(t.name)} · sample ${open[1] + 1}</h3>${verdict}<span class="right"><span>${c.usage ? `${plural(c.usage.calls, "model call")} · ` : ""}${(c.ms / 1000).toFixed(1)} s</span><button type="button" class="btn ghost small" id="closeRun">Close</button></span></div>
+  $("detail").innerHTML = `<div class="run"><div class="run-head"><h3>${esc(t.name)} · trial ${open[1] + 1}</h3>${verdict}<span class="right"><button type="button" class="btn ghost small" id="closeRun">Close</button></span></div>
     <div class="run-body">
       <div class="kv"><span>Task</span><span class="txt">${esc(t.task)}</span></div>
       ${sub ? `<div class="kv"><span>${esc(sub.slice(0, i))}</span><span class="txt">${esc(sub.slice(i + 1).trim())}</span></div>` : ""}
-      ${c.steps ? `<div class="kv"><span>Model calls</span><div class="steps">${c.steps.map(stepHtml).join("")}</div></div>` : ""}
+      ${metricsHtml(c)}
+      ${c.steps ? `<div class="kv"><span>Transcript</span><div class="steps">${c.steps.map(stepHtml).join("")}</div></div>` : ""}
       <div class="kv"><span>Answer</span><span class="txt">${c.answer == null ? "<i>No final answer</i>" : !c.answer.trim() ? "<i>Empty reply: the model stopped without text</i>" : esc(c.answer)}</span></div>
       <div class="kv"><span>${esc(sc.name)}</span><span class="txt">${esc(c.why || "")}</span></div>
       ${crits}${judge}
@@ -841,10 +972,10 @@ function benchHtml(b, keepOpen) {
       <span class="opt-title">${esc(b.name)}</span><span class="opt-state" data-cnt="${esc(b.id)}"></span></summary>
     <div class="opt-body">
       <dl class="facts"><dt>Measures</dt><dd>${esc(b.measures || "")}</dd><dt>How</dt><dd>${esc(b.about || "")}</dd>
-        <dt>Scorer</dt><dd>${tipSpan(sc.name, sc.name, sc.tip)}</dd><dt>Tools</dt><dd>${tools.length ? tools.map(t => `<code>${esc(t.name)}</code>`).join(", ") : "None"}</dd>
+        <dt>Grader</dt><dd>${tipSpan(sc.name, sc.name, sc.tip)}</dd><dt>Tools</dt><dd>${tools.length ? tools.map(t => `<code>${esc(t.name)}</code>`).join(", ") : "None"}</dd>
         ${b.scorer === "workflow" ? `<dt>Data</dt><dd><details class="x"><summary>The simulated CRM, sheets and inbox</summary><pre class="pre">${esc(workflowData())}</pre></details></dd>` : ""}</dl>
       <div class="bk-tools">
-        <button type="button" class="btn ghost small" data-act="import" data-tip-title="Import into ${esc(b.name)}" data-tip="A JSON file with tasks for this benchmark, as its Export makes it. The tasks in the file replace the tasks here.">Import</button>
+        <button type="button" class="btn ghost small" data-act="import" data-tip-title="Import into ${esc(b.name)}" data-tip="A JSON file with tasks for this suite, as its Export makes it. The tasks in the file replace the tasks here.">Import</button>
         <button type="button" class="btn ghost small" data-act="export" title="Download the tasks of ${esc(b.name)} as a JSON file">Export</button>
         <button type="button" class="btn ghost small warn reset" data-act="reset" title="Put back the built-in tasks of ${esc(b.name)}">Reset</button>
         <span class="hint-s" data-st></span></div>
@@ -855,9 +986,12 @@ function benchHtml(b, keepOpen) {
 }
 function renderTasks() {
   const keepOpen = new Set([...document.querySelectorAll("#bkList details.bk[open]")].map(d => d.dataset.bk));
-  $("bkList").innerHTML = CATS.map(c => {
-    const list = benches.filter(b => catOf(b) === c.id);
-    return list.length ? `<div class="cat"><h3>${esc(c.name)}</h3><span class="info sm" tabindex="0" data-tip-title="${esc(c.name)}" data-tip="${esc(`Focus|${c.focus}\nFails by|${c.fails}`)}">i</span></div>`
+  // The same two groups as the suite list of the Run tab: single-turn and agent.
+  const groups = [["Single-turn", "A prompt, a response, and grading logic: one model call, no tools.", b => !toolsOf(b).length],
+    ["Agent", "The model works as an agent: it calls tools over many turns and can change the state of a (simulated) world.", b => toolsOf(b).length]];
+  $("bkList").innerHTML = groups.map(([name, tip, test]) => {
+    const list = benches.filter(test);
+    return list.length ? `<div class="cat"><h3>${esc(name)}</h3><span class="info sm" tabindex="0" data-tip-title="${esc(name)}" data-tip="${esc(tip)}">i</span></div>`
       + list.map(b => benchHtml(b, keepOpen)).join("") : "";
   }).join("");
   renderCounts(); requestAnimationFrame(fitAll);
@@ -885,6 +1019,7 @@ for (const [p, sel] of [["", "agentModel"], ["j", "judgeModel"]]) {
 }
 // The Reasoning switch in a model menu fires no change event: draw the grey state of the rows again after a click.
 document.addEventListener("click", () => requestAnimationFrame(renderSettings));
+$("suiteList").onchange = e => { if (e.target.name === "suite") { $("benchSel").value = e.target.value; $("benchSel").dispatchEvent(new Event("change")); } };
 $("benchSel").onchange = async () => { S.bench = $("benchSel").value; keep(); arch = null; await loadCur(); render(); };
 $("runBtn").onclick = () => { if (busy) ctrl?.abort(); else runBench(); };
 $("table").onclick = e => { const c = e.target.closest("[data-cell]"); if (!c) return; const [ti, si] = c.dataset.cell.split(",").map(Number); open = open && open[0] === ti && open[1] === si ? null : [ti, si]; renderTable(); };
@@ -970,7 +1105,7 @@ async function importText(text, id) {
   try {
     const j = JSON.parse(text);
     let tasks = Array.isArray(j) ? j : j?.tasks;
-    if (j?.id && j.id !== id) throw new Error(`This file is for the benchmark "${j.id}", not "${id}".`);
+    if (j?.id && j.id !== id) throw new Error(`This file is for the suite "${j.id}", not "${id}".`);
     if (!tasks && Array.isArray(j?.benchmarks)) tasks = j.benchmarks.find(x => x.id === id)?.tasks;
     if (!Array.isArray(tasks) || !tasks.length) throw new Error(`No tasks for "${id}" in the file.`);
     tasks.forEach((t, i) => { const m = Evaluate.checkTask(b.scorer, t); if (m) throw new Error(`Task ${i + 1}: ${m}`); });
