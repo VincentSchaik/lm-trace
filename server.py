@@ -60,6 +60,41 @@ CHAT_ID = re.compile(r"^[0-9a-z-]{1,40}$")
 # The long-term memory of the Reflexion tab (Planning page): the lessons of the Self-Reflection model, one Markdown
 # file. The page reads and writes the whole text. Not in agent-memory/: those are facts about the user.
 LESSONS = os.path.join(ROOT, "reflexion-memory", "lessons.md")
+# The Evaluation page: one JSON file per benchmark (its tasks) and one per run (its samples and scores).
+# Plain files behind small endpoints, so the page does not care where they are kept.
+EVAL_STORES = {"/eval-benchmarks/": os.path.join(ROOT, "eval-benchmarks"), "/eval-runs/": os.path.join(ROOT, "eval-runs")}
+
+
+def eval_path(path):
+    """/eval-benchmarks/<id> or /eval-runs/<id> → its file, or None for a bad id."""
+    for prefix, folder in EVAL_STORES.items():
+        if path.startswith(prefix):
+            fid = path[len(prefix):]
+            return os.path.join(folder, fid + ".json") if CHAT_ID.match(fid) else None
+    return None
+
+
+def eval_list(prefix):
+    """The benchmarks, or the runs without their model calls (the Archived menu and the time estimate need only the scores).
+    exists: false the first time, so the page can save the built-in benchmarks."""
+    folder = EVAL_STORES[prefix]
+    if not os.path.isdir(folder):
+        return {"exists": False, "items": []}
+    items = []
+    for name in sorted(os.listdir(folder)):
+        if not name.endswith(".json"):
+            continue
+        try:
+            with open(os.path.join(folder, name)) as h:
+                x = json.load(h)
+        except (OSError, ValueError):
+            continue
+        x["id"] = x.get("id") if prefix == "/eval-benchmarks/" else name[:-5]
+        if prefix == "/eval-runs/":
+            x["cells"] = [[{k: c.get(k) for k in ("pass", "score", "tools", "error", "ms")} if isinstance(c, dict) else None for c in row]
+                          for row in x.get("cells", [])]
+        items.append(x)
+    return {"exists": True, "items": items}
 
 
 def chat_path(path):
@@ -110,7 +145,7 @@ def embed_prefixes(model):
     row = next((r for r in rows if r.get("name", "").lower() == m), None) \
         or next((r for r in rows if r.get("name") and r["name"].lower() in m), None)
     return (row.get("query", ""), row.get("doc", "")) if row else ("", "")
-PAGES = ("/index.html", "/embeddings.html", "/rag.html", "/memory.html", "/tools.html", "/mcp.html", "/skills.html", "/planning.html", "/settings.html", "/composer.js", "/composer.css", "/lms-status.js", "/skill-slash.js", "/skill-draft.js", "/planner.js", "/reflexion.js", "/theme.css")
+PAGES = ("/index.html", "/embeddings.html", "/rag.html", "/memory.html", "/tools.html", "/mcp.html", "/skills.html", "/planning.html", "/evaluation.html", "/settings.html", "/composer.js", "/composer.css", "/lms-status.js", "/skill-slash.js", "/skill-draft.js", "/planner.js", "/reflexion.js", "/evaluate.js", "/theme.css")
 MEM_DIR = os.path.join(ROOT, "agent-memory")  # long-term memory of the Memory page
 LMS_CLI = shutil.which("lms") or os.path.expanduser("~/.lmstudio/bin/lms")
 # Only local names: a different Host means DNS rebinding; a different Origin means another website.
@@ -1049,6 +1084,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if skills_lab.is_binary(p):
                 return self._json(200, {"binary": True, "type": skills_lab.mime_of(p), "size": os.path.getsize(p)})
             return self._json(200, {"text": open(p, encoding="utf-8", errors="replace").read(skills_lab.MAX_FILE), "type": skills_lab.mime_of(p)})
+        if self.path in ("/eval-benchmarks", "/eval-runs"):
+            return self._json(200, eval_list(self.path + "/"))
+        if self.path.startswith(tuple(EVAL_STORES)):
+            f = eval_path(self.path)
+            try:
+                with open(f) as h:
+                    return self._json(200, json.load(h))
+            except (TypeError, FileNotFoundError, ValueError):
+                return self._json(404, {"error": "not found"})
         if self.path in ("/chats", "/mcp-chats", "/skill-chats", "/rag-chats", "/plan-chats"):
             return self._json(200, chat_list(CHAT_STORES[self.path + "/"]))
         if self.path.startswith(("/chats/", "/mcp-chats/", "/skill-chats/", "/rag-chats/", "/plan-chats/")):
@@ -1145,6 +1189,21 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             global sdk_client
             sdk_client = None  # the Tokenizer logs in again with the new token
             return self._json(200, {"set": bool(TOKEN), "source": "file" if TOKEN else None})
+        if self.path.startswith(tuple(EVAL_STORES)):
+            f = eval_path(self.path)
+            if not f:
+                return self._json(400, {"error": "bad id"})
+            try:
+                x = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+                if not isinstance(x, dict) or not isinstance(x.get("tasks"), list):
+                    raise ValueError
+            except ValueError:
+                return self._json(400, {"error": "expected an object with tasks"})
+            os.makedirs(os.path.dirname(f), exist_ok=True)
+            with open(f + ".tmp", "w") as h:
+                json.dump(x, h, ensure_ascii=False, indent=1)
+            os.replace(f + ".tmp", f)
+            return self._json(200, {"ok": True})
         if self.path.startswith(("/chats/", "/mcp-chats/", "/skill-chats/", "/rag-chats/", "/plan-chats/")):
             f = chat_path(self.path)
             if not f:
@@ -1179,7 +1238,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_DELETE(self):
         if self._blocked(write=True):
             return
-        f = chat_path(self.path)
+        f = eval_path(self.path) if self.path.startswith("/eval-runs/") else chat_path(self.path)
         if not f:
             return self.send_error(404)
         try:
