@@ -146,18 +146,34 @@
   @media (prefers-reduced-motion: reduce) { .icon-btn.spin svg { animation: none; } }
   /* Experiments, as Archived on the Planning page: a menu of the runs of a suite */
   .arch-wrap { margin-left: -8px; }   /* close to its title: Results [Archived ▾] */
-  .perm-menu.arch-menu { top: calc(100% + 6px); bottom: auto; width: 440px; max-height: 420px; overflow-y: auto; }
+  .perm-menu.arch-menu { top: calc(100% + 6px); bottom: auto; width: 460px; max-height: 480px; overflow-y: auto; }
   .perm-menu .none { padding: 8px 10px; font-size: 13px; color: var(--ink-3); }
   .arch-menu .arch-row { display: flex; align-items: center; gap: 4px; }
   .arch-menu .arch-row > button:first-child { display: block; flex: 1; min-width: 0; }
-  .arch-menu .arch-row .nm { display: block; }
-  .arch-menu .arch-row .d { display: block; }
+  .arch-menu .arch-row + .arch-row { border-top: 1px solid var(--line); }
+  .arch-menu .arch-row > button:first-child { padding: 10px 10px 11px; }
+  /* One experiment: the date on top, then labelled lines with the values in one column */
+  .ex { display: grid; grid-template-columns: 56px 1fr; gap: 3px 10px; font-size: 13px; line-height: 1.4; }
+  .ex .ex-top { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: 500; color: var(--ink); margin-bottom: 3px; }
+  .ex .tag { font: 500 11px var(--sans); color: var(--ink-2); background: var(--paper-2); border-radius: 999px; padding: 1px 8px; }
+  .ex .k { color: var(--ink-3); }
+  .ex .v { color: var(--ink-2); min-width: 0; overflow-wrap: anywhere; }
   .arch-menu .arch-row[aria-current="true"] > button:first-child { color: var(--primary); }
   .arch-menu .arch-del { flex: none; width: 30px; height: 30px; display: grid; place-items: center; padding: 0; color: var(--ink-3); }
   .arch-menu .arch-del:hover { color: var(--ink); }
   .arch-menu .arch-del.armed { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
   /* Compare: the menu of the other experiments, under the Compare button at the right of the line */
   .cmp-wrap .perm-menu { left: auto; right: 0; }
+  /* The compare header: A, B and What changed, each with its label in one column */
+  .ran > .cmp-head { display: grid; grid-template-columns: max-content 1fr; gap: 10px 16px; align-items: start; padding: 4px 0 8px; font-size: 13px; color: var(--ink-2); }
+  .cmp-head .lab { color: var(--ink-3); font-weight: 500; line-height: 1.5; }
+  .cmp-head .lab.ab { justify-self: start; min-width: 22px; text-align: center; color: var(--ink); background: var(--paper-2); border-radius: 6px; padding: 0 6px; }
+  .cmp-head .v { display: grid; gap: 2px; line-height: 1.5; min-width: 0; }
+  .cmp-head .ex-top { font-weight: 500; color: var(--ink); }
+  .cmp-head .k { color: var(--ink-3); margin-right: 4px; }
+  .cmp-head .sep { display: inline-block; width: 18px; }
+  .cmp-head .chg { color: var(--ink); }
+  .ran:has(> .cmp-head) { align-items: flex-start; }
   .arch-menu .arch-row > button:disabled { opacity: .5; cursor: default; background: transparent; }
   .res .cmp-g { border-left: 1px solid var(--line); }
   .res .delta { font: 500 13px var(--mono); color: var(--ink-2); }
@@ -822,16 +838,22 @@ const msCls = scorer => PARTIAL[scorer] ? "metric" : "metric off";
 function scoresOf(r, k) {   // pass^k is "–" when a task has fewer than k samples
   return Evaluate.mean(r.cells.map(c => { const s = Evaluate.summary(c, k); return s.n < k ? { ...s, pk: null, phk: null } : s; }));
 }
-// An experiment: one run of a suite, named by what was set (agent model, temperature, judge). Change one thing,
-// run again, and compare.
-const expName = r => `${r.model}${r.reasoning ? ` (Reasoning ${r.reasoning})` : ""}, temp ${(+r.temp).toFixed(1)}${r.judge ? `, judge ${r.judge}` : ""}`;
+// An experiment: one run of a suite, shown by what was set (agent model, temperature, judge). Change one thing,
+// run again, and compare. As a small block: date and trials on top, then labelled lines (Agent, Judge, Scores).
+const agentOf = r => [r.model, r.reasoning ? `Reasoning ${r.reasoning}` : "", `temp ${(+r.temp).toFixed(1)}`].filter(Boolean).join(" · ");
+function expBlock(r, k, tags) {
+  const m = scoresOf(r, k), kv = (key, v) => `<span class="k">${key}</span><span class="v">${v}</span>`;
+  return `<span class="ex"><span class="ex-top">${when(r.at)} · ${plural(r.n, "trial")}${tags.map(t => `<span class="tag">${t}</span>`).join("")}</span>`
+    + kv("Agent", esc(agentOf(r))) + (r.judge ? kv("Judge", esc(r.judge)) : "")
+    + kv("Scores", `pass@1 ${pct(m.p1)} · pass^${k} ${pct(m.phk)} · mean score ${sc(m.ms)}`) + `</span>`;
+}
 // Experiments ▾: every run of this suite, newest first, as the Archived chats of the Planning page. The one in the
 // table is marked. Click one to open it; the trash button deletes it (two clicks; not the run that is busy).
 function renderArchMenu() {
   const b = benchOf(S.bench), list = b ? benchRuns(b.id) : [], k = S.k;
-  $("archMenu").innerHTML = `<div class="hd">Experiments of ${esc(b?.name || "")}</div>` + (list.length ? list.map(r => { const m = scoresOf(r, k), inView = cur && cur.id === r.id;
-    return `<div class="arch-row"${inView ? ' aria-current="true"' : ""}><button type="button" role="menuitem" data-arch="${esc(r.id)}"><span class="nm">${esc(expName(r))}</span>`
-      + `<span class="d">${when(r.at)} · ${plural(r.n, "trial")} · pass@1 ${pct(m.p1)} · pass^${k} ${pct(m.phk)}${r.fp !== fpOf(b) ? " · earlier tasks" : ""}${inView ? " · in view" : ""}</span></button>`
+  $("archMenu").innerHTML = `<div class="hd">Experiments of ${esc(b?.name || "")}</div>` + (list.length ? list.map(r => { const inView = cur && cur.id === r.id;
+    const tags = [...(r.fp !== fpOf(b) ? ["earlier tasks"] : []), ...(inView ? ["in view"] : [])];
+    return `<div class="arch-row"${inView ? ' aria-current="true"' : ""}><button type="button" role="menuitem" data-arch="${esc(r.id)}">${expBlock(r, k, tags)}</button>`
       + `<button type="button" class="arch-del" data-del-run="${esc(r.id)}" title="Delete this experiment" aria-label="Delete the experiment of ${when(r.at)}">${ICON_DEL}</button></div>`; }).join("")
     : `<div class="none">No experiments yet. Each Run of this suite is an experiment.</div>`);
 }
@@ -869,8 +891,10 @@ function renderTable() {
   const old = b && r.fp !== fpOf(b);
   const took = r.cells.flat().filter(c => c?.ms).reduce((a, c) => a + c.ms, 0);
   // The experiment in the table, by name. One opened from Experiments has Delete and Close (back to this visit's run).
-  $("ran").innerHTML = `<span>Experiment <b>${esc(expName(r))}</b> · ${plural(n, "trial")} · ${when(r.at)}${took ? ` · ${dur(took)}` : ""}.`
-    + (old ? ` <span class="badge">Earlier tasks</span> The tasks changed after this run.` : " Click a cell to see its trial and transcript.") + `</span>`
+  // The experiment in view, as in the compare header: a label, the date on top, the settings and a hint below.
+  $("ran").innerHTML = `<span class="cmp-head"><span class="lab">Experiment</span><span class="v"><span class="ex-top">${when(r.at)} · ${plural(n, "trial")}${took ? ` · ${dur(took)}` : ""}</span>`
+    + `<span><span class="k">Agent</span> ${esc(agentOf(r))}${r.judge ? `<span class="sep"></span><span class="k">Judge</span> ${esc(r.judge)}` : ""}</span>`
+    + `<span class="k">${old ? `<span class="badge">Earlier tasks</span> The tasks changed after this run.` : "Click a cell to see its trial and transcript."}</span></span></span>`
     + cmpBtnHtml()
     + (arch ? `<button type="button" class="btn ghost small" data-del-run="${esc(r.id)}" title="Delete this experiment: its file in eval-runs/">Delete</button>`
       + `<button type="button" class="btn ghost small" id="closeArch" title="Back to the experiment of this visit">Close</button>` : "");
@@ -882,9 +906,8 @@ const cmpBtnHtml = () => `<div class="perm-wrap cmp-wrap"><button type="button" 
   + `<div class="perm-menu arch-menu" id="cmpMenu" role="menu" aria-label="Compare with" hidden></div></div>`;
 function renderCmpMenu() {
   const list = benchRuns(cur.bench).filter(r => r.id !== cur.id), k = S.k;
-  $("cmpMenu").innerHTML = `<div class="hd">Compare with</div>` + (list.length ? list.map(r => { const same = r.fp === cur.fp, m = scoresOf(r, k);
-    return `<div class="arch-row"><button type="button" role="menuitem" data-cmp="${esc(r.id)}"${same ? "" : ` disabled title="Other tasks: this experiment ran before the tasks changed"`}><span class="nm">${esc(expName(r))}</span>`
-      + `<span class="d">${when(r.at)} · ${plural(r.n, "trial")} · pass@1 ${pct(m.p1)}${same ? "" : " · other tasks"}</span></button></div>`; }).join("")
+  $("cmpMenu").innerHTML = `<div class="hd">Compare with</div>` + (list.length ? list.map(r => { const same = r.fp === cur.fp;
+    return `<div class="arch-row"><button type="button" role="menuitem" data-cmp="${esc(r.id)}"${same ? "" : ` disabled title="Other tasks: this experiment ran before the tasks changed"`}>${expBlock(r, k, same ? [] : ["other tasks"])}</button></div>`; }).join("")
     : `<div class="none">No other experiment of this suite yet. Change a setting, then click Run.</div>`);
 }
 function openCmp(on) { const m = $("cmpMenu"); if (!m) return; m.hidden = !on; $("cmpBtn").setAttribute("aria-expanded", on); if (on) renderCmpMenu(); }
@@ -895,7 +918,7 @@ function whatChanged(a, b) {
     ["Max tokens", r => r.maxTokens], ["Max model calls", r => r.maxCalls], ["Judge", r => r.judge], ["Judge temperature", r => r.judgeTemp],
     ["Judge max tokens", r => r.judgeMaxTokens], ["Trials per task", r => r.n]];
   const d = rows.filter(([, g]) => String(f(g(a))) !== String(f(g(b)))).map(([n, g]) => `${n} ${esc(String(f(g(a))))} → ${esc(String(f(g(b))))}`);
-  return d.length ? `What changed: ${d.join(" · ")}.` : "What changed: no setting. The difference comes from chance: the model does not give the same reply every time.";
+  return d.length ? `${d.join(" · ")}.` : "No setting. The difference comes from chance: the model does not give the same reply every time.";
 }
 function renderCompare(a, b) {
   const bench = benchOf(a.bench), k = Math.min(S.k, a.n, b.n);
@@ -920,7 +943,11 @@ function renderCompare(a, b) {
   const ma = Evaluate.mean(sa), mb = Evaluate.mean(sb);
   if (a.tasks.length > 1) h += `<tfoot><tr><td class="task">${tipSpan("All tasks", "All tasks", "The mean of the rows: each task counts the same.")}</td>${grp(ma.p1, mb.p1)}${k > 1 ? grp(ma.phk, mb.phk) : ""}${grs(ma.ms, mb.ms)}</tr></tfoot>`;
   $("table").innerHTML = h;
-  $("ran").innerHTML = `<span>Compare <b>A</b> ${esc(expName(a))} · ${when(a.at)} with <b>B</b> ${esc(expName(b))} · ${when(b.at)}.<br>${whatChanged(a, b)}</span>`
+  // A, B and What changed: a label column, then the date on top and the settings on the next line.
+  const side = r => `<span class="v"><span class="ex-top">${when(r.at)} · ${plural(r.n, "trial")}</span>`
+    + `<span><span class="k">Agent</span> ${esc(agentOf(r))}${r.judge ? `<span class="sep"></span><span class="k">Judge</span> ${esc(r.judge)}` : ""}</span></span>`;
+  $("ran").innerHTML = `<span class="cmp-head"><span class="lab ab">A</span>${side(a)}<span class="lab ab">B</span>${side(b)}`
+    + `<span class="lab">What changed</span><span class="v chg">${whatChanged(a, b)}</span></span>`
     + `<button type="button" class="btn ghost small" id="closeCmp" title="Back to experiment A">Close compare</button>`;
   $("kchart").hidden = true; $("detail").innerHTML = ""; $("tMeans").innerHTML = "";
 }
