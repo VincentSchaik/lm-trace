@@ -111,10 +111,6 @@
   .run-head h3 { margin: 0; font: 600 13px var(--sans); color: var(--ink); }
   .run-head .right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
   .run-body { padding: 4px 14px 12px; }
-  .kv { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 8px 14px; padding: 10px 0; border-bottom: 1px solid var(--paper-2); font-size: 13px; }
-  .kv:last-child { border-bottom: 0; }
-  .kv > span:first-child { color: var(--ink-3); font-size: 12.5px; }
-  .kv .txt { white-space: pre-wrap; word-break: break-word; color: var(--ink); }
   .steps { display: grid; gap: 6px; }
   .st { display: grid; grid-template-columns: 70px 90px minmax(0, 1fr); gap: 10px; font-size: 12.5px; align-items: baseline; }
   .st .c { color: var(--ink-3); }
@@ -193,7 +189,7 @@
   /* A narrow window: the header wraps, as on the Evaluation page */
   @media (max-width: 860px) { .top { flex-wrap: wrap; height: auto; padding: 12px 0; } }
   @media (max-width: 640px) { .orch-kv { grid-template-columns: minmax(0, 1fr); gap: 2px; padding-right: 0; } .orch-kv > .h:empty { display: none; } .orch-kv > .k:not(:first-child) { margin-top: 8px; }
-    .agent.sub { margin-left: 12px; } .st { grid-template-columns: 54px 70px minmax(0, 1fr); } .acard .kv { grid-template-columns: minmax(0, 1fr); gap: 4px; } .sub-line { flex-wrap: wrap; row-gap: 2px; } }
+    .agent.sub { margin-left: 12px; } .st { grid-template-columns: 54px 70px minmax(0, 1fr); } .sub-line { flex-wrap: wrap; row-gap: 2px; } }
   /* The message box: the shared box of composer.css, in its own card, as on the Planning page */
   .sendbar { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
   #pane-chat:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }   /* the chat card, then the message card */
@@ -219,15 +215,43 @@
   .starter:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   .starter:disabled { opacity: .5; cursor: default; }
   /* Agents tab: one card per agent */
-  .acards { display: grid; gap: 12px; padding: 14px 18px 18px; }
-  .acard { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: grid; gap: 10px; }
-  .acard h3 { margin: 0; font: 600 14px var(--sans); }
-  .acard .kv { padding: 0; border: 0; align-items: start; }
-  .acard .tl { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; }
-  .acard .tl code { font-size: 12.5px; }
-  .acard h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
-  .acard h3 .tn { font: 400 12.5px var(--mono); color: var(--ink-3); }
-  .acard .kv > span:first-child { padding-top: 2px; }
+  .acards { display: grid; gap: 10px; padding: 14px 18px 18px; }
+  /* One card per agent, as the tool cards of the Tools page: a header (switch, name, Edit), then read-only rows;
+     Edit turns the body into a form with Cancel and Done. */
+  .acard { border: 1px solid var(--line); border-radius: 8px; background: var(--field); }   /* no overflow: hidden, so the + Add tool menu can reach past the card */
+  .acard.off .a-bd { opacity: .6; }
+  .a-hd { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; padding: 8px 12px; background: var(--paper); border-bottom: 1px solid var(--line); border-radius: 8px 8px 0 0; min-height: 46px; }
+  .a-hd .nm { font: 600 14px var(--sans); color: var(--ink); }
+  .a-hd .right { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+  .a-hd label.on { position: relative; display: inline-flex; align-items: center; cursor: pointer; }
+  .a-hd label.on input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .a-hd label.on input:disabled { cursor: default; }
+  .sw { position: relative; width: 34px; height: 20px; border-radius: 10px; background: var(--stone-2); transition: background .15s; }
+  .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s; }
+  .a-hd label.on input:checked + .sw { background: var(--primary); }
+  .a-hd label.on input:checked + .sw::after { transform: translateX(14px); }
+  .a-hd label.on input:focus-visible + .sw { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .badge { font: 500 11px/18px var(--sans); padding: 0 7px; border-radius: 9px; white-space: nowrap; background: var(--paper-2); color: var(--ink-2); }
+  .acard .copy { width: 28px; height: 28px; }
+  .a-bd { padding: 14px 16px; font-size: 13px; color: var(--ink-2); }
+  .tv-row { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; padding: 12px 0; }
+  .tv-row:first-child { padding-top: 2px; }
+  .tv-row:last-child { padding-bottom: 2px; }
+  .tv-row + .tv-row { border-top: 1px solid var(--paper-2); }
+  .tv-lbl { font-size: 12.5px; font-weight: 500; color: var(--ink-2); }
+  .tv-val { display: grid; gap: 6px; min-width: 0; line-height: 1.5; }
+  .tv-val .sig { font: 12.5px var(--mono); color: var(--ink); }
+  .tv-val .txt { white-space: pre-wrap; word-break: break-word; color: var(--ink); }
+  .tv-val .none { color: var(--ink-3); }
+  .tv-val .sigs { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  .edit { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 10px 12px; align-items: start; }
+  .edit > span.lbl { font-size: 12.5px; font-weight: 500; color: var(--ink-2); padding-top: 8px; }
+  .edit textarea.field { width: 100%; min-width: 0; min-height: 56px; padding: 7px 10px; resize: vertical; font: 13.5px/1.45 var(--sans); }
+  .edit .tchips { padding-top: 3px; }
+  .edit .ex-btn { justify-self: start; }
+  .edit-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding-top: 12px; }
+  .edit-actions .hint-s { margin-right: auto; }
+  @media (max-width: 640px) { .tv-row, .edit { grid-template-columns: minmax(0, 1fr); gap: 6px; } .edit > span.lbl { padding-top: 4px; } .a-bd { padding: 12px; } }   /* after the rules above, so it wins */
   /* Tools: only the tools of the agent, as chips (× removes); + Add tool opens a menu of the other tools */
   .tchips { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }   /* the + Add tool menu opens under the row */
   .tchip { display: inline-flex; align-items: center; gap: 2px; height: 26px; padding: 0 4px 0 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper-2); }
@@ -246,13 +270,6 @@
   .tmenu button code { font-size: 12.5px; }
   .tmenu button span { font-size: 12px; color: var(--ink-3); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .tmenu .none { padding: 6px 8px; font-size: 12.5px; color: var(--ink-3); }
-  .add-sys { border: 0; background: none; padding: 2px 0; color: var(--red); font: 500 13px var(--sans); cursor: pointer; justify-self: start; }
-  .add-sys:hover { text-decoration: underline; }
-  .add-sys:disabled { color: var(--ink-3); cursor: default; text-decoration: none; }
-  .sys-edit { display: grid; gap: 8px; }
-  .sys-btns { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .sys-view { display: grid; gap: 2px; }
-  .sys-view .txt { white-space: pre-wrap; word-break: break-word; color: var(--ink); font-size: 13px; }
   /* Patterns tab: four small diagrams, then a table. Drawn in the page colours, so they work in dark mode too. */
   .pats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 14px 18px 4px; }
   @media (max-width: 760px) { .pats { grid-template-columns: minmax(0, 1fr); } }
@@ -333,7 +350,7 @@
           <li>The orchestrator continues, and can ask another subagent, until it gives the final answer.</li>
         </ol>
         <p>Why do this: each subagent has a few tools for one job, so no agent must choose from dozens of tools. The cost: more model calls and tokens, more layers, and more places for an error. The orchestrator can skip a subagent, ask the wrong one, or ask two at the same time when the second needs the answer of the first. Each message starts a new run: the agents do not remember earlier messages. For one agent with the same tools, use the Planning page.</p>
-        <p>On the <b>Agents</b> tab, you change the system prompt, the description and the tools of each agent. The orchestrator reads only the descriptions to choose a subagent. The <b>Patterns</b> tab shows four ways to organize agents, and where this page fits.</p>
+        <p>On the <b>Agents</b> tab, you change the system prompt, the description and the tools of each agent. The tools are the built-in tools, or the tools of the Tools page. The orchestrator reads only the descriptions to choose a subagent. It has no system prompt by default: run an example, then edit it, use the example prompt, and compare. The <b>Patterns</b> tab shows four ways to organize agents, and where this page fits.</p>
       </details></div>
   </section>
 
@@ -420,7 +437,7 @@
         <tr><td class="task"><b>Hierarchical</b></td><td class="task">Layers: each level directs the level below it, as in a company.</td><td class="task">Clear, specialized roles; the work is spread over the levels.</td><td class="task">Complex, and it needs the most communication.</td></tr>
         <tr><td class="task"><b>Federated</b></td><td class="task">Groups of agents in separate organizations share only their results, not their data.</td><td class="task">Keeps the data of each organization private; each group can follow its own rules.</td><td class="task">Needs shared standards, which are often not there yet.</td></tr>
       </tbody></table></div>
-    <p class="hint-s pat-note">A subagent can have its own subagents as tools. Then the system is hierarchical, with no new code: each level is an agent that calls the agents below it as tools.</p>
+    <p class="hint-s pat-note">In code, a subagent can have its own subagents as tools: then the system is hierarchical, and each level calls the agents below it as tools. This page has one level: the subagents get only normal tools.</p>
   </section>
   </div>
   </div>
@@ -685,42 +702,69 @@ function renderSettings() {
   Composer.setSend($("sendBtn"), busy, { key: "Enter", stop: "Stop the run" });
   document.querySelectorAll(".starter").forEach(b => b.disabled = busy);
 }
-// ---- Agents tab: one card per agent. Tools are chips; + Add tool opens a menu of the other tools, in two groups.
-// A system prompt: its text (or "No system prompt") with Edit; in edit mode a box with Save and Cancel (no autosave),
-// and for the orchestrator Use example prompt, which puts the example in the box.
-const sysEdit = new Set();   // the system prompts in edit mode (Save, Cancel): "orch" or "sub.<i>"
-const sysOf = key => key === "orch" ? A.orchestrator : A.subs[+key.split(".")[1]];
-let addOpen = null;          // the subagent whose + Add tool menu is open, else null
-const DESC_TIP = "The tool description that the orchestrator sees. It decides from this when to ask this subagent.";
+// ---- Agents tab: one card per agent, as the tool cards of the Tools page. The header has the On switch (subagents),
+// the name and Edit. The body shows what is set; Edit turns it into a form on a draft: Done saves the draft, Cancel
+// (or Esc) drops it. In the form, tools are chips (× removes) and + Add tool opens a menu of the other tools.
+let edit = null;    // the card in edit mode: { key: "orch" | "sub.<i>", draft }, else null
+let addOpen = false; // the + Add tool menu of the card in edit mode
+const agentOf = key => key === "orch" ? A.orchestrator : A.subs[+key.split(".")[1]];
+const ICON_EDIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
+const FN_TIP = "What the orchestrator sees of this subagent: a tool with this name, and this description. It decides from them when to ask this subagent.";
 function renderAgents() {
   $("resetAgents").disabled = busy;
   const dis = busy ? " disabled" : "";
-  const ta = (k, v, label) => `<textarea class="field" rows="2" data-edit="${k}" aria-label="${esc(label)}"${dis}>${esc(v)}</textarea>`;
-  const sysRow = (key, v, name) => `<div class="kv"><span>System prompt</span>` + (sysEdit.has(key)
-    ? `<span class="sys-edit"><textarea class="field" rows="3" data-draft="${key}" aria-label="System prompt of ${esc(name)}" placeholder="For example: You are a careful assistant. Use your tools for every step."${dis}>${esc(v)}</textarea>`
-      + `<span class="sys-btns"><button type="button" class="btn small" data-save="${key}"${dis}>Save</button><button type="button" class="btn ghost small" data-cancel="${key}">Cancel</button>`
-      + (key === "orch" ? `<button type="button" class="btn ghost small" data-example="1"${dis} title="Put a prompt with one worked example of the steps in the box. Run an example message with and without it, and compare the traces.">Use example prompt</button>` : "")
-      + `<span class="hint-s">Ctrl/⌘ + Enter saves · Esc cancels</span></span></span>`
-    : `<span class="sys-view">${v.trim() ? `<span class="txt">${esc(v)}</span>` : `<span class="hint-s">${key === "orch" ? "No system prompt. Run an example first, then add a prompt and compare." : "No system prompt"}</span>`}`
-      + `<button type="button" class="add-sys" data-sys="${key}"${dis}>Edit</button></span>`) + `</div>`;
-  const chip = (i, name) => { const ok = TOOLS.some(t => t.name === name);
-    return `<span class="tchip${ok ? "" : " missing"}"${ok ? "" : ` title="Not on the Tools page any more: the agent does not get it"`}><code>${esc(name)}</code><button type="button" data-rm="${i}.${esc(name)}" aria-label="Remove ${esc(name)}"${dis}>×</button></span>`; };
-  const menu = (i, s) => {
-    const item = t => `<button type="button" role="menuitem" data-pick="${i}.${esc(t.name)}"><code>${esc(t.name)}</code><span>${esc(t.description || "")}</span></button>`;
+  const sysView = (v, key) => v.trim() ? `<span class="txt">${esc(v)}</span>`
+    : `<span class="none">${key === "orch" ? "No system prompt. Run an example first, then edit and compare." : "No system prompt"}</span>`;
+  const row = (label, val, tip) => `<div class="tv-row"><span class="tv-lbl">${label}${tip ? `<span class="info sm" tabindex="0" data-tip-title="${label}" data-tip="${tip}">i</span>` : ""}</span><div class="tv-val">${val}</div></div>`;
+  const head = (key, name, sub) => `<div class="a-hd">`
+    + (sub ? `<label class="on" title="${sub.on ? "On: the orchestrator can ask this subagent" : "Off: the orchestrator does not get this subagent"}"><input type="checkbox" role="switch" data-on="${sub.id}"${sub.on ? " checked" : ""}${dis} aria-label="${esc(name)}"><span class="sw"></span></label>` : "")
+    + `<span class="nm">${esc(name)}</span><span class="badge">${sub ? "Subagent" : "Gets your question"}</span>`
+    + `<span class="right">${edit?.key === key ? "" : `<button type="button" class="copy" data-edit="${key}" title="Edit" aria-label="Edit ${esc(name)}"${dis || (edit ? " disabled" : "")}>${ICON_EDIT}</button>`}</span></div>`;
+  const chip = (name, x) => { const ok = TOOLS.some(t => t.name === name);
+    return `<span class="tchip${ok ? "" : " missing"}"${ok ? "" : ` title="Not on the Tools page any more: the agent does not get it"`}><code>${esc(name)}</code>${x ? `<button type="button" data-rm="${esc(name)}" aria-label="Remove ${esc(name)}">×</button>` : ""}</span>`; };
+  const menu = d => {
+    const item = t => `<button type="button" role="menuitem" data-pick="${esc(t.name)}"><code>${esc(t.name)}</code><span>${esc(t.description || "")}</span></button>`;
     const group = (title, list) => list.length ? `<div class="hd">${title}</div>` + list.map(item).join("") : "";
-    const rest = TOOLS.filter(t => !s.tools.includes(t.name));
-    return `<div class="tmenu" role="menu" aria-label="Add a tool to ${esc(s.name)}">`
-      + (rest.length ? group("Built-in", rest.filter(t => !t.fromPage)) + group("From the Tools page", rest.filter(t => t.fromPage)) : `<div class="none">All tools are added.</div>`) + `</div>`;
+    const rest = TOOLS.filter(t => !d.tools.includes(t.name));
+    return `<div class="tmenu" role="menu" aria-label="Add a tool">` + (rest.length ? group("Built-in", rest.filter(t => !t.fromPage)) + group("From the Tools page", rest.filter(t => t.fromPage)) : `<div class="none">All tools are added.</div>`) + `</div>`;
   };
-  $("acards").innerHTML = `<div class="acard"><h3>Orchestrator</h3>`
-    + `<div class="kv"><span>Tools</span><span class="tchips">${onSubs().map(s => `<code class="otool">${esc(s.tool)}</code>`).join("") || `<span class="hint-s">None: turn on a subagent.</span>`}</span></div>`
-    + sysRow("orch", A.orchestrator.system, "the orchestrator") + `</div>`
-    + A.subs.map((s, i) => `<div class="acard"><h3>${esc(s.name)}<code class="tn">${esc(s.tool)}(question)</code></h3>`
-      + `<div class="kv"><span>Description<span class="info sm" tabindex="0" data-tip-title="Description" data-tip="${DESC_TIP}">i</span></span>${ta(`sub.${i}.description`, s.description, `Description of ${s.name}`)}</div>`
-      + `<div class="kv"><span>Tools</span><span class="tchips">${s.tools.map(n => chip(i, n)).join("")}`
-      + `<span class="add-wrap"><button type="button" class="btn ghost" data-add="${i}" aria-haspopup="menu" aria-expanded="${addOpen === i}"${dis}>+ Add tool</button>${addOpen === i ? menu(i, s) : ""}</span></span></div>`
-      + sysRow(`sub.${i}`, s.system, s.name) + `</div>`).join("");
+  const actions = `<div class="edit-actions"><span class="hint-s">Esc cancels</span><button type="button" class="btn ghost small" data-cancel="1" title="Drop the changes (Esc)">Cancel</button><button type="button" class="btn small" data-done="1">Done</button></div>`;
+  // The orchestrator: its tools (the subagents that are on) and its system prompt.
+  const o = A.orchestrator, oEdit = edit?.key === "orch";
+  let h = `<div class="acard">${head("orch", "Orchestrator")}<div class="a-bd">` + (oEdit
+    ? `<div class="edit"><span class="lbl">System prompt</span><span class="tv-val"><textarea class="field" rows="4" data-draft="system" aria-label="System prompt of the orchestrator" placeholder="Empty: the orchestrator works from the tool descriptions only.">${esc(edit.draft.system)}</textarea>`
+      + `<button type="button" class="btn ghost small ex-btn" data-example="1" title="Put a prompt with one worked example of the steps in the box. Run an example message with and without it, and compare the traces.">Use example prompt</button></span></div>${actions}`
+    : row("Tools", onSubs().length ? `<span class="sigs">${onSubs().map(s => `<span class="sig">${esc(s.tool)}(question)</span>`).join("")}</span>` : `<span class="none">None: turn on a subagent.</span>`)
+      + row("System prompt", sysView(o.system, "orch"))) + `</div></div>`;
+  // The subagents: what the orchestrator sees (Function), their tools and their system prompt.
+  h += A.subs.map((s, i) => {
+    const key = `sub.${i}`, e = edit?.key === key ? edit.draft : null;
+    const body = e
+      ? `<div class="edit"><span class="lbl">Description</span><textarea class="field" rows="2" data-draft="description" aria-label="Description of ${esc(s.name)}" placeholder="What this subagent does, what to send it, and what it returns. The orchestrator reads this.">${esc(e.description)}</textarea>`
+        + `<span class="lbl">Tools</span><span class="tchips">${e.tools.map(n => chip(n, true)).join("")}<span class="add-wrap"><button type="button" class="btn ghost" data-add="1" aria-haspopup="menu" aria-expanded="${addOpen}">+ Add tool</button></span>${addOpen ? menu(e) : ""}</span>`
+        + `<span class="lbl">System prompt</span><textarea class="field" rows="3" data-draft="system" aria-label="System prompt of ${esc(s.name)}" placeholder="Empty: the subagent works from its tool descriptions only.">${esc(e.system)}</textarea></div>${actions}`
+      : row("Function", `<span class="sig">${esc(s.tool)}(question: string)</span><span>${esc(s.description)}</span>`, FN_TIP)
+        + row("Tools", s.tools.length ? `<span class="tchips">${s.tools.map(n => chip(n, false)).join("")}</span>` : `<span class="none">No tools</span>`)
+        + row("System prompt", sysView(s.system, key));
+    return `<div class="acard${s.on ? "" : " off"}">${head(key, s.name, s)}<div class="a-bd">${body}</div></div>`;
+  }).join("");
+  $("acards").innerHTML = h;
   $("acards").querySelectorAll("textarea").forEach(fit);
+}
+function openEdit(key) {
+  const a = agentOf(key);
+  edit = { key, draft: { system: a.system, ...(key === "orch" ? {} : { description: a.description, tools: [...a.tools] }) } };
+  addOpen = false; renderAgents();
+  $("acards").querySelector("textarea")?.focus();
+}
+function closeEdit(save) {
+  if (!edit) return;
+  if (save) { const a = agentOf(edit.key), d = edit.draft;
+    a.system = d.system.trim() ? d.system : "";
+    if (d.description != null) { a.description = d.description; a.tools = d.tools; }
+    keepAgents(); renderSettings(); }
+  const key = edit.key; edit = null; addOpen = false; renderAgents();
+  $("acards").querySelector(`[data-edit="${key}"]`)?.focus();
 }
 // ---- Patterns: four small diagrams. Centralized uses the agents of this page; a subagent that is off is dashed.
 function renderPatterns() {
@@ -755,43 +799,35 @@ const renderAll = () => { renderSettings(); renderLog(); if (!$("pane-agents").h
 const slider = (id, key, map = Number) => $(id).oninput = () => { S[key] = map($(id).value); keep(); renderSettings(); };
 slider("temp", "temp"); slider("maxTok", "maxTokens", v => TOK_STEPS[+v]); slider("maxCalls", "maxCalls");
 $("subList").onchange = e => { const s = A.subs.find(x => x.id === e.target.dataset.on); if (s) { s.on = e.target.checked; keepAgents(); renderSettings(); renderAgents(); } };
-$("acards").addEventListener("input", e => {
-  const k = e.target.dataset.edit; if (!k) return;
-  const [who, i, f] = k.split(".");
-  if (who === "orch") A.orchestrator.system = e.target.value; else A.subs[+i][f] = e.target.value;
-  keepAgents(); fit(e.target);
+$("acards").addEventListener("input", e => { const f = e.target.dataset?.draft; if (f && edit) { edit.draft[f] = e.target.value; fit(e.target); } });
+$("acards").addEventListener("change", e => {
+  const id = e.target.dataset?.on; if (!id || busy) return;
+  const s = A.subs.find(x => x.id === id); if (s) { s.on = e.target.checked; keepAgents(); renderSettings(); renderAgents(); }
 });
 $("acards").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b || busy) return;
-  const { sys, rm, add, pick } = b.dataset;
-  if (sys) { sysEdit.add(sys); renderAgents(); const t = $("acards").querySelector(`[data-draft="${sys}"]`); t?.focus(); t?.setSelectionRange(t.value.length, t.value.length); return; }
-  if (b.dataset.save) return saveSys(b.dataset.save);
-  if (b.dataset.example) { const t = $("acards").querySelector('[data-draft="orch"]'); if (t) { t.value = orchExample(); fit(t); t.focus(); } return; }   // saved only with Save
-  if (b.dataset.cancel) { sysEdit.delete(b.dataset.cancel); renderAgents(); return; }
-  if (add != null) { addOpen = addOpen === +add ? null : +add; renderAgents(); $("acards").querySelector(".tmenu button")?.focus(); return; }
-  if (rm || pick) {
-    const k = rm || pick, at = k.indexOf("."), s = A.subs[+k.slice(0, at)], name = k.slice(at + 1);
-    // Added tools keep the order of the tool list; a removed one goes.
-    s.tools = pick ? TOOLS.map(t => t.name).filter(n => n === name || s.tools.includes(n)).concat(s.tools.filter(n => !TOOLS.some(t => t.name === n))) : s.tools.filter(n => n !== name);
-    if (pick) addOpen = null;
-    keepAgents(); renderSettings(); renderAgents();
+  const d = b.dataset;
+  if (d.edit) return openEdit(d.edit);
+  if (!edit) return;
+  if (d.done) return closeEdit(true);
+  if (d.cancel) return closeEdit(false);
+  if (d.example) { const t = $("acards").querySelector('[data-draft="system"]'); edit.draft.system = orchExample(); if (t) { t.value = edit.draft.system; fit(t); t.focus(); } return; }
+  if (d.add) { addOpen = !addOpen; renderAgents(); $("acards").querySelector(".tmenu button")?.focus(); return; }
+  if (d.rm || d.pick) {
+    const name = d.rm || d.pick, t = edit.draft.tools;
+    // An added tool keeps the order of the tool list; a removed one goes.
+    edit.draft.tools = d.pick ? TOOLS.map(x => x.name).filter(n => n === name || t.includes(n)).concat(t.filter(n => !TOOLS.some(x => x.name === n))) : t.filter(n => n !== name);
+    addOpen = false; renderAgents();
   }
 });
-function saveSys(key) {
-  const t = $("acards").querySelector(`[data-draft="${key}"]`); if (!t || busy) return;
-  sysOf(key).system = t.value.trim() ? t.value : "";
-  sysEdit.delete(key); keepAgents(); renderSettings(); renderAgents();
-}
-$("acards").addEventListener("keydown", e => {
-  const key = e.target.dataset?.draft; if (!key) return;
-  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); saveSys(key); }
-  else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); sysEdit.delete(key); renderAgents(); $("acards").querySelector(`[data-sys="${key}"]`)?.focus(); }
+// Esc closes the + Add tool menu first, then cancels the edit. A click outside the menu closes it.
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape" || !edit) return;
+  e.preventDefault();
+  if (addOpen) { addOpen = false; renderAgents(); $("acards").querySelector("[data-add]")?.focus(); } else closeEdit(false);
 });
-$("acards").addEventListener("input", e => { if (e.target.dataset?.draft) fit(e.target); });
-// The + Add tool menu closes on a click outside it, and on Escape.
-document.addEventListener("click", e => { if (addOpen != null && !e.target.closest(".add-wrap")) { addOpen = null; renderAgents(); } });
-document.addEventListener("keydown", e => { if (e.key === "Escape" && addOpen != null) { const i = addOpen; addOpen = null; renderAgents(); $("acards").querySelector(`[data-add="${i}"]`)?.focus(); } });
-$("resetAgents").onclick = () => { if (busy) return; A = copy(AGENTS_DEFAULT); sysEdit.clear(); addOpen = null; keepAgents(); renderSettings(); renderAgents(); };
+document.addEventListener("click", e => { if (addOpen && !e.target.closest(".tmenu, [data-add]")) { addOpen = false; renderAgents(); } });
+$("resetAgents").onclick = () => { if (busy) return; A = copy(AGENTS_DEFAULT); edit = null; addOpen = false; keepAgents(); renderSettings(); renderAgents(); };
 $("sendBtn").onclick = () => busy ? ctrl?.abort() : send();
 $("msg").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
 const growMsg = Composer.autoGrow($("msg"));
@@ -831,7 +867,7 @@ function setTab(v) {
   if (v === "patterns") renderPatterns();
 }
 document.querySelectorAll(".tabs [data-tab]").forEach(b => b.onclick = () => setTab(b.dataset.tab));
-$("resetAll").onclick = () => { if (busy) return; Object.assign(S, S_DEFAULT); keep(); A = copy(AGENTS_DEFAULT); sysEdit.clear(); addOpen = null; keepAgents(); turns = []; closed.clear(); $("error").textContent = ""; renderAll(); renderAgents(); };
+$("resetAll").onclick = () => { if (busy) return; Object.assign(S, S_DEFAULT); keep(); A = copy(AGENTS_DEFAULT); edit = null; addOpen = false; keepAgents(); turns = []; closed.clear(); $("error").textContent = ""; renderAll(); renderAgents(); };
 
 // ---- Tooltip: one shared box for every element with data-tip (as on the Planning page).
 const tip = Object.assign(document.createElement("div"), { id: "tip", role: "tooltip" });
