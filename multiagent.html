@@ -231,7 +231,6 @@
   .a-hd label.on input:checked + .sw { background: var(--primary); }
   .a-hd label.on input:checked + .sw::after { transform: translateX(14px); }
   .a-hd label.on input:focus-visible + .sw { outline: 2px solid var(--primary); outline-offset: 2px; }
-  .badge { font: 500 11px/18px var(--sans); padding: 0 7px; border-radius: 9px; white-space: nowrap; background: var(--paper-2); color: var(--ink-2); }
   .acard .copy { width: 28px; height: 28px; }
   .a-bd { padding: 14px 16px; font-size: 13px; color: var(--ink-2); }
   .tv-row { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; padding: 12px 0; }
@@ -323,7 +322,7 @@
   <a href="/skills.html" title="Skills: instructions the model loads when a task needs them"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span>Skills</span></a>
   <a href="/planning.html" title="Planning: how an agent plans and works through a task, step by step"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg><span>Planning</span></a>
   <a href="/evaluation.html" title="Evaluation: how well an agent does a task, and how often"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg><span>Evaluation</span></a>
-  <a href="/multiagent.html" aria-current="page" title="Multi-agent: an orchestrator agent with subagents as tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-2h12v2"/></svg><span>Multi-agent</span></a>
+  <a href="/multiagent.html" aria-current="page" title="Multi-agent systems: orchestrating agents. A lead agent gives the work to subagents, and uses each one as a tool."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-2h12v2"/></svg><span>Multi-agent</span></a>
   <a href="/settings.html" class="side-foot" title="Settings: model formats, embedding prefixes and LM Studio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></a>
 </nav>
 <div class="app">
@@ -340,7 +339,7 @@
   </header>
 
   <section class="composer" aria-label="About">
-    <div class="lede">A playground for a multi-agent system: an orchestrator agent uses subagents as its tools. Ask a question, and see which subagent it asks, what that subagent does, and what comes back.
+    <div class="lede">A playground for a multi-agent system with the orchestrator-worker pattern: a lead agent, the orchestrator, gives the work to subagents, and uses each one as a tool. Ask a question, and see which subagent it asks, what that subagent does, and what comes back.
       <details class="more"><summary>How it works</summary>
         <p>This is a <b>centralized</b> multi-agent system: one <b>orchestrator</b> gives the work to <b>subagents</b>. Each subagent is a complete agent with its own tools and its own loop. The orchestrator does not see those tools. It sees each subagent as one tool, for example <code>ask_math_agent(question)</code>, with a description. So no new framework is needed: a subagent is a tool call that runs an agent.</p>
         <ol class="how">
@@ -427,12 +426,12 @@
 
   <div class="tabpane" id="pane-patterns" role="tabpanel" hidden>
   <section class="panel" aria-label="Patterns">
-    <div class="panel-head"><h2>Patterns</h2><span class="sub">How agents can be organized. This page uses the first one: centralized.</span></div>
+    <div class="panel-head"><h2>Patterns</h2><span class="sub">How agents can be organized. This page uses the first one: centralized, also called orchestrator-worker.</span></div>
     <div class="pats" id="pats"></div>
     <div class="pat-tbl"><table class="res">
       <thead><tr><th class="task">Pattern</th><th class="task">Who directs the work</th><th class="task">Good</th><th class="task">Bad</th></tr></thead>
       <tbody>
-        <tr><td class="task"><b>Centralized</b><span>This page</span></td><td class="task">One orchestrator gives the tasks to the other agents.</td><td class="task">Easy to build and to manage. The pattern that is used most.</td><td class="task">When the orchestrator fails, the whole system fails: it decides what each subagent gets.</td></tr>
+        <tr><td class="task"><b>Centralized</b><span>Orchestrator-worker · this page</span></td><td class="task">One orchestrator gives the tasks to the other agents.</td><td class="task">Easy to build and to manage. The pattern that is used most.</td><td class="task">When the orchestrator fails, the whole system fails: it decides what each subagent gets.</td></tr>
         <tr><td class="task"><b>Decentralized</b></td><td class="task">No leader: the agents share the work and talk to each other.</td><td class="task">Stable: the system keeps working when one agent fails. To scale, add agents.</td><td class="task">Needs many capable agents and much communication, so it costs more.</td></tr>
         <tr><td class="task"><b>Hierarchical</b></td><td class="task">Layers: each level directs the level below it, as in a company.</td><td class="task">Clear, specialized roles; the work is spread over the levels.</td><td class="task">Complex, and it needs the most communication.</td></tr>
         <tr><td class="task"><b>Federated</b></td><td class="task">Groups of agents in separate organizations share only their results, not their data.</td><td class="task">Keeps the data of each organization private; each group can follow its own rules.</td><td class="task">Needs shared standards, which are often not there yet.</td></tr>
@@ -718,7 +717,7 @@ function renderAgents() {
   const row = (label, val, tip) => `<div class="tv-row"><span class="tv-lbl">${label}${tip ? `<span class="info sm" tabindex="0" data-tip-title="${label}" data-tip="${tip}">i</span>` : ""}</span><div class="tv-val">${val}</div></div>`;
   const head = (key, name, sub) => `<div class="a-hd">`
     + (sub ? `<label class="on" title="${sub.on ? "On: the orchestrator can ask this subagent" : "Off: the orchestrator does not get this subagent"}"><input type="checkbox" role="switch" data-on="${sub.id}"${sub.on ? " checked" : ""}${dis} aria-label="${esc(name)}"><span class="sw"></span></label>` : "")
-    + `<span class="nm">${esc(name)}</span><span class="badge">${sub ? "Subagent" : "Gets your question"}</span>`
+    + `<span class="nm">${esc(name)}</span><span class="badge">${sub ? "Subagent" : "Lead agent"}</span>`
     + `<span class="right">${edit?.key === key ? "" : `<button type="button" class="copy" data-edit="${key}" title="Edit" aria-label="Edit ${esc(name)}"${dis || (edit ? " disabled" : "")}>${ICON_EDIT}</button>`}</span></div>`;
   const chip = (name, x) => { const ok = TOOLS.some(t => t.name === name);
     return `<span class="tchip${ok ? "" : " missing"}"${ok ? "" : ` title="Not on the Tools page any more: the agent does not get it"`}><code>${esc(name)}</code>${x ? `<button type="button" data-rm="${esc(name)}" aria-label="Remove ${esc(name)}">×</button>` : ""}</span>`; };
@@ -785,8 +784,8 @@ function renderPatterns() {
   const org = (x, name) => `<rect class="org" x="${x}" y="22" width="100" height="128" rx="8"/><text class="s" x="${x + 50}" y="12">${name}</text>`
     + ln(x + 50, 58, x + 50, 112) + box(x + 50, 58, 76, "Agent") + box(x + 50, 112, 76, "Agent");
   const fed = org(10, "Organization A") + org(190, "Organization B") + ln(110, 86, 190, 86) + `<text class="s" x="150" y="76">summary</text>`;
-  const card = (title, sub, body, here) => `<div class="pat${here ? " here" : ""}"><h3>${title}${here ? `<span class="badge blue">This page</span>` : ""}</h3>${body}<p>${sub}</p></div>`;
-  $("pats").innerHTML = card("Centralized", "One agent directs the others.", svg(140, cen, "Centralized: an orchestrator over its subagents"), true)
+  const card = (title, sub, body, here) => `<div class="pat${here ? " here" : ""}"><h3>${title}${here ? `<span class="badge blue">Chat and Agents tabs</span>` : ""}</h3>${body}<p>${sub}</p></div>`;
+  $("pats").innerHTML = card("Centralized · orchestrator-worker", "One agent directs the others.", svg(140, cen, "Centralized: an orchestrator over its subagents"), true)
     + card("Decentralized", "No leader: the agents share the work.", svg(150, dec, "Decentralized: four agents linked to each other"))
     + card("Hierarchical", "Layers: each level directs the one below.", svg(152, hie, "Hierarchical: a lead, two managers, four agents"))
     + card("Federated", "Groups share their results, not their data.", svg(155, fed, "Federated: two organizations that share only a summary"));
