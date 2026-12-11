@@ -482,6 +482,27 @@ const AGENTS_DEFAULT = {
       system: "You are a web agent. Get live data with your tools: never answer from memory. Use the exact input format that each tool asks for, for example BTC-CAD for a coin price and 3-letter codes like USD for a currency. Answer with the value from the tool, its unit, and its date if the tool gives one. Do no math: if the question needs a calculation, give the raw value and say which calculation is still needed." },
   ],
 };
+// The orchestrator has no system prompt by default: a run shows how it orchestrates with only the tool descriptions.
+// "Use example prompt" (in edit mode) puts this one in the box (one worked example, with other numbers than the examples of the page), so
+// you can compare a run with and without it. Its numbers are worked out from today's date, so they stay correct.
+function orchExample() {
+  const now = new Date(), y = now.getFullYear() + 2, end = `${y}-06-30`;
+  const days = Math.round((Date.UTC(y, 5, 30) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+  const n = x => x.toLocaleString("en-US");
+  return `You are an orchestrator. Your subagents do the work: you never answer from memory, never guess a date, a price or a rate, and never do math yourself.
+
+Work in steps. Ask one subagent at a time, and wait for its answer before the next step. Each subagent sees only your question, so put every fact it needs in that question, including the answers of earlier steps.
+
+Example (other numbers than in a real question):
+User: If I walk 3 km per day from today until June 30, ${y}, how many km is that?
+Step 1: ask_date_agent(question: "How many days are there from today until ${end}?")
+Answer: ${days}
+Step 2: ask_math_agent(question: "What is ${days} × 3?")
+Answer: ${days * 3}
+Final answer: You will walk ${n(days * 3)} km in ${n(days)} days.
+
+If a subagent gives no answer or an error, ask it again with a clearer question. When all steps are done, give the final answer in one or two sentences, with the numbers from the subagents.`;
+}
 // The defaults of an earlier version. A saved agent that still has one of them gets the new default.
 const OLD_DEFAULTS = {
   math: { description: "Delegate to the math specialist.", system: "" },
@@ -665,7 +686,8 @@ function renderSettings() {
   document.querySelectorAll(".starter").forEach(b => b.disabled = busy);
 }
 // ---- Agents tab: one card per agent. Tools are chips; + Add tool opens a menu of the other tools, in two groups.
-// A system prompt: + Add when empty, else its text with Edit; in edit mode a box with Save and Cancel (no autosave).
+// A system prompt: its text (or "No system prompt") with Edit; in edit mode a box with Save and Cancel (no autosave),
+// and for the orchestrator Use example prompt, which puts the example in the box.
 const sysEdit = new Set();   // the system prompts in edit mode (Save, Cancel): "orch" or "sub.<i>"
 const sysOf = key => key === "orch" ? A.orchestrator : A.subs[+key.split(".")[1]];
 let addOpen = null;          // the subagent whose + Add tool menu is open, else null
@@ -676,9 +698,11 @@ function renderAgents() {
   const ta = (k, v, label) => `<textarea class="field" rows="2" data-edit="${k}" aria-label="${esc(label)}"${dis}>${esc(v)}</textarea>`;
   const sysRow = (key, v, name) => `<div class="kv"><span>System prompt</span>` + (sysEdit.has(key)
     ? `<span class="sys-edit"><textarea class="field" rows="3" data-draft="${key}" aria-label="System prompt of ${esc(name)}" placeholder="For example: You are a careful assistant. Use your tools for every step."${dis}>${esc(v)}</textarea>`
-      + `<span class="sys-btns"><button type="button" class="btn small" data-save="${key}"${dis}>Save</button><button type="button" class="btn ghost small" data-cancel="${key}">Cancel</button><span class="hint-s">Ctrl/⌘ + Enter saves · Esc cancels</span></span></span>`
-    : v.trim() ? `<span class="sys-view"><span class="txt">${esc(v)}</span><button type="button" class="add-sys" data-sys="${key}"${dis}>Edit</button></span>`
-    : `<button type="button" class="add-sys" data-sys="${key}"${dis}>+ Add</button>`) + `</div>`;
+      + `<span class="sys-btns"><button type="button" class="btn small" data-save="${key}"${dis}>Save</button><button type="button" class="btn ghost small" data-cancel="${key}">Cancel</button>`
+      + (key === "orch" ? `<button type="button" class="btn ghost small" data-example="1"${dis} title="Put a prompt with one worked example of the steps in the box. Run an example message with and without it, and compare the traces.">Use example prompt</button>` : "")
+      + `<span class="hint-s">Ctrl/⌘ + Enter saves · Esc cancels</span></span></span>`
+    : `<span class="sys-view">${v.trim() ? `<span class="txt">${esc(v)}</span>` : `<span class="hint-s">${key === "orch" ? "No system prompt. Run an example first, then add a prompt and compare." : "No system prompt"}</span>`}`
+      + `<button type="button" class="add-sys" data-sys="${key}"${dis}>Edit</button></span>`) + `</div>`;
   const chip = (i, name) => { const ok = TOOLS.some(t => t.name === name);
     return `<span class="tchip${ok ? "" : " missing"}"${ok ? "" : ` title="Not on the Tools page any more: the agent does not get it"`}><code>${esc(name)}</code><button type="button" data-rm="${i}.${esc(name)}" aria-label="Remove ${esc(name)}"${dis}>×</button></span>`; };
   const menu = (i, s) => {
@@ -742,6 +766,7 @@ $("acards").addEventListener("click", e => {
   const { sys, rm, add, pick } = b.dataset;
   if (sys) { sysEdit.add(sys); renderAgents(); const t = $("acards").querySelector(`[data-draft="${sys}"]`); t?.focus(); t?.setSelectionRange(t.value.length, t.value.length); return; }
   if (b.dataset.save) return saveSys(b.dataset.save);
+  if (b.dataset.example) { const t = $("acards").querySelector('[data-draft="orch"]'); if (t) { t.value = orchExample(); fit(t); t.focus(); } return; }   // saved only with Save
   if (b.dataset.cancel) { sysEdit.delete(b.dataset.cancel); renderAgents(); return; }
   if (add != null) { addOpen = addOpen === +add ? null : +add; renderAgents(); $("acards").querySelector(".tmenu button")?.focus(); return; }
   if (rm || pick) {
