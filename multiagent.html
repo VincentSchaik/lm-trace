@@ -156,6 +156,17 @@
   /* ---- Multi-agent page ---- */
   .sysrow:first-of-type { border-top: 1px solid var(--paper-2); }
   .sub-list { display: grid; gap: 8px; padding: 2px 0 14px 26px; }
+  /* Orchestrator row: what is set now, as label and value lines (as on the Agents tab); a grey hint where it is set */
+  .orch-kv { display: grid; grid-template-columns: 110px auto minmax(0, 1fr); gap: 6px 14px; align-items: baseline; padding: 2px 18px 14px 26px; font-size: 13px; }
+  .orch-kv .k { color: var(--ink-3); font-size: 12.5px; }
+  .orch-kv .v { color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
+  .orch-kv .v code { display: inline-block; font-size: 12.5px; overflow-wrap: normal; }   /* a tool name wraps as a whole */
+  .orch-kv .v code:not(:last-child) { margin-right: 10px; }
+  .orch-kv .h { color: var(--ink-3); font-size: 12px; }
+  /* A narrow window: the stats wrap as whole pairs, with no indent; a label never parts from its number */
+  .stats-row .stats { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 14px; }
+  .stats-row .stats > span { white-space: nowrap; }
+  .stats-row .stats > span + span { margin-left: 0; }
   .sub-line { display: flex; align-items: center; gap: 10px; font-size: 13.5px; }
   .sub-line b { font-weight: 600; color: var(--ink); }
   .sub-line .k { color: var(--ink-3); font-size: 12.5px; }
@@ -181,15 +192,32 @@
   .agent.sub > summary { background: transparent; }
   /* A narrow window: the header wraps, as on the Evaluation page */
   @media (max-width: 860px) { .top { flex-wrap: wrap; height: auto; padding: 12px 0; } }
-  @media (max-width: 640px) { .agent.sub { margin-left: 12px; } .st { grid-template-columns: 54px 70px minmax(0, 1fr); } .acard .kv { grid-template-columns: minmax(0, 1fr); gap: 4px; } .sub-line { flex-wrap: wrap; row-gap: 2px; } }
-  /* The message box */
-  .box { display: grid; gap: 8px; padding: 12px 18px 16px; border-top: 1px solid var(--line); }
-  .box-row { display: flex; gap: 8px; align-items: flex-end; }
-  .box-row textarea { flex: 1; }
-  #sendBtn { min-width: 72px; }   /* Send and Stop: the same width */
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12.5px; color: var(--ink-3); }
-  .chip { border: 1px solid var(--line); background: var(--field); border-radius: 999px; padding: 3px 10px; font: 12.5px var(--sans); color: var(--ink-2); cursor: pointer; }
-  .chip:hover { color: var(--ink); border-color: var(--stone-2); }
+  @media (max-width: 640px) { .orch-kv { grid-template-columns: minmax(0, 1fr); gap: 2px; padding-right: 0; } .orch-kv > .h:empty { display: none; } .orch-kv > .k:not(:first-child) { margin-top: 8px; }
+    .agent.sub { margin-left: 12px; } .st { grid-template-columns: 54px 70px minmax(0, 1fr); } .acard .kv { grid-template-columns: minmax(0, 1fr); gap: 4px; } .sub-line { flex-wrap: wrap; row-gap: 2px; } }
+  /* The message box: the shared box of composer.css, in its own card, as on the Planning page */
+  .sendbar { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+  #pane-chat:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }   /* the chat card, then the message card */
+  .cbox-top:has(.input-tools) .cbox-input { padding-right: 44px; }   /* one button: Copy */
+  .copy {
+    flex: none; display: inline-grid; place-items: center; width: 30px; height: 30px; margin: 0; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px; cursor: pointer; color: var(--ink-2);
+    background: var(--field); box-shadow: 0 1px 0 rgba(var(--shadow-rgb), .06);
+    transition: color .15s, background .15s, border-color .15s;
+  }
+  .copy svg { width: 15px; height: 15px; }
+  .copy:hover { color: var(--ink); border-color: var(--stone-2); background: var(--input-bg); }
+  .copy:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+  .copy.done { color: var(--on-primary); background: var(--primary); border-color: var(--primary); }
+  /* Examples: chips below the message box. A click fills the box; you send it. */
+  .starters { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 4px 2px 0; }
+  .starter {
+    font: 500 13px var(--sans); color: var(--ink-2); background: var(--field); cursor: pointer;
+    border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; white-space: nowrap;
+    box-shadow: 0 1px 0 rgba(var(--shadow-rgb), .06); transition: color .15s, border-color .15s, background .15s;
+  }
+  .starter:hover { color: var(--ink); border-color: var(--stone-2); background: var(--input-bg); }
+  .starter:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+  .starter:disabled { opacity: .5; cursor: default; }
   /* Agents tab: one card per agent */
   .acards { display: grid; gap: 12px; padding: 14px 18px 18px; }
   .acard { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: grid; gap: 10px; }
@@ -294,7 +322,7 @@
     <div class="opts sysrow">
       <details class="opt">
         <summary><span class="chev"></span><span class="opt-title">Orchestrator</span><span class="opt-state" id="stOrch"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Orchestrator" data-tip="The agent that gets your question. Its tools are the subagents that are on: one tool for each. Edit its system prompt on the Agents tab.">i</span></span></summary>
-        <div class="sampling"><div class="ctl ctl-model"><div class="ctl-label"><span>Model</span></div><div class="ctl-row"><div id="orchPick"></div></div></div></div>
+        <div class="orch-kv" id="orchKv"></div>
       </details>
     </div>
     <div class="opts sysrow">
@@ -331,11 +359,18 @@
       </details>
     </div>
     <div class="log" id="log" aria-live="polite"></div>
-    <div class="error" id="error" role="alert"></div>
-    <div class="box">
-      <div class="box-row"><textarea id="msg" class="field" rows="1" placeholder="Type a message, or choose an example below." aria-label="Message"></textarea><button type="button" class="btn" id="sendBtn">Send</button></div>
-      <div class="chips" id="chips"></div>
+    <div class="stats-row"><span class="stats" id="stats"></span></div>
+  </section>
+  <section class="panel sendbar" aria-label="Your message">
+    <div class="cbox">
+      <div class="cbox-top"><textarea id="msg" class="cbox-input" rows="1" placeholder="Ask something, or select an example." title="Enter sends the message. Shift + Enter adds a line." aria-label="Message"></textarea><div class="input-tools"><button type="button" class="copy" id="copyMsg" title="Copy the message" aria-label="Copy the message"></button></div></div>
+      <div class="cbox-bar">
+        <div id="orchPick" class="grow"></div>
+        <button id="sendBtn" class="send-round" aria-label="Send"></button>
+      </div>
     </div>
+    <div class="starters" id="starters" role="group" aria-label="Examples"></div>
+    <div class="error" id="error" role="alert"></div>
   </section>
   </div>
 
@@ -421,7 +456,7 @@ async function loadModels() {
 }
 for (const [id, store] of [["orchModel", "maOrch"], ["subModel", "maSub"]])
   $(id).onchange = () => { try { localStorage.setItem(store, $(id).value); } catch {} renderSettings(); };
-Composer.picker({ select: $("orchModel"), mount: $("orchPick"), label: "Orchestrator model", align: "left", isBusy: () => busy, onError: m => { $("error").textContent = m; } });
+Composer.picker({ select: $("orchModel"), mount: $("orchPick"), label: "Orchestrator model", isBusy: () => busy, onError: m => { $("error").textContent = m; } });
 Composer.picker({ select: $("subModel"), mount: $("subPick"), label: "Subagent model", align: "left", isBusy: () => busy, onError: m => { $("error").textContent = m; } });
 const modelText = k => k ? `${k}${Composer.reasonOf(k) ? ` · Reasoning ${Composer.reasonOf(k)}` : ""}` : "no model";
 
@@ -469,7 +504,7 @@ async function send(text) {
   $("error").textContent = "";
   if (!om || !sm) { $("error").textContent = "Select a model."; return; }
   if (!onSubs().length) { $("error").textContent = "Turn on a subagent: the orchestrator has no tools."; return; }
-  $("msg").value = ""; Composer.autoGrow?.($("msg"));
+  $("msg").value = ""; growMsg();
   const turn = { q, at: Date.now(), orch: { agent: "Orchestrator", model: om, steps: [] }, live: null };
   turns.push(turn); busy = true; ctrl = new AbortController(); renderAll();
   const base = { planner: "native", temperature: S.temp, maxTokens: S.maxTokens, maxCalls: S.maxCalls, chat: body => chat(body, ctrl.signal) };
@@ -534,7 +569,18 @@ function turnHtml(t, i) {
   return `<div class="turn"><div class="you">${esc(t.q)}</div>${agentHtml(orch, String(i), false, live && !t.live && t.orch.answer == null)}${ans}`
     + (live ? "" : `<div class="tstats">${plural(all.length, "agent run")} · ${plural(calls, "model call")} (orchestrator ${t.orch.steps.filter(s => s.kind === "reply").length}) · ${plural(tools, "tool call")} · ${tokens.toLocaleString()} tokens${t.ms ? ` · ${dur(t.ms)}` : ""}</div>`) + `</div>`;
 }
+// The stats of the whole chat, at the bottom of the chat card, as on the Planning page.
+function renderStats() {
+  const runs = turns.flatMap(t => runsOf(t.orch).concat(t.live ? [t.live] : []));
+  const n = f => runs.reduce((a, r) => a + r.steps.filter(f).length, 0);
+  const tokens = runs.reduce((a, r) => a + (r.usage?.tokens || 0), 0);
+  $("stats").innerHTML = `<span title="The agent runs of this chat: the orchestrator once for each message, and each subagent each time it is asked">Agent runs <b>${runs.length}</b></span>`
+    + `<span title="The model calls of all agents in this chat">Model calls <b>${n(s => s.kind === "reply")}</b></span>`
+    + `<span title="The calls of the built-in tools (not the subagent calls): the harness ran each one">Tool calls <b>${n(s => s.kind === "tool" && !s.sub)}</b></span>`
+    + `<span title="The tokens of all finished agent runs in this chat: prompt and reply">Tokens <b>${tokens.toLocaleString()}</b></span>`;
+}
 function renderLog() {
+  renderStats();
   $("log").innerHTML = turns.length ? turns.map(turnHtml).join("") : `<p class="none">Ask the orchestrator a question. Its trace shows each subagent that it asks, and what that subagent does.</p>`;
 }
 $("log").addEventListener("toggle", e => { const d = e.target; if (d.matches?.("details.agent")) { if (d.open) closed.delete(d.dataset.key); else closed.add(d.dataset.key); } }, true);
@@ -547,11 +593,17 @@ function renderSettings() {
   sl("maxCalls", S.maxCalls, 1, 20);
   const subs = onSubs();
   $("stOrch").textContent = `${modelText($("orchModel").value)} · tools: ${subs.map(s => s.tool).join(", ") || "none"}`;
+  const line = A.orchestrator.system.trim().split("\n")[0], sys = line.length > 80 ? line.slice(0, 79) + "…" : line;   // its first line, short
+  const kv = (k, v, h = "") => `<span class="k">${k}</span><span class="v">${v}</span><span class="h">${h}</span>`;
+  $("orchKv").innerHTML = kv("Model", esc(modelText($("orchModel").value)), "Select it in the message box.")
+    + kv("Tools", subs.map(s => `<code>${esc(s.tool)}(question)</code>`).join("") || "None: turn on a subagent.")
+    + kv("System prompt", sys ? esc(sys) : `<span class="h">No system prompt</span>`, "Edit it on the Agents tab.");
   $("stSubs").textContent = (A.subs.map(s => `${s.name} (${s.on ? s.tools.join(", ") || "no tools" : "off"})`).join(" · ")) + ` · ${modelText($("subModel").value)}`;
   $("stInf").textContent = `Temperature ${(+S.temp).toFixed(1)} · Max tokens ${S.maxTokens.toLocaleString()}`;
   $("stHarness").textContent = `Max model calls ${S.maxCalls} per agent`;
   $("subList").innerHTML = A.subs.map(s => `<label class="sub-line"><input type="checkbox" data-on="${s.id}"${s.on ? " checked" : ""}${busy ? " disabled" : ""}><b>${esc(s.name)}</b><code>${esc(s.tool)}</code><span class="k">tools: ${esc(s.tools.join(", ") || "none")}</span></label>`).join("");
-  $("sendBtn").textContent = busy ? "Stop" : "Send";
+  Composer.setSend($("sendBtn"), busy, { key: "Enter", stop: "Stop the run" });
+  document.querySelectorAll(".starter").forEach(b => b.disabled = busy);
 }
 function renderAgents() {
   $("resetAgents").disabled = busy;
@@ -612,11 +664,31 @@ $("acards").addEventListener("change", e => {
 });
 $("resetAgents").onclick = () => { if (busy) return; A = copy(AGENTS_DEFAULT); keepAgents(); renderSettings(); renderAgents(); };
 $("sendBtn").onclick = () => busy ? ctrl?.abort() : send();
-$("msg").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
-$("msg").addEventListener("input", () => fit($("msg")));
-const EXAMPLES = ["If I save €4 per day until 2030, how much will I have?", "What is (4.6 + 6.685) x 4, and then subtract 3.14 from the result?", "How many days are left until New Year's Day?"];
-$("chips").innerHTML = `<span>Examples:</span>` + EXAMPLES.map((x, i) => `<button type="button" class="chip" data-ex="${i}">${esc(x)}</button>`).join("");
-$("chips").onclick = e => { const b = e.target.closest("[data-ex]"); if (b && !busy) send(EXAMPLES[+b.dataset.ex]); };
+$("msg").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
+const growMsg = Composer.autoGrow($("msg"));
+// Examples: a short name; the tooltip shows the whole message. A click puts the message in the box; you send it.
+const EXAMPLES = [
+  { name: "Save €4 a day", msg: "If I save €4 per day until 2030, how much will I have?", tip: "Needs both subagents: the date agent for the days, the math agent for the money." },
+  { name: "Two math steps", msg: "What is (4.6 + 6.685) x 4, and then subtract 3.14 from the result?", tip: "Needs only the math agent, with three tool calls in order." },
+  { name: "Days to New Year", msg: "How many days are left until New Year's Day?", tip: "Needs only the date agent: today, then days_between." },
+];
+$("starters").replaceChildren(...EXAMPLES.map(x => {
+  const b = Object.assign(document.createElement("button"), { type: "button", className: "starter", textContent: x.name, title: `${x.msg}\n\n${x.tip}` });
+  b.onclick = () => { if (busy) return; $("msg").value = x.msg; growMsg(); $("msg").focus(); };
+  return b;
+}));
+// Copy the message: the check mark shows for a second.
+const ICON_COPY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>';
+const ICON_DONE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+$("copyMsg").innerHTML = ICON_COPY;
+$("copyMsg").addEventListener("mousedown", e => e.preventDefault());
+$("copyMsg").onclick = async () => {
+  const b = $("copyMsg"), text = $("msg").value;
+  if (!text) return;
+  try { await navigator.clipboard.writeText(text); } catch { return; }
+  b.innerHTML = ICON_DONE; b.classList.add("done"); clearTimeout(b._t);
+  b._t = setTimeout(() => { b.innerHTML = ICON_COPY; b.classList.remove("done"); }, 1000);
+};
 // The Reasoning switch in a model menu fires no change event: draw the states again after a click.
 document.addEventListener("click", () => requestAnimationFrame(renderSettings));
 
@@ -625,6 +697,7 @@ function setTab(v) {
   document.querySelectorAll(".tabs [data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === v));
   for (const p of ["chat", "agents", "patterns"]) $("pane-" + p).hidden = v !== p;
   if (v === "agents") renderAgents();
+  if (v === "chat") renderSettings();   // the Orchestrator row shows a system prompt edited on the Agents tab
   if (v === "patterns") renderPatterns();
 }
 document.querySelectorAll(".tabs [data-tab]").forEach(b => b.onclick = () => setTab(b.dataset.tab));
