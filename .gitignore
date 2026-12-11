@@ -42,3 +42,8 @@ rag-prompts.json
 plan-chats/
 plan-prompts.json
 reflexion-memory/
+
+# The Evaluation page: your benchmarks (the built-in ones are in evaluate.js) and your runs.
+eval-benchmarks/
+eval-runs/
+
