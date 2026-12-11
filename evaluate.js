@@ -237,7 +237,7 @@ Thank you, Supplier Billing`;
   function mean(sums) {
     const ok = sums.filter(s => s.n);
     const avg = key => ok.length && ok.every(s => s[key] != null) ? ok.reduce((a, s) => a + s[key], 0) / ok.length : null;
-    return { p1: avg("p1"), pk: avg("pk"), phk: avg("phk") };
+    return { p1: avg("p1"), pk: avg("pk"), phk: avg("phk"), ms: avg("ms") };
   }
 
   // ---- The agent: a new one for each sample. The harness loop of the Planning page, without the page.
@@ -373,14 +373,18 @@ To use a tool, respond with JSON: {"tool": "name", "kwargs": {"param": "value"}}
     const why = pass ? e.rationale
       : e.verdict === "PASS" ? `The judge says PASS, but ${failed.join(", ")} FAIL: ${e.rationale}`
       : `${failed.join(", ") || e.failed_criterion}: ${e.rationale}`;
-    return { pass, score: pass ? 1 : 0, why, criteria: e.criteria };
+    // Partial credit: the share of the criteria that pass (no criteria: 1 for a pass, else 0).
+    const crit = e.criteria || [], score = crit.length ? crit.filter(c => c.result === "PASS").length / crit.length : pass ? 1 : 0;
+    return { pass, score, why, criteria: e.criteria };
   }
 
   // Sum of one task (a row of the table): the passes of the samples that finished.
   function summary(cells, k) {
     const done = cells.filter(c => c && c.pass != null), n = done.length, c = done.filter(x => x.pass).length;
     const kk = Math.min(k, n);
-    return { n, c, k: kk, p1: n ? c / n : null, pk: n ? passAtK(n, c, kk) : null, phk: n ? passHatK(n, c, kk) : null };
+    // ms: the mean score (partial credit, 0 to 1). A trial with no score counts 1 for a pass, else 0.
+    const ms = n ? done.reduce((a, x) => a + (x.score ?? (x.pass ? 1 : 0)), 0) / n : null;
+    return { n, c, k: kk, p1: n ? c / n : null, pk: n ? passAtK(n, c, kk) : null, phk: n ? passHatK(n, c, kk) : null, ms };
   }
 
   const api = { comb, passAtK, passHatK, exactMatch, JUDGE_PROMPT, JUDGE_PASS, parseScore, attackCheck,

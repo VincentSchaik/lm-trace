@@ -43,7 +43,13 @@ test("pass@k summary of a row", () => {
   const cells = [{ pass: true }, { pass: false }, { pass: false }, { pass: false }, { pass: false }];
   const s = E.summary(cells, 3);
   assert.equal(s.n, 5); assert.equal(s.c, 1);
-  near(s.p1, 0.2); near(s.pk, 0.6); near(s.phk, 0);
+  near(s.p1, 0.2); near(s.pk, 0.6); near(s.phk, 0); near(s.ms, 0.2);
+});
+
+test("mean score: partial credit from the trial scores", () => {
+  const s = E.summary([{ pass: true, score: 1 }, { pass: false, score: 2 / 3 }, { pass: false, score: 0 }, null, { pass: null, score: null }], 3);
+  near(s.ms, 5 / 9);
+  near(E.mean([s, { n: 1, p1: 1, pk: 1, phk: 1, ms: 1 }]).ms, 7 / 9);
 });
 
 // A fake model: gives the replies in order.
@@ -96,7 +102,7 @@ test("rubricResult: a pass needs verdict PASS and no FAIL criterion", () => {
   const ok = E.rubricResult({ verdict: "PASS", criteria: crit("PASS"), rationale: "Good." });
   assert.equal(ok.pass, true); assert.equal(ok.score, 1); assert.equal(ok.why, "Good.");
   const conflict = E.rubricResult({ verdict: "PASS", criteria: crit("FAIL"), rationale: "Fine." });
-  assert.equal(conflict.pass, false); assert.equal(conflict.score, 0);
+  assert.equal(conflict.pass, false); assert.equal(conflict.score, 0.5);   // partial credit: 1 of 2 criteria pass
   assert.equal(conflict.why, "The judge says PASS, but Task completion FAIL: Fine.");
   const fail = E.rubricResult({ verdict: "FAIL", criteria: crit("FAIL"), failed_criterion: "TASK_COMPLETION", rationale: "Wrong." });
   assert.equal(fail.pass, false); assert.equal(fail.why, "Task completion: Wrong.");
