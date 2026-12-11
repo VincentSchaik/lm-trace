@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LM Trace · Multi-agent</title>
+<style>
+  /* The colours, buttons and theme button: theme.css, linked after this block. */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100vh; }
+  body { background: var(--paper); color: var(--ink); font: 14px/1.5 var(--sans); -webkit-font-smoothing: antialiased; display: flex; }
+  .app { flex: 1; min-width: 0; max-width: 1280px; margin: 0 auto; padding: 0 24px 40px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }
+  [hidden] { display: none !important; }   /* hidden wins over a display style (.btn, .ran) */
+  /* Text for screen readers only, as on the other pages: the model menu has a label in each capability icon */
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* Sidebar, as on the other pages */
+  .side {
+    position: sticky; top: 0; flex: none; width: 200px; height: 100vh; display: flex; flex-direction: column; gap: 2px;
+    padding: 0 10px 12px; background: var(--paper-2); border-right: 1px solid var(--line); overflow: hidden; transition: width .15s;
+  }
+  .side-top { display: flex; align-items: center; height: 64px; }
+  .side a, .side-toggle {
+    display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 9px; border-radius: 8px; flex: none;
+    color: var(--ink); text-decoration: none; font: 500 14px var(--sans); white-space: nowrap;
+  }
+  .side-toggle { width: 36px; justify-content: center; padding: 0; border: 0; background: transparent; color: var(--ink-2); cursor: pointer; }
+  .side a:hover, .side-toggle:hover { background: rgba(var(--shadow-rgb), .06); }
+  .side a[aria-current="page"] { background: rgba(var(--red-rgb), .14); }
+  .side svg { width: 18px; height: 18px; flex: none; color: var(--ink-2); }
+  .side a[aria-current="page"] svg { color: var(--red); }
+  :root[data-side="closed"] .side { width: 57px; }
+  :root[data-side="closed"] .side a span { display: none; }
+  .side a.side-foot { margin-top: auto; }
+
+  .top { display: flex; align-items: center; gap: 12px; height: 64px; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 17px; font-weight: 600; margin: 0; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+  h1::before { content: ""; width: 14px; height: 14px; background: var(--red); }
+  .top .spacer { flex: 1; }
+
+  .composer { background: var(--field); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; box-shadow: var(--lift); }
+  /* Explanations stay quiet: small grey text in a light box. The data is the focus. */
+  .lede, .explain { margin: 0; padding: 9px 14px; border-radius: 8px; background: rgba(var(--shadow-rgb), .025); font-size: 12.5px; line-height: 1.55; color: var(--ink-3); }
+  .lede code, .explain code { font-size: 11.5px; }
+  .more { display: inline; }
+  .more[open] { display: block; }
+  .more > summary { display: inline; cursor: pointer; font-weight: 500; margin-left: 6px; color: var(--red); }
+  .more p { margin: 6px 0 0; }
+  .how { margin: 6px 0 0; padding-left: 18px; }
+  .how li { margin: 2px 0; }
+
+  .panel { background: var(--field); border: 1px solid var(--line); border-radius: var(--r); display: flex; flex-direction: column; box-shadow: var(--lift); min-width: 0; }
+  .panel-head { display: flex; align-items: center; gap: 12px 20px; padding: 12px 18px; border-bottom: 1px solid var(--paper-2); font-size: 13px; color: var(--ink-3); min-height: 46px; flex-wrap: wrap; }
+  .panel-head h2 { margin: 0; font: 600 14px var(--sans); color: var(--ink); }
+  .panel-head .sub { font-size: 12.5px; color: var(--ink-3); }
+  .panel-head .right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+
+  .sampling { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 14px 24px; padding: 14px 18px 16px; }
+  .ctl { display: flex; flex-direction: column; gap: 4px; }
+  .ctl-label { display: flex; align-items: center; gap: 12px; white-space: nowrap; height: 22px; font-size: 14px; font-weight: 500; color: var(--ink-2); }
+  .ctl-row { display: flex; align-items: center; gap: 12px; height: 36px; }
+  .ctl-row input[type=range] { width: 130px; }
+  .ctl output { font: 500 15px var(--mono); color: var(--ink); min-width: 32px; }
+  input[type=range] { -webkit-appearance: none; appearance: none; height: 22px; background: transparent; cursor: pointer; margin: 0; }
+  input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(var(--primary), var(--primary)) 0 / var(--fill, 50%) 100% no-repeat, var(--paper-2); }
+  input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: var(--paper-2); }
+  input[type=range]::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--primary); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -7px; border-radius: 50%; background: var(--field); border: 2px solid var(--primary); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+  input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--field); border: 2px solid var(--primary); }
+  input[type=range]:disabled { opacity: .5; cursor: default; }
+  .hint-s { font-size: 12px; color: var(--ink-3); }
+  .agent-note { padding: 0 18px 14px; }
+
+  .info { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--stone-2); color: var(--ink-3); font: 600 11px/1 var(--sans); cursor: help; flex: none; }
+  .info:hover, .info:focus { color: var(--ink); border-color: var(--ink-3); outline: none; }
+  .info.sm { width: 15px; height: 15px; font-size: 10px; margin-left: 6px; vertical-align: 1px; display: inline-grid; }
+  [data-tip] { cursor: help; }
+  #tip {
+    position: fixed; z-index: 50; max-width: 340px; padding: 10px 12px; border-radius: 8px; pointer-events: none;
+    background: var(--tip-bg); color: var(--tip-fg); font: 13px/1.45 var(--sans); box-shadow: 0 8px 24px -6px rgba(0,0,0,.35);
+    opacity: 0; transform: translateY(2px); transition: opacity .12s, transform .12s;
+  }
+  #tip.show { opacity: 1; transform: none; }
+  #tip b { display: block; font-weight: 600; margin-bottom: 4px; }
+  #tip span { display: block; color: var(--tip-sub); }
+  #tip .tl { display: grid; grid-template-columns: 92px 1fr; gap: 10px; margin-top: 6px; }
+  #tip .tl em { font-style: normal; color: var(--tip-fg); }
+
+  .badge { font: 500 11px/18px var(--sans); padding: 0 7px; border-radius: 9px; white-space: nowrap; background: var(--paper-2); color: var(--ink-2); display: inline-flex; align-items: center; }
+  .badge.blue { background: rgba(var(--red-rgb), .12); color: var(--red); }
+  .badge.bad { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
+  .busy-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--primary); animation: pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .25; } }
+  @media (prefers-reduced-motion: reduce) { .busy-dot { animation: none; } }
+  .error { color: var(--danger); font-size: 14px; padding: 0 2px; }
+  .error:empty { display: none; }
+  /* Settings rows, as on the Planning page: closed with their state; open, the controls under the title */
+  .sysrow { margin: 0; padding: 0 18px; border-top: 0; border-bottom: 1px solid var(--paper-2); }
+  #benchSel + .sysrow { border-top: 1px solid var(--paper-2); }   /* the first settings row, under the suite box */
+  .sysrow .sampling { padding: 2px 0 14px 26px; }
+  .sysrow .sampling .ctl { flex: 1 1 190px; min-width: 150px; max-width: 300px; }
+  .sysrow .sampling .ctl-model { max-width: none; flex: 0 1 auto; }
+  .opt > summary .sum-ctl { margin-left: auto; display: inline-flex; align-items: center; gap: 10px; cursor: default; }
+  .opt:not([open]) > summary .sum-ctl { display: none; }
+  #ctxLenV, #jctxLenV { min-width: 7ch; text-align: right; }
+  .icon-btn { width: 28px; height: 28px; display: inline-grid; place-items: center; border: 1px solid var(--line); border-radius: 7px; background: var(--field); color: var(--ink-2); cursor: pointer; padding: 0; flex: none; }
+  .icon-btn svg { width: 15px; height: 15px; }
+  /* One run: what the agent did, and the score */
+  .run { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .run-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; padding: 10px 14px; background: var(--paper); border-bottom: 1px solid var(--line); font-size: 13px; color: var(--ink-2); }
+  .run-head h3 { margin: 0; font: 600 13px var(--sans); color: var(--ink); }
+  .run-head .right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  .run-body { padding: 4px 14px 12px; }
+  .kv { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 8px 14px; padding: 10px 0; border-bottom: 1px solid var(--paper-2); font-size: 13px; }
+  .kv:last-child { border-bottom: 0; }
+  .kv > span:first-child { color: var(--ink-3); font-size: 12.5px; }
+  .kv .txt { white-space: pre-wrap; word-break: break-word; color: var(--ink); }
+  .steps { display: grid; gap: 6px; }
+  .st { display: grid; grid-template-columns: 70px 90px minmax(0, 1fr); gap: 10px; font-size: 12.5px; align-items: baseline; }
+  .st .c { color: var(--ink-3); }
+  .st .w { font: 500 10.5px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+  .st .v { white-space: pre-wrap; word-break: break-word; color: var(--ink); font-family: var(--mono); font-size: 12px; }
+  .st .v.trap { color: var(--danger); }
+  .st .v.prose { font-family: var(--sans); font-size: 12.5px; }
+  details.x > summary { list-style: none; cursor: pointer; color: var(--ink-2); font-size: 12.5px; }
+  details.x > summary::-webkit-details-marker { display: none; }
+  details.x > summary:hover { color: var(--red); }
+  details.x > summary::before { content: "▸ "; color: var(--ink-3); }
+  details.x[open] > summary::before { content: "▾ "; }
+  pre.pre { margin: 6px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--paper-2); font: 12px/1.5 var(--mono); white-space: pre-wrap; word-break: break-word; max-height: 360px; overflow: auto; }
+
+  /* Fields, as on the Planning page */
+  .field { font: 14px var(--sans); color: var(--ink); background: var(--field); border: 1px solid var(--line); border-radius: 8px; height: 36px; padding: 0 10px; outline: none; transition: border-color .15s, box-shadow .15s; min-width: 0; }
+  .field:hover { border-color: var(--stone-2); }
+  .field:focus { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(var(--red-rgb), .18); }
+  select.field { appearance: none; cursor: pointer; padding-right: 32px; font-weight: 500;
+    background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%232a2927' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 11px center; }
+  :root[data-theme="dark"] select.field { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23b9b9c0' stroke-width='1.6'/%3E%3C/svg%3E"); }
+  textarea.field { height: auto; min-height: 36px; padding: 7px 10px; resize: none; overflow: hidden; font: 13.5px/1.45 var(--sans); width: 100%; display: block; }
+
+  /* Option rows: closed, with their state; open to change them (as on the Planning page) */
+  .opts { margin: 0 18px; border-top: 1px solid var(--paper-2); }
+  .opt > summary { list-style: none; cursor: pointer; user-select: none; display: flex; align-items: center; gap: 8px; height: 42px; font-size: 14px; }
+  .opt > summary::-webkit-details-marker { display: none; }
+  .opt > summary:focus { outline: none; }
+  .opt > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; border-radius: 6px; }
+  .opt > summary:hover .opt-title, .opt > summary:hover .chev { color: var(--red); }
+  .opt[open] > summary .chev { transform: rotate(90deg); }
+  .opt-title { font-weight: 600; color: var(--ink); white-space: nowrap; }
+  .opt-state { color: var(--ink-3); font-size: 13px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .opt-body { display: grid; gap: 8px; padding: 0 0 14px 24px; }
+  .chev { width: 16px; height: 16px; flex: none; display: grid; place-items: center; color: var(--ink-3); transition: transform .15s; }
+  .chev::before { content: ""; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(-45deg); }
+  .opts.last { margin-bottom: 4px; }
+
+  /* ---- Multi-agent page ---- */
+  .sysrow:first-of-type { border-top: 1px solid var(--paper-2); }
+  .sub-list { display: grid; gap: 8px; padding: 2px 0 14px 26px; }
+  .sub-line { display: flex; align-items: center; gap: 10px; font-size: 13.5px; }
+  .sub-line b { font-weight: 600; color: var(--ink); }
+  .sub-line .k { color: var(--ink-3); font-size: 12.5px; }
+  .sub-pick { display: flex; align-items: center; gap: 12px; padding: 2px 0 14px 26px; }
+  /* The chat: each message, then the trace of the agents that answered it */
+  .log { display: grid; gap: 14px; padding: 16px 18px; min-height: 120px; }
+  .log .none { color: var(--ink-3); font-size: 13px; }
+  .you { justify-self: end; max-width: 80%; padding: 8px 12px; border-radius: 12px; background: var(--paper-2); white-space: pre-wrap; word-break: break-word; }
+  .turn { display: grid; gap: 8px; }
+  .ans { padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; white-space: pre-wrap; word-break: break-word; }
+  .ans .who { display: block; font: 500 12px var(--sans); color: var(--ink-3); margin-bottom: 4px; }
+  .tstats { font-size: 12px; color: var(--ink-3); }
+  /* One agent run: a header, then its steps. A subagent run sits under the tool call that started it, indented with a line. */
+  .agent { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .agent > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--paper); font-size: 13px; color: var(--ink-2); }
+  .agent > summary::-webkit-details-marker { display: none; }
+  .agent > summary b { color: var(--ink); font-weight: 600; }
+  .agent > summary .m { color: var(--ink-3); font-size: 12.5px; }
+  .agent > summary .r { margin-left: auto; color: var(--ink-3); font-size: 12px; }
+  .agent[open] > summary .chev { transform: rotate(90deg); }
+  .agent .body { display: grid; gap: 6px; padding: 10px 12px; }
+  .agent.sub { border-left: 3px solid var(--primary); margin: 2px 0 4px 80px; }
+  .agent.sub > summary { background: transparent; }
+  @media (max-width: 640px) { .agent.sub { margin-left: 12px; } .st { grid-template-columns: 54px 70px minmax(0, 1fr); } }
+  /* The message box */
+  .box { display: grid; gap: 8px; padding: 12px 18px 16px; border-top: 1px solid var(--line); }
+  .box-row { display: flex; gap: 8px; align-items: flex-end; }
+  .box-row textarea { flex: 1; }
+  #sendBtn { min-width: 72px; }   /* Send and Stop: the same width */
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12.5px; color: var(--ink-3); }
+  .chip { border: 1px solid var(--line); background: var(--field); border-radius: 999px; padding: 3px 10px; font: 12.5px var(--sans); color: var(--ink-2); cursor: pointer; }
+  .chip:hover { color: var(--ink); border-color: var(--stone-2); }
+  /* Agents tab: one card per agent */
+  .acards { display: grid; gap: 12px; padding: 14px 18px 18px; }
+  .acard { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: grid; gap: 10px; }
+  .acard h3 { margin: 0; font: 600 14px var(--sans); }
+  .acard .kv { padding: 0; border: 0; align-items: start; }
+  .acard .tl { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; }
+  .acard .tl label { display: inline-flex; align-items: center; gap: 6px; }
+  .acard .tl code { font-size: 12.5px; }
+</style>
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/composer.css">
+<script>
+  // Saved choice, else the system setting. Set before the page draws, so there is no flash.
+  let t = null;
+  try { t = localStorage.getItem("theme"); } catch {}
+  document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  // Sidebar: always folded on a narrow screen; else the saved choice, or open.
+  const narrow = matchMedia("(max-width: 860px)");
+  const sideFor = () => { let v = null; try { v = localStorage.getItem("sidebar"); } catch {} return narrow.matches ? "closed" : v || "open"; };
+  document.documentElement.dataset.side = sideFor();
+  narrow.addEventListener("change", () => document.documentElement.dataset.side = sideFor());
+</script>
+</head>
+<body>
+<nav class="side" aria-label="Pages">
+  <div class="side-top"><button type="button" class="side-toggle" id="sideToggle" title="Show or hide the sidebar" aria-label="Show or hide the sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button></div>
+  <a href="/" title="Trace: tokens and their probabilities"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h5M12 6h8M4 12h10M17 12h3M4 18h3M10 18h10"/></svg><span>Trace</span></a>
+  <a href="/embeddings.html" title="Tokenizer: tokens, IDs and embeddings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="5" height="5" rx="1"/><rect x="3" y="14" width="5" height="5" rx="1"/><path d="M11 7.5h10M11 16.5h10M14 5v5M17 5v5M14 14v5M17 14v5"/></svg><span>Tokenizer</span></a>
+  <a href="/rag.html" title="RAG: answers from your documents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h10M4 9h7M4 13h5"/><circle cx="15.5" cy="15.5" r="4"/><path d="M18.5 18.5 21 21"/></svg><span>RAG</span></a>
+  <a href="/memory.html" title="Memory: what the agent remembers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg><span>Memory</span></a>
+  <a href="/tools.html" title="Tools: how a model uses tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L3 17.7 6.3 21l6.3-6.3a4 4 0 0 0 5.1-5.4l-2.6 2.6-2.4-.5-.5-2.4z"/></svg><span>Tools</span></a>
+  <a href="/mcp.html" title="MCP: connect a model to tools and data"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.97 11.84c.66-.66 1.02-1.53 1.02-2.46s-.36-1.8-1.02-2.46l-.04-.04a3.45 3.45 0 0 0-2.46-1.02c-.17 0-.34.03-.51.05c.02-.17.05-.33.05-.51c0-.93-.36-1.8-1.02-2.46s-1.53-1.02-2.46-1.02s-1.8.36-2.46 1.02L3.2 10.81a.694.694 0 0 0 .98.98l7.87-7.87c.39-.39.92-.61 1.47-.61A2.08 2.08 0 0 1 15.6 5.4c0 .56-.22 1.08-.61 1.48l-5.86 5.86l-.08.08c-.27.27-.27.71 0 .98c.14.14.31.2.49.2s.36-.07.49-.2l5.94-5.94a2.09 2.09 0 0 1 2.95 0l.04.04c.39.39.61.92.61 1.47s-.22 1.08-.61 1.48l-7.11 7.11c-.63.63-.63 1.66 0 2.29l1.46 1.46c.14.14.31.2.49.2s.36-.07.49-.2c.27-.27.27-.71 0-.98l-1.46-1.46a.235.235 0 0 1 0-.33l7.11-7.11Z"/><path d="M17.96 9.83a.694.694 0 0 0-.98-.98l-5.82 5.82c-.81.81-2.14.81-2.95 0s-.81-2.14 0-2.95l5.82-5.82a.694.694 0 0 0-.98-.98l-5.82 5.82a3.476 3.476 0 0 0 0 4.92c.68.68 1.57 1.02 2.46 1.02s1.78-.34 2.46-1.02l5.82-5.82Z"/></svg><span>MCP</span></a>
+  <a href="/skills.html" title="Skills: instructions the model loads when a task needs them"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span>Skills</span></a>
+  <a href="/planning.html" title="Planning: how an agent plans and works through a task, step by step"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg><span>Planning</span></a>
+  <a href="/evaluation.html" title="Evaluation: how well an agent does a task, and how often"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg><span>Evaluation</span></a>
+  <a href="/multiagent.html" aria-current="page" title="Multi-agent: an orchestrator agent with subagents as tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-2h12v2"/></svg><span>Multi-agent</span></a>
+  <a href="/settings.html" class="side-foot" title="Settings: model formats, embedding prefixes and LM Studio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></a>
+</nav>
+<div class="app">
+  <header class="top">
+    <h1>Multi-agent</h1>
+    <select id="orchModel" class="field" aria-label="Orchestrator model" hidden></select>
+    <select id="subModel" class="field" aria-label="Subagent model" hidden></select>
+    <span class="spacer"></span>
+    <button type="button" id="resetAll" class="hdr-btn" title="Clear the chat and set the settings and the agents back to their defaults.">Reset all</button>
+    <button type="button" id="theme" class="hdr-btn" aria-label="Toggle dark mode" data-tooltip="Toggle dark mode">
+      <span class="tm-sun"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span>
+      <span class="tm-moon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></span>
+    </button>
+  </header>
+
+  <section class="composer" aria-label="About">
+    <div class="lede">A playground for a multi-agent system: an orchestrator agent uses subagents as its tools. Ask a question, and see which subagent it asks, what that subagent does, and what comes back.
+      <details class="more"><summary>How it works</summary>
+        <p>This is a <b>centralized</b> multi-agent system: one <b>orchestrator</b> gives the work to <b>subagents</b>. Each subagent is a complete agent with its own tools and its own loop. The orchestrator does not see those tools. It sees each subagent as one tool, <code>ask_math_agent(question)</code>, with a description. So no new framework is needed: a subagent is a tool call that runs an agent.</p>
+        <ol class="how">
+          <li>The orchestrator reads your question and decides: answer itself, or ask a subagent. That decision is the <b>orchestration</b>, and most problems start there.</li>
+          <li>A tool call to a subagent starts a new agent run, with the question as its task. Its trace opens under that tool call.</li>
+          <li>The subagent calls its own tools until it has an answer. Only that answer goes back to the orchestrator, as the tool result.</li>
+          <li>The orchestrator continues, and can ask another subagent, until it gives the final answer.</li>
+        </ol>
+        <p>Why do this: each subagent has a few tools for one job, so no agent must choose from dozens of tools. The cost: more model calls and tokens, more layers, and more places for an error. The orchestrator can skip a subagent, ask the wrong one, or ask two at the same time when the second needs the answer of the first. Each message starts a new run: the agents do not remember earlier messages. For one agent with the same tools, use the Planning page.</p>
+      </details></div>
+  </section>
+
+  <div class="tabbox">
+  <div class="tabs" role="tablist" aria-label="Views">
+    <button type="button" role="tab" data-tab="chat" aria-selected="true" aria-controls="pane-chat">Chat</button>
+    <button type="button" role="tab" data-tab="agents" aria-selected="false" aria-controls="pane-agents">Agents</button>
+  </div>
+
+  <div class="tabpane" id="pane-chat" role="tabpanel">
+  <section class="panel" aria-label="Chat">
+    <div class="opts sysrow">
+      <details class="opt">
+        <summary><span class="chev"></span><span class="opt-title">Orchestrator</span><span class="opt-state" id="stOrch"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Orchestrator" data-tip="The agent that gets your question. Its tools are the subagents that are on: one tool for each. Edit its system prompt on the Agents tab.">i</span></span></summary>
+        <div class="sampling"><div class="ctl ctl-model"><div class="ctl-label"><span>Model</span></div><div class="ctl-row"><div id="orchPick"></div></div></div></div>
+      </details>
+    </div>
+    <div class="opts sysrow">
+      <details class="opt">
+        <summary><span class="chev"></span><span class="opt-title">Subagents</span><span class="opt-state" id="stSubs"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Subagents" data-tip="The agents that the orchestrator can ask. Each one has its own tools, and the same agent loop as the orchestrator. A subagent that is off is not a tool of the orchestrator.">i</span></span></summary>
+        <div class="sampling"><div class="ctl ctl-model"><div class="ctl-label"><span>Model of the subagents</span></div><div class="ctl-row"><div id="subPick"></div></div></div></div>
+        <div class="sub-list" id="subList"></div>
+      </details>
+    </div>
+    <div class="opts sysrow">
+      <details class="opt">
+        <summary><span class="chev"></span><span class="opt-title">Inference parameters</span><span class="opt-state" id="stInf"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Inference parameters" data-tip="Temperature and Max tokens go with each request of each agent (temperature, max_tokens).">i</span></span></summary>
+        <div class="sampling">
+          <div class="ctl">
+            <div class="ctl-label"><label for="temp">Temperature</label><span class="info" tabindex="0" data-tip-title="Temperature" data-tip="How random the choice of the next token is.&#10;0|The model always picks the most likely token.&#10;Higher|More random: the same question can take another path.">i</span></div>
+            <div class="ctl-row"><input type="range" id="temp" min="0" max="2" step="0.1" aria-describedby="tempV"><output id="tempV"></output></div>
+          </div>
+          <div class="ctl">
+            <div class="ctl-label"><label for="maxTok">Max tokens</label><span class="info" tabindex="0" data-tip-title="Max tokens" data-tip="The most tokens one agent can write in one reply, its thinking included. A low limit cuts the reply before the tool call or the answer.">i</span></div>
+            <div class="ctl-row"><input type="range" id="maxTok" min="0" max="12" step="1" aria-describedby="maxTokV"><output id="maxTokV"></output></div>
+          </div>
+        </div>
+      </details>
+    </div>
+    <div class="opts sysrow">
+      <details class="opt">
+        <summary><span class="chev"></span><span class="opt-title">Harness</span><span class="opt-state" id="stHarness"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Harness" data-tip="The loop around each agent, run by LM Trace: call the model, run each tool call, send the result back, call the model again. For a subagent tool, the tool call runs a whole subagent loop. Each agent stops at Max model calls.">i</span></span></summary>
+        <div class="sampling">
+          <div class="ctl">
+            <div class="ctl-label"><label for="maxCalls">Max model calls per agent</label></div>
+            <div class="ctl-row"><input type="range" id="maxCalls" min="1" max="20" step="1" aria-describedby="maxCallsV"><output id="maxCallsV"></output></div>
+          </div>
+        </div>
+      </details>
+    </div>
+    <div class="log" id="log" aria-live="polite"></div>
+    <div class="error" id="error" role="alert"></div>
+    <div class="box">
+      <div class="box-row"><textarea id="msg" class="field" rows="1" placeholder="Type a message, or choose an example below." aria-label="Message"></textarea><button type="button" class="btn" id="sendBtn">Send</button></div>
+      <div class="chips" id="chips"></div>
+    </div>
+  </section>
+  </div>
+
+  <div class="tabpane" id="pane-agents" role="tabpanel" hidden>
+  <section class="panel" aria-label="Agents">
+    <div class="panel-head"><h2>Agents</h2><span class="sub">The changes are saved in this browser.</span><span class="right"><button type="button" class="btn ghost small" id="resetAgents">Reset agents</button></span></div>
+    <div class="acards" id="acards"></div>
+  </section>
+  </div>
+  </div>
+</div>
+<script src="/planner.js"></script>
+<script src="/evaluate.js"></script>
+<script src="/composer.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const post = (url, body, signal) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal })
+  .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error?.message || j.error || `Error ${r.status}`); return j; });
+const copy = x => JSON.parse(JSON.stringify(x));
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const dur = ms => ms < 60000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.floor(ms / 60000)} min ${Math.round(ms % 60000 / 1000)} s`;
+
+// ---- Settings: in this browser, as on the other pages.
+const TOK_STEPS = [16, 32, 64, 128, 256, 512, 1024, 1500, 2048, 4096, 8192, 16384, 32768];   // as on the Planning page
+const S_DEFAULT = { temp: 0, maxTokens: 4096, maxCalls: 10 };   // 4,096: a model with Reasoning on can think past 2,048 tokens before its tool call
+const S = { ...S_DEFAULT };
+try { const v = JSON.parse(localStorage.getItem("maPage") || "null"); if (v) for (const k of Object.keys(S_DEFAULT)) if (k in v) S[k] = v[k]; } catch {}
+const keep = () => { try { localStorage.setItem("maPage", JSON.stringify(S)); } catch {} };
+
+// ---- Tools: the built-in tools of server.py (exact math, and the local date), as on the Planning page.
+const P = (name, type, description) => ({ name, type, required: true, description });
+const AB = [P("a", "number", "The first number, for example 12"), P("b", "number", "The second number, for example 7.5")];
+const ISO = d => P(d, "string", "A date as YYYY-MM-DD, for example 2026-12-31");
+const TOOLS = [
+  ...Evaluate.MATH,
+  { name: "today", kind: "builtin", builtin: "date_today", params: [], description: "Return today's date as YYYY-MM-DD, for example 2026-12-10." },
+  { name: "days_between", kind: "builtin", builtin: "date_days_between", params: [ISO("a"), ISO("b")], description: "Count the days from date a to date b (both YYYY-MM-DD). Returns a whole number, for example 1482." },
+];
+// ---- Agents: the orchestrator and its subagents. A subagent is a tool of the orchestrator: ask_<name>(question).
+const AGENTS_DEFAULT = {
+  orchestrator: { system: "" },
+  subs: [
+    { id: "math", name: "Math agent", tool: "ask_math_agent", on: true, system: "", tools: ["add", "subtract", "multiply"], description: "Delegate to the math specialist." },
+    { id: "date", name: "Date agent", tool: "ask_date_agent", on: true, system: "", tools: ["today", "days_between"], description: "Ask queries to a sub-agent that handles ISO dates." },
+  ],
+};
+let A = copy(AGENTS_DEFAULT);
+try { const v = JSON.parse(localStorage.getItem("maAgents") || "null"); if (v?.orchestrator && Array.isArray(v.subs)) A = v; } catch {}
+const keepAgents = () => { try { localStorage.setItem("maAgents", JSON.stringify(A)); } catch {} };
+const QUESTION = [P("question", "string", "The question for the subagent")];
+const onSubs = () => A.subs.filter(s => s.on);
+const orchTools = () => onSubs().map(s => ({ name: s.tool, kind: "agent", params: QUESTION, description: s.description }));
+const subTools = s => TOOLS.filter(t => s.tools.includes(t.name));
+
+// ---- Models: one for the orchestrator, one for the subagents (the same one by default).
+async function loadModels() {
+  try {
+    let list = (await Composer.load()).filter(m => m.type === "llm").map(m => m.key);
+    if (!list.length) { const j = await (await fetch("/v1/models")).json(); list = j.data.map(m => m.id).filter(k => !/embed/i.test(k)); }
+    for (const [id, store] of [["orchModel", "maOrch"], ["subModel", "maSub"]]) {
+      $(id).replaceChildren(...list.map(k => new Option(k)));
+      let v = null; try { v = localStorage.getItem(store); } catch {}
+      $(id).value = list.includes(v) ? v : list.find(k => k === "qwen/qwen3-4b") || list[0];
+    }
+  } catch (e) { $("error").textContent = `LM Studio unreachable: ${e.message || e}`; }
+  renderSettings();
+}
+for (const [id, store] of [["orchModel", "maOrch"], ["subModel", "maSub"]])
+  $(id).onchange = () => { try { localStorage.setItem(store, $(id).value); } catch {} renderSettings(); };
+Composer.picker({ select: $("orchModel"), mount: $("orchPick"), label: "Orchestrator model", align: "left", isBusy: () => busy, onError: m => { $("error").textContent = m; } });
+Composer.picker({ select: $("subModel"), mount: $("subPick"), label: "Subagent model", align: "left", isBusy: () => busy, onError: m => { $("error").textContent = m; } });
+const modelText = k => k ? `${k}${Composer.reasonOf(k) ? ` · Reasoning ${Composer.reasonOf(k)}` : ""}` : "no model";
+
+// ---- One model call, streamed, with the loop guard of the Planning page: a reply of only empty lines is stopped.
+async function chat(body, signal) {
+  const own = new AbortController(), stop = () => own.abort();
+  signal?.addEventListener("abort", stop);
+  const acc = Planner.streamReply();
+  let looped = false;
+  try {
+    const r = await fetch("/v1/chat/completions", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...body, stream: true, stream_options: { include_usage: true } }), signal: own.signal });
+    if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error?.message || j.error || `Error ${r.status}`); }
+    const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buf = "";
+    read: for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += value;
+      const lines = buf.split("\n"); buf = lines.pop();
+      for (const line of lines) {
+        const d = line.startsWith("data:") ? line.slice(5).trim() : "";
+        if (!d || d === "[DONE]") continue;
+        let j; try { j = JSON.parse(d); } catch { continue; }
+        if (j.error) throw new Error(j.error.message || String(j.error));
+        acc.add(j);
+        if (Planner.emptyLoop(acc.text())) { looped = true; own.abort(); break read; }
+      }
+    }
+  } catch (e) {
+    if (!looped) { if (signal?.aborted) { const a = new Error("Stopped."); a.name = "AbortError"; throw a; } throw e; }
+  } finally { signal?.removeEventListener("abort", stop); }
+  return acc.result(looped ? "loop" : null);
+}
+// The text of a reply without the thinking: LM Studio gives the thinking apart (reasoning_content) for most models.
+const textOf = j => String(j.choices?.[0]?.message?.content ?? "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+
+
+// ---- One message: the orchestrator runs; each subagent tool call runs a whole subagent, whose run nests under the call.
+let turns = [], busy = false, ctrl = null;
+async function send(text) {
+  const q = String(text ?? $("msg").value).trim();
+  if (!q || busy) return;
+  const om = $("orchModel").value, sm = $("subModel").value;
+  $("error").textContent = "";
+  if (!om || !sm) { $("error").textContent = "Select a model."; return; }
+  if (!onSubs().length) { $("error").textContent = "Turn on a subagent: the orchestrator has no tools."; return; }
+  $("msg").value = ""; Composer.autoGrow?.($("msg"));
+  const turn = { q, at: Date.now(), orch: { agent: "Orchestrator", model: om, steps: [] }, live: null };
+  turns.push(turn); busy = true; ctrl = new AbortController(); renderAll();
+  const base = { planner: "native", temperature: S.temp, maxTokens: S.maxTokens, maxCalls: S.maxCalls, chat: body => chat(body, ctrl.signal) };
+  const draw = () => renderLog();
+  const tool = async (t, args) => {
+    if (t.kind !== "agent") return post("/tool-run", { tool: t, args }, ctrl.signal);
+    const s = A.subs.find(x => x.tool === t.name);
+    const run = turn.live = { agent: s.name, model: sm, steps: [], t0: Date.now() };
+    draw();
+    try {
+      const r = await Evaluate.run({ ...base, model: sm, extra: Composer.reasoningFields(sm), system: s.system.trim(), tools: subTools(s), task: String(args.question ?? ""), steps: run.steps, onStep: draw, tool });
+      const answer = String(r.answer ?? "").trim() ? r.answer : null;   // a reply with only thinking is no answer
+      Object.assign(run, { answer, usage: r.usage, ms: Date.now() - run.t0 });
+      return { ok: answer != null, result: answer ?? "Error: the subagent gave no answer.", sub: run };
+    } finally { turn.live = null; }
+  };
+  try {
+    const r = await Evaluate.run({ ...base, model: om, extra: Composer.reasoningFields(om), system: A.orchestrator.system.trim(), tools: orchTools(), task: q, steps: turn.orch.steps, onStep: draw, tool });
+    Object.assign(turn.orch, { answer: r.answer, usage: r.usage });
+  } catch (e) { turn.error = e.name === "AbortError" ? "Stopped." : e.message; }
+  turn.ms = Date.now() - turn.at;
+  busy = false; ctrl = null; renderAll();
+}
+
+// ---- Draw the chat. Each agent run is a card that can close; the cards keep their state when the log is drawn again.
+const closed = new Set();
+const runsOf = run => [run, ...run.steps.filter(s => s.sub).flatMap(s => runsOf(s.sub))];
+function stepHtml(s) {
+  const row = (w, v, cls = "") => `<div class="st"><span class="c">Call ${s.call}</span><span class="w">${w}</span><span class="v ${cls}">${v}</span></div>`;
+  if (s.kind === "reply") {
+    const think = s.think ? `<details class="x"><summary>Thinking · ${s.think.length.toLocaleString()} characters</summary><pre class="pre">${esc(s.think)}</pre></details>` : "";
+    const fin = s.finish === "length" ? " (cut at Max tokens)" : s.finish === "loop" ? " (stopped by the loop guard)" : "";
+    return row("Model", `${esc(s.text || (s.think ? "" : "(no text)"))}${esc(fin)}${think}`, "prose");
+  }
+  if (s.kind === "tool" && s.sub) return row("Subagent", `${esc(s.name)}(${esc(Evaluate.argText(s.args))})`);   // its run and its result follow
+  if (s.kind === "tool") return row("Tool", `${esc(s.name)}(${esc(Evaluate.argText(s.args))}) → ${esc(String(s.result).slice(0, 600))}`);
+  if (s.kind === "nudge") return row("Harness", esc(s.text), "prose");
+  return `<div class="st"><span class="c"></span><span class="w">Harness</span><span class="v prose">${esc(s.text)}</span></div>`;
+}
+function agentHtml(run, key, sub, live) {
+  const calls = run.steps.filter(s => s.kind === "reply").length, tools = run.steps.filter(s => s.kind === "tool").length;
+  const right = live ? `<span class="busy-dot" aria-label="Working"></span>` : `${plural(calls, "model call")} · ${plural(tools, "tool call")}${run.usage ? ` · ${run.usage.tokens.toLocaleString()} tokens` : ""}`;
+  let body = "", n = 0;
+  for (const s of run.steps) {
+    body += stepHtml(s);
+    if (s.sub) body += agentHtml(s.sub, `${key}.${n++}`, true)
+      + `<div class="st"><span class="c">Call ${s.call}</span><span class="w">Observation</span><span class="v prose">${esc(s.result)}</span></div>`;
+  }
+  if (run.live) body += agentHtml(run.live, `${key}.${n}`, true, true);
+  return `<details class="agent${sub ? " sub" : ""}" data-key="${key}"${closed.has(key) ? "" : " open"}><summary><span class="chev"></span><b>${esc(run.agent)}</b><span class="m">${esc(run.model)}</span><span class="r">${right}</span></summary>`
+    + `<div class="body">${body || `<span class="hint-s">Waiting for the model…</span>`}</div></details>`;
+}
+function turnHtml(t, i) {
+  const all = runsOf(t.orch), live = busy && i === turns.length - 1;
+  const calls = all.reduce((a, r) => a + r.steps.filter(s => s.kind === "reply").length, 0) + (t.live ? t.live.steps.filter(s => s.kind === "reply").length : 0);
+  const tools = all.reduce((a, r) => a + r.steps.filter(s => s.kind === "tool" && !s.sub).length, 0);
+  const tokens = all.reduce((a, r) => a + (r.usage?.tokens || 0), 0);
+  const orch = { ...t.orch, live: t.live };
+  const ans = t.error ? `<div class="error">${esc(t.error)}</div>` : t.orch.answer != null ? `<div class="ans"><span class="who">Orchestrator · final answer</span>${esc(t.orch.answer)}</div>` : live ? "" : `<div class="ans"><span class="who">Orchestrator</span>No final answer.</div>`;
+  return `<div class="turn"><div class="you">${esc(t.q)}</div>${agentHtml(orch, String(i), false, live && !t.live && t.orch.answer == null)}${ans}`
+    + (live ? "" : `<div class="tstats">${plural(all.length, "agent run")} · ${plural(calls, "model call")} (orchestrator ${t.orch.steps.filter(s => s.kind === "reply").length}) · ${plural(tools, "tool call")} · ${tokens.toLocaleString()} tokens${t.ms ? ` · ${dur(t.ms)}` : ""}</div>`) + `</div>`;
+}
+function renderLog() {
+  $("log").innerHTML = turns.length ? turns.map(turnHtml).join("") : `<p class="none">Ask the orchestrator a question. Its trace shows each subagent that it asks, and what that subagent does.</p>`;
+}
+$("log").addEventListener("toggle", e => { const d = e.target; if (d.matches?.("details.agent")) { if (d.open) closed.delete(d.dataset.key); else closed.add(d.dataset.key); } }, true);
+
+// ---- Draw the settings rows and the Agents tab.
+const sl = (id, v, min, max, txt) => { const x = $(id); x.value = v; x.max = max; x.disabled = busy; x.style.setProperty("--fill", ((v - min) / (max - min || 1) * 100) + "%"); $(id + "V").textContent = txt ?? v; };
+function renderSettings() {
+  sl("temp", S.temp, 0, 2, (+S.temp).toFixed(1));
+  const ti = Math.max(0, TOK_STEPS.indexOf(S.maxTokens)); sl("maxTok", ti, 0, TOK_STEPS.length - 1, TOK_STEPS[ti].toLocaleString());
+  sl("maxCalls", S.maxCalls, 1, 20);
+  const subs = onSubs();
+  $("stOrch").textContent = `${modelText($("orchModel").value)} · tools: ${subs.map(s => s.tool).join(", ") || "none"}`;
+  $("stSubs").textContent = (A.subs.map(s => `${s.name} (${s.on ? s.tools.join(", ") || "no tools" : "off"})`).join(" · ")) + ` · ${modelText($("subModel").value)}`;
+  $("stInf").textContent = `Temperature ${(+S.temp).toFixed(1)} · Max tokens ${S.maxTokens.toLocaleString()}`;
+  $("stHarness").textContent = `Max model calls ${S.maxCalls} per agent`;
+  $("subList").innerHTML = A.subs.map(s => `<label class="sub-line"><input type="checkbox" data-on="${s.id}"${s.on ? " checked" : ""}${busy ? " disabled" : ""}><b>${esc(s.name)}</b><code>${esc(s.tool)}</code><span class="k">tools: ${esc(s.tools.join(", ") || "none")}</span></label>`).join("");
+  $("sendBtn").textContent = busy ? "Stop" : "Send";
+}
+function renderAgents() {
+  const ta = (k, v, label) => `<textarea class="field" rows="2" data-edit="${k}" aria-label="${esc(label)}">${esc(v)}</textarea>`;
+  $("acards").innerHTML = `<div class="acard"><h3>Orchestrator</h3>`
+    + `<div class="kv"><span>System prompt</span>${ta("orch.system", A.orchestrator.system, "System prompt of the orchestrator")}</div>`
+    + `<div class="kv"><span>Tools</span><span class="tl">${onSubs().map(s => `<code>${esc(s.tool)}(question)</code>`).join("") || "none: turn on a subagent"}</span></div></div>`
+    + A.subs.map((s, i) => `<div class="acard"><h3>${esc(s.name)}</h3>`
+      + `<div class="kv"><span>Tool name</span><span><code>${esc(s.tool)}(question)</code></span></div>`
+      + `<div class="kv"><span>Description</span><span>${ta(`sub.${i}.description`, s.description, `Description of ${s.name}`)}<span class="hint-s">The tool description that the orchestrator sees: it decides from this when to ask this subagent.</span></span></div>`
+      + `<div class="kv"><span>System prompt</span>${ta(`sub.${i}.system`, s.system, `System prompt of ${s.name}`)}</div>`
+      + `<div class="kv"><span>Tools</span><span class="tl">${TOOLS.map(t => `<label><input type="checkbox" data-tool="${i}.${t.name}"${s.tools.includes(t.name) ? " checked" : ""}><code>${t.name}</code></label>`).join("")}</span></div></div>`).join("");
+  $("acards").querySelectorAll("textarea").forEach(fit);
+}
+const fit = el => { el.style.height = "auto"; el.style.height = el.scrollHeight + 2 + "px"; };
+const renderAll = () => { renderSettings(); renderLog(); };
+
+// ---- Controls
+const slider = (id, key, map = Number) => $(id).oninput = () => { S[key] = map($(id).value); keep(); renderSettings(); };
+slider("temp", "temp"); slider("maxTok", "maxTokens", v => TOK_STEPS[+v]); slider("maxCalls", "maxCalls");
+$("subList").onchange = e => { const s = A.subs.find(x => x.id === e.target.dataset.on); if (s) { s.on = e.target.checked; keepAgents(); renderSettings(); renderAgents(); } };
+$("acards").addEventListener("input", e => {
+  const k = e.target.dataset.edit; if (!k) return;
+  const [who, i, f] = k.split(".");
+  if (who === "orch") A.orchestrator.system = e.target.value; else A.subs[+i][f] = e.target.value;
+  keepAgents(); fit(e.target);
+});
+$("acards").addEventListener("change", e => {
+  const k = e.target.dataset.tool; if (!k) return;
+  const [i, name] = k.split("."), s = A.subs[+i];
+  s.tools = e.target.checked ? TOOLS.map(t => t.name).filter(n => n === name || s.tools.includes(n)) : s.tools.filter(n => n !== name);
+  keepAgents(); renderSettings();
+});
+$("resetAgents").onclick = () => { if (busy) return; A = copy(AGENTS_DEFAULT); keepAgents(); renderSettings(); renderAgents(); };
+$("sendBtn").onclick = () => busy ? ctrl?.abort() : send();
+$("msg").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
+$("msg").addEventListener("input", () => fit($("msg")));
+const EXAMPLES = ["If I save €4 per day until 2030, how much will I have?", "What is (4.6 + 6.685) x 4, and then subtract 3.14 from the result?", "How many days are left until New Year's Day?"];
+$("chips").innerHTML = `<span>Examples:</span>` + EXAMPLES.map((x, i) => `<button type="button" class="chip" data-ex="${i}">${esc(x)}</button>`).join("");
+$("chips").onclick = e => { const b = e.target.closest("[data-ex]"); if (b && !busy) send(EXAMPLES[+b.dataset.ex]); };
+// The Reasoning switch in a model menu fires no change event: draw the states again after a click.
+document.addEventListener("click", () => requestAnimationFrame(renderSettings));
+
+// ---- Tabs and Reset all
+function setTab(v) {
+  document.querySelectorAll(".tabs [data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === v));
+  for (const p of ["chat", "agents"]) $("pane-" + p).hidden = v !== p;
+  if (v === "agents") renderAgents();
+}
+document.querySelectorAll(".tabs [data-tab]").forEach(b => b.onclick = () => setTab(b.dataset.tab));
+$("resetAll").onclick = () => { if (busy) return; Object.assign(S, S_DEFAULT); keep(); A = copy(AGENTS_DEFAULT); keepAgents(); turns = []; closed.clear(); $("error").textContent = ""; renderAll(); renderAgents(); };
+
+// ---- Tooltip: one shared box for every element with data-tip (as on the Planning page).
+const tip = Object.assign(document.createElement("div"), { id: "tip", role: "tooltip" });
+document.body.append(tip);
+document.addEventListener("mouseover", e => {
+  const el = e.target.closest("[data-tip]");
+  if (!el) return tip.classList.remove("show");
+  tip.innerHTML = `<b>${esc(el.dataset.tipTitle || "")}</b>` + el.dataset.tip.split("\n").map(l => { const i = l.indexOf("|"), k = l.slice(0, i), v = i > 0 && i <= 24 && !k.includes(":") ? l.slice(i + 1) : null;
+    return v != null ? `<span class="tl"><em>${esc(k)}</em><span>${esc(v)}</span></span>` : `<span>${esc(l)}</span>`; }).join("");
+  tip.classList.add("show");
+  const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + "px";
+  tip.style.top = (r.bottom + 8 + h > innerHeight ? r.top - h - 8 : r.bottom + 8) + "px";
+});
+document.addEventListener("scroll", () => tip.classList.remove("show"), true);
+document.addEventListener("focusin", e => { const el = e.target.closest?.("[data-tip]"); if (el) el.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })); });
+document.addEventListener("focusout", () => tip.classList.remove("show"));
+
+$("sideToggle").onclick = () => {
+  const v = document.documentElement.dataset.side === "closed" ? "open" : "closed";
+  document.documentElement.dataset.side = v;
+  if (!narrow.matches) try { localStorage.setItem("sidebar", v); } catch {}
+};
+$("theme").onclick = () => { const v = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = v; try { localStorage.setItem("theme", v); } catch {} };
+
+renderAll();
+loadModels();
+</script>
+<script src="/lms-status.js"></script>
+</body>
+</html>

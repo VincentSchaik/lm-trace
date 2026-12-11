@@ -66,6 +66,20 @@ test("run: ReAct native with a math tool, then the answer", async () => {
   assert.equal(f.bodies[1].messages.at(-1).role, "tool");
 });
 
+test("run: a subagent as a tool nests its run under the call; o.steps and o.onStep show the steps live", async () => {
+  const ask = { name: "ask_math_agent", kind: "agent", params: [{ name: "question", type: "string", required: true, description: "The question" }], description: "Delegate to the math specialist." };
+  const f = fake([{ content: "", tool_calls: [call("ask_math_agent", { question: "4 times 1482" })] }, { content: "You will have 5928." }]);
+  const live = [], seen = [];
+  const sub = { answer: "5928", steps: [{ call: 1, kind: "tool", name: "multiply", result: "5928" }] };
+  const r = await E.run({ task: "Save 4 a day", planner: "native", tools: [ask], maxCalls: 5, chat: f.chat, steps: live, onStep: st => seen.push(st.kind),
+    tool: async (t, a) => ({ ok: true, result: sub.answer, sub }) });
+  assert.equal(r.answer, "You will have 5928.");
+  assert.equal(r.steps, live);
+  assert.deepEqual(seen, ["reply", "tool", "reply"]);
+  assert.equal(r.calls[0].sub, sub);
+  assert.equal(f.bodies[1].messages.at(-1).content, "5928");
+});
+
 test("run: ReAct prompt, final_answer ends the loop", async () => {
   const f = fake([{ content: 'THOUGHT: add\nACTION:\n{"tool": "add", "kwargs": {"a": 1, "b": 2}}' }, { content: 'THOUGHT: done\nACTION:\n{"tool": "final_answer", "kwargs": "3"}' }]);
   const r = await E.run({ task: "1+2", planner: "react", tools: E.MATH, maxCalls: 5, chat: f.chat, tool: async () => ({ ok: true, result: "3" }) });

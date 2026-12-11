@@ -20,7 +20,7 @@ facts as vectors in a Chroma collection on disk. The page sends the vectors (fro
 /reflexion-lessons is the long-term memory of the Reflexion tab on the Planning page: the lessons of the
 Self-Reflection model, in reflexion-memory/lessons.md (GET the text, PUT the whole text).
 """
-import atexit, decimal, glob, http.server, json, math, os, re, shutil, signal, socket, struct, subprocess, sys, threading, time, urllib.parse, urllib.request, urllib.error
+import atexit, datetime, decimal, glob, http.server, json, math, os, re, shutil, signal, socket, struct, subprocess, sys, threading, time, urllib.parse, urllib.request, urllib.error
 import mcp_lab  # the MCP page: mcp.json, the Inspect client, and the MCP server of LM Trace
 import skills_lab  # the Skills page: the skill folders, the three skill tools, import from GitHub
 
@@ -145,7 +145,7 @@ def embed_prefixes(model):
     row = next((r for r in rows if r.get("name", "").lower() == m), None) \
         or next((r for r in rows if r.get("name") and r["name"].lower() in m), None)
     return (row.get("query", ""), row.get("doc", "")) if row else ("", "")
-PAGES = ("/index.html", "/embeddings.html", "/rag.html", "/memory.html", "/tools.html", "/mcp.html", "/skills.html", "/planning.html", "/evaluation.html", "/settings.html", "/composer.js", "/composer.css", "/lms-status.js", "/skill-slash.js", "/skill-draft.js", "/planner.js", "/reflexion.js", "/evaluate.js", "/theme.css")
+PAGES = ("/index.html", "/embeddings.html", "/rag.html", "/memory.html", "/tools.html", "/mcp.html", "/skills.html", "/planning.html", "/evaluation.html", "/multiagent.html", "/settings.html", "/composer.js", "/composer.css", "/lms-status.js", "/skill-slash.js", "/skill-draft.js", "/planner.js", "/reflexion.js", "/evaluate.js", "/theme.css")
 MEM_DIR = os.path.join(ROOT, "agent-memory")  # long-term memory of the Memory page
 LMS_CLI = shutil.which("lms") or os.path.expanduser("~/.lmstudio/bin/lms")
 # Only local names: a different Host means DNS rebinding; a different Origin means another website.
@@ -769,6 +769,21 @@ def t_math(op):
     return run
 
 
+def t_date_today(**_):
+    """Today's date on this computer (the local date, not UTC), as YYYY-MM-DD."""
+    return datetime.date.today().isoformat()
+
+
+def t_days_between(a=None, b=None, **_):
+    """The number of days from date a to date b (ISO dates, YYYY-MM-DD). Negative when b is before a."""
+    def day(v, name):
+        try:
+            return datetime.date.fromisoformat(str(v).strip())
+        except (TypeError, ValueError):
+            raise ValueError(f"{name} must be a date like 2026-12-31, not {json.dumps(v)}")
+    return str((day(b, "b") - day(a, "a")).days)
+
+
 def t_get_weather(city=None, **_):
     if not isinstance(city, str) or not city.strip():
         raise ValueError("city is required")
@@ -863,7 +878,8 @@ def t_search_memory(query=None, k=3, **_):
 
 BUILTIN = {"multiply": t_multiply, "get_weather": t_get_weather, "top_tech_news": t_top_tech_news, "search_memory": t_search_memory,
            "search_wikipedia": t_search_wikipedia,
-           "math_add": t_math("add"), "math_subtract": t_math("subtract"), "math_multiply": t_math("multiply"), "math_divide": t_math("divide")}
+           "math_add": t_math("add"), "math_subtract": t_math("subtract"), "math_multiply": t_math("multiply"), "math_divide": t_math("divide"),
+           "date_today": t_date_today, "date_days_between": t_days_between}
 
 
 def tool_run(tool, args):
