@@ -226,6 +226,8 @@
   .acard .tl { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; }
   .acard .tl label { display: inline-flex; align-items: center; gap: 6px; }
   .acard .tl code { font-size: 12.5px; }
+  .acard .tgroups { display: grid; gap: 10px; }
+  .acard .tgroup { display: grid; gap: 4px; }
   /* Patterns tab: four small diagrams, then a table. Drawn in the page colours, so they work in dark mode too. */
   .pats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 14px 18px 4px; }
   @media (max-width: 760px) { .pats { grid-template-columns: minmax(0, 1fr); } }
@@ -417,24 +419,40 @@ const S = { ...S_DEFAULT };
 try { const v = JSON.parse(localStorage.getItem("maPage") || "null"); if (v) for (const k of Object.keys(S_DEFAULT)) if (k in v) S[k] = v[k]; } catch {}
 const keep = () => { try { localStorage.setItem("maPage", JSON.stringify(S)); } catch {} };
 
-// ---- Tools: the built-in tools of server.py (exact math, and the local date), as on the Planning page.
+// ---- Tools: the built-in tools of server.py (exact math, and the local date), as on the Planning page,
+// then the tools of the Tools page (tools.json). A tool of the Tools page with the name of a built-in tool (multiply)
+// is not listed twice: the built-in one is used. Make or edit those tools on the Tools page.
 const P = (name, type, description) => ({ name, type, required: true, description });
 const ISO = d => P(d, "string", "A date as YYYY-MM-DD, for example 2026-12-31");
-const TOOLS = [
+const BUILTIN = [
   ...Evaluate.MATH,
   { name: "today", kind: "builtin", builtin: "date_today", params: [], description: "Return today's date as YYYY-MM-DD, for example 2026-12-10." },
   { name: "days_between", kind: "builtin", builtin: "date_days_between", params: [ISO("a"), ISO("b")], description: "Count the days from date a to date b (both YYYY-MM-DD). Returns a whole number, for example 1482." },
 ];
+let TOOLS = [...BUILTIN];
+const NAME_RE = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
+async function loadJsonTools() {
+  let list = [];
+  try { list = await fetch("/tools").then(r => r.json()); } catch {}
+  list = Array.isArray(list) ? list.filter(t => t && NAME_RE.test(t.name) && Array.isArray(t.params) && !BUILTIN.some(b => b.name === t.name)) : [];
+  TOOLS = [...BUILTIN, ...list.map(t => ({ ...t, fromPage: true }))];
+  renderSettings();
+  if (!$("pane-agents").hidden) renderAgents();
+}
 // ---- Agents: the orchestrator and its subagents. A subagent is a tool of the orchestrator: ask_<name>(question).
 const AGENTS_DEFAULT = {
   orchestrator: { system: "" },
   subs: [
     { id: "math", name: "Math agent", tool: "ask_math_agent", on: true, system: "", tools: ["add", "subtract", "multiply"], description: "Delegate to the math specialist." },
     { id: "date", name: "Date agent", tool: "ask_date_agent", on: true, system: "", tools: ["today", "days_between"], description: "Ask queries to a sub-agent that handles ISO dates." },
+    // Tools of the Tools page: live data from the web.
+    { id: "web", name: "Web agent", tool: "ask_web_agent", on: true, system: "", tools: ["get_weather", "exchange_rate", "crypto_price"], description: "Ask a web specialist for live data: the weather, currency exchange rates and cryptocurrency prices." },
   ],
 };
 let A = copy(AGENTS_DEFAULT);
 try { const v = JSON.parse(localStorage.getItem("maAgents") || "null"); if (v?.orchestrator && Array.isArray(v.subs)) A = v; } catch {}
+// A default subagent that is new since the agents were saved (the Web agent) is added at the end.
+for (const d of AGENTS_DEFAULT.subs) if (!A.subs.some(s => s.id === d.id)) A.subs.push(copy(d));
 const keepAgents = () => { try { localStorage.setItem("maAgents", JSON.stringify(A)); } catch {} };
 const QUESTION = [P("question", "string", "The question for the subagent")];
 const onSubs = () => A.subs.filter(s => s.on);
@@ -605,6 +623,10 @@ function renderSettings() {
   Composer.setSend($("sendBtn"), busy, { key: "Enter", stop: "Stop the run" });
   document.querySelectorAll(".starter").forEach(b => b.disabled = busy);
 }
+// The tool switches of one subagent, in a group: the built-in tools, or the tools of the Tools page.
+const toolGroup = (title, list, s, i) => `<span class="tgroup"><span class="hint-s">${title}</span><span class="tl">`
+  + (list.length ? list.map(t => `<label title="${esc(t.description || "")}"><input type="checkbox" data-tool="${i}.${t.name}"${s.tools.includes(t.name) ? " checked" : ""}${busy ? " disabled" : ""}><code>${esc(t.name)}</code></label>`).join("")
+    : `<span class="hint-s">None. Make tools on the Tools page.</span>`) + `</span></span>`;
 function renderAgents() {
   $("resetAgents").disabled = busy;
   const ta = (k, v, label, ph = "") => `<textarea class="field" rows="2" data-edit="${k}" aria-label="${esc(label)}" placeholder="${esc(ph)}"${busy ? " disabled" : ""}>${esc(v)}</textarea>`;
@@ -615,7 +637,7 @@ function renderAgents() {
       + `<div class="kv"><span>Tool name</span><span><code>${esc(s.tool)}(question)</code></span></div>`
       + `<div class="kv"><span>Description</span><span>${ta(`sub.${i}.description`, s.description, `Description of ${s.name}`)}<span class="hint-s">The tool description that the orchestrator sees: it decides from this when to ask this subagent.</span></span></div>`
       + `<div class="kv"><span>System prompt</span>${ta(`sub.${i}.system`, s.system, `System prompt of ${s.name}`, "No system prompt")}</div>`
-      + `<div class="kv"><span>Tools</span><span class="tl">${TOOLS.map(t => `<label><input type="checkbox" data-tool="${i}.${t.name}"${s.tools.includes(t.name) ? " checked" : ""}${busy ? " disabled" : ""}><code>${t.name}</code></label>`).join("")}</span></div></div>`).join("");
+      + `<div class="kv"><span>Tools</span><span class="tgroups">${toolGroup("Built-in", TOOLS.filter(t => !t.fromPage), s, i)}${toolGroup("From the Tools page", TOOLS.filter(t => t.fromPage), s, i)}</span></div></div>`).join("");
   $("acards").querySelectorAll("textarea").forEach(fit);
 }
 // ---- Patterns: four small diagrams. Centralized uses the agents of this page; a subagent that is off is dashed.
@@ -625,7 +647,8 @@ function renderPatterns() {
   const svg = (h, body, label) => `<svg viewBox="0 0 300 ${h}" role="img" aria-label="${esc(label)}">${body}</svg>`;
   // Centralized: the orchestrator over its subagents (the real ones of this page).
   const subs = A.subs, n = subs.length, xs = subs.map((_, i) => n > 1 ? 60 + 180 * i / (n - 1) : 150);   // spread, with a gap between the boxes
-  const cen = xs.map(x => ln(150, 43, x, 107)).join("") + box(150, 30, 120, "Orchestrator", "lead") + subs.map((s, i) => box(xs[i], 120, 100, s.name, s.on ? "" : "off")).join("");
+  const bw = n > 1 ? Math.min(100, 180 / (n - 1) - 12) : 100;   // narrower boxes for more subagents, with a gap between them
+  const cen = xs.map(x => ln(150, 43, x, 107)).join("") + box(150, 30, 120, "Orchestrator", "lead") + subs.map((s, i) => box(xs[i], 120, bw, s.name, s.on ? "" : "off")).join("");
   // Decentralized: four agents, each linked to several others; no leader.
   const P4 = [[85, 35], [215, 35], [85, 125], [215, 125]];
   const dec = [[0, 1], [0, 2], [1, 3], [2, 3], [0, 3]].map(([a, b]) => ln(...P4[a], ...P4[b])).join("") + P4.map((p, i) => box(p[0], p[1], 74, `Agent ${"ABCD"[i]}`)).join("");
@@ -668,9 +691,10 @@ $("msg").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey
 const growMsg = Composer.autoGrow($("msg"));
 // Examples: a short name; the tooltip shows the whole message. A click puts the message in the box; you send it.
 const EXAMPLES = [
-  { name: "Save €4 a day", msg: "If I save €4 per day until 2030, how much will I have?", tip: "Needs both subagents: the date agent for the days, the math agent for the money." },
+  { name: "Save €4 a day", msg: "If I save €4 per day until 2030, how much will I have?", tip: "Needs two subagents: the date agent for the days, the math agent for the money." },
   { name: "Two math steps", msg: "What is (4.6 + 6.685) x 4, and then subtract 3.14 from the result?", tip: "Needs only the math agent, with three tool calls in order." },
   { name: "Days to New Year", msg: "How many days are left until New Year's Day?", tip: "Needs only the date agent: today, then days_between." },
+  { name: "0.5 BTC in CAD", msg: "What is 0.5 Bitcoin worth in Canadian dollars today?", tip: "The web agent gets the price (crypto_price). Does the orchestrator also ask the math agent for 0.5 × the price, or does an agent do that math itself?" },
 ];
 $("starters").replaceChildren(...EXAMPLES.map(x => {
   const b = Object.assign(document.createElement("button"), { type: "button", className: "starter", textContent: x.name, title: `${x.msg}\n\n${x.tip}` });
@@ -729,6 +753,7 @@ $("theme").onclick = () => { const v = document.documentElement.dataset.theme ==
 
 renderAll();
 loadModels();
+loadJsonTools();
 </script>
 <script src="/lms-status.js"></script>
 </body>
