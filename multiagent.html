@@ -153,7 +153,7 @@
   .sysrow:first-of-type { border-top: 1px solid var(--paper-2); }
   .sub-list { display: grid; gap: 8px; padding: 2px 0 14px 26px; }
   /* Orchestrator row: what is set now, as label and value lines (as on the Agents tab); a grey hint where it is set */
-  .orch-kv { display: grid; grid-template-columns: 110px auto minmax(0, 1fr); gap: 6px 14px; align-items: baseline; padding: 2px 18px 14px 26px; font-size: 13px; }
+  .orch-kv { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 6px 14px; align-items: baseline; padding: 2px 18px 14px 26px; font-size: 13px; }
   .orch-kv .k { color: var(--ink-3); font-size: 12.5px; }
   .orch-kv .v { color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
   .orch-kv .v code { display: inline-block; font-size: 12.5px; overflow-wrap: normal; }   /* a tool name wraps as a whole */
@@ -165,7 +165,6 @@
   .stats-row .stats > span + span { margin-left: 0; }
   .sub-line { display: flex; align-items: center; gap: 10px; font-size: 13.5px; }
   .sub-line b { font-weight: 600; color: var(--ink); }
-  .sub-line .k { color: var(--ink-3); font-size: 12.5px; }
   .sub-pick { display: flex; align-items: center; gap: 12px; padding: 2px 0 14px 26px; }
   /* The chat: each message, then the trace of the agents that answered it */
   .log { display: grid; gap: 14px; padding: 16px 18px; min-height: 120px; }
@@ -188,7 +187,7 @@
   .agent.sub > summary { background: transparent; }
   /* A narrow window: the header wraps, as on the Evaluation page */
   @media (max-width: 860px) { .top { flex-wrap: wrap; height: auto; padding: 12px 0; } }
-  @media (max-width: 640px) { .orch-kv { grid-template-columns: minmax(0, 1fr); gap: 2px; padding-right: 0; } .orch-kv > .h:empty { display: none; } .orch-kv > .k:not(:first-child) { margin-top: 8px; }
+  @media (max-width: 640px) { .orch-kv { grid-template-columns: minmax(0, 1fr); gap: 2px; padding-right: 0; } .orch-kv > .k:not(:first-child) { margin-top: 8px; }
     .agent.sub { margin-left: 12px; } .st { grid-template-columns: 54px 70px minmax(0, 1fr); } .sub-line { flex-wrap: wrap; row-gap: 2px; } }
   /* The message box: the shared box of composer.css, in its own card, as on the Planning page */
   .sendbar { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
@@ -364,13 +363,13 @@
   <section class="panel" aria-label="Chat">
     <div class="opts sysrow">
       <details class="opt">
-        <summary><span class="chev"></span><span class="opt-title">Orchestrator</span><span class="opt-state" id="stOrch"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Orchestrator" data-tip="The agent that gets your question. Its tools are the subagents that are on: one tool for each. Edit its system prompt on the Agents tab.">i</span></span></summary>
+        <summary><span class="chev"></span><span class="opt-title">Orchestrator</span><span class="opt-state" id="stOrch"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Orchestrator" data-tip="The agent that gets your question. Its tools are the subagents that are on: one tool for each. Select its model in the message box. Edit its system prompt on the Agents tab.">i</span></span></summary>
         <div class="orch-kv" id="orchKv"></div>
       </details>
     </div>
     <div class="opts sysrow">
       <details class="opt">
-        <summary><span class="chev"></span><span class="opt-title">Subagents</span><span class="opt-state" id="stSubs"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Subagents" data-tip="The agents that the orchestrator can ask. Each one has its own tools, and the same agent loop as the orchestrator. A subagent that is off is not a tool of the orchestrator.">i</span></span></summary>
+        <summary><span class="chev"></span><span class="opt-title">Subagents</span><span class="opt-state" id="stSubs"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Subagents" data-tip="The agents that the orchestrator can ask. Each one has its own tools, and the same agent loop as the orchestrator. A subagent that is off is not a tool of the orchestrator. See and edit their tools on the Agents tab.">i</span></span></summary>
         <div class="sampling"><div class="ctl ctl-model"><div class="ctl-label"><span>Model of the subagents</span></div><div class="ctl-row"><div id="subPick"></div></div></div></div>
         <div class="sub-list" id="subList"></div>
       </details>
@@ -677,7 +676,7 @@ function renderStats() {
 }
 function renderLog() {
   renderStats();
-  $("log").innerHTML = turns.length ? turns.map(turnHtml).join("") : `<p class="none">Ask the orchestrator a question. Its trace shows each subagent that it asks, and what that subagent does.</p>`;
+  $("log").innerHTML = turns.length ? turns.map(turnHtml).join("") : "";
 }
 $("log").addEventListener("toggle", e => { const d = e.target; if (d.matches?.("details.agent")) { if (d.open) closed.delete(d.dataset.key); else closed.add(d.dataset.key); } }, true);
 
@@ -688,16 +687,16 @@ function renderSettings() {
   const ti = Math.max(0, TOK_STEPS.indexOf(S.maxTokens)); sl("maxTok", ti, 0, TOK_STEPS.length - 1, TOK_STEPS[ti].toLocaleString());
   sl("maxCalls", S.maxCalls, 1, 20);
   const subs = onSubs();
-  $("stOrch").textContent = `${modelText($("orchModel").value)} · tools: ${subs.map(s => s.tool).join(", ") || "none"}`;
+  $("stOrch").textContent = "";   // the rows below and the message box show it; no summary
   const line = A.orchestrator.system.trim().split("\n")[0], sys = line.length > 80 ? line.slice(0, 79) + "…" : line;   // its first line, short
-  const kv = (k, v, h = "") => `<span class="k">${k}</span><span class="v">${v}</span><span class="h">${h}</span>`;
-  $("orchKv").innerHTML = kv("Model", esc(modelText($("orchModel").value)), "Select it in the message box.")
-    + kv("Tools", subs.map(s => `<code>${esc(s.tool)}(question)</code>`).join("") || "None: turn on a subagent.")
-    + kv("System prompt", sys ? esc(sys) : `<span class="h">No system prompt</span>`, "Edit it on the Agents tab.");
-  $("stSubs").textContent = (A.subs.map(s => `${s.name} (${s.on ? s.tools.join(", ") || "no tools" : "off"})`).join(" · ")) + ` · ${modelText($("subModel").value)}`;
+  const kv = (k, v) => `<span class="k">${k}</span><span class="v">${v}</span>`;
+  $("orchKv").innerHTML = kv("Model", esc(modelText($("orchModel").value)))
+    + kv("Tools", subs.map(s => `<code>${esc(s.tool)}</code>`).join("") || `<span class="h">None</span>`)
+    + kv("System prompt", sys ? esc(sys) : `<span class="h">None</span>`);
+  $("stSubs").textContent = `${subs.length} of ${A.subs.length} on`;
   $("stInf").textContent = `Temperature ${(+S.temp).toFixed(1)} · Max tokens ${S.maxTokens.toLocaleString()}`;
   $("stHarness").textContent = `Max model calls ${S.maxCalls} per agent`;
-  $("subList").innerHTML = A.subs.map(s => `<label class="sub-line"><input type="checkbox" data-on="${s.id}"${s.on ? " checked" : ""}${busy ? " disabled" : ""}><b>${esc(s.name)}</b><code>${esc(s.tool)}</code><span class="k">tools: ${esc(s.tools.join(", ") || "none")}</span></label>`).join("");
+  $("subList").innerHTML = A.subs.map(s => `<label class="sub-line"><input type="checkbox" data-on="${s.id}"${s.on ? " checked" : ""}${busy ? " disabled" : ""}><b>${esc(s.name)}</b></label>`).join("");
   Composer.setSend($("sendBtn"), busy, { key: "Enter", stop: "Stop the run" });
   document.querySelectorAll(".starter").forEach(b => b.disabled = busy);
 }
