@@ -194,6 +194,12 @@
   .suite-head { min-height: 34px; border-top: 0; background: var(--paper); font: 500 12px var(--sans); color: var(--ink-3); cursor: default; border-bottom: 1px solid var(--line); }
   .suite-head:hover { background: var(--paper); }
   .suite-head .pick { font-weight: 400; }
+  /* A narrow window: the header wraps (as on the Planning page); the buttons of the experiment line go under its text */
+  @media (max-width: 860px) {
+    .top { flex-wrap: wrap; height: auto; padding: 12px 0; }
+    .ran { flex-wrap: wrap; }
+    .ran > .cmp-head { flex: 1 1 100%; }
+  }
   @media (max-width: 760px) { .suite-row { grid-template-columns: 22px minmax(0, 1fr) 22px; } .suite-row > :nth-child(3), .suite-row > :nth-child(4), .suite-row > :nth-child(5), .suite-row > :nth-child(6) { display: none; } }
   /* Run: the last step of the setup */
   .run-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 18px; border-top: 1px solid var(--line); }
@@ -960,7 +966,8 @@ function renderK(runP) {
   const sv = $("pRate"); sv.value = Math.round(p * 100); sv.style.setProperty("--fill", Math.round(p * 100) + "%"); $("pRateV").textContent = pct(p);
   // Drawn at its real pixel size, so the text stays at the page size (a scaled viewBox would grow it).
   const svg = $("kSvg"), W = Math.max(320, svg.clientWidth || 640), H = 240, L = 40, R = 96, T = 26, B = 30;
-  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("height", H);
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("height", Math.round(H * Math.min(1, (svg.clientWidth || W) / W)));   // narrower than 320 px: scaled down, so the height too (no empty space)
   const x = k => L + (k - 1) * (W - L - R) / (K - 1), y = v => T + (1 - v) * (H - T - B);
   const at = k => [1 - Math.pow(1 - p, k), Math.pow(p, k)];
   const ks = Array.from({ length: K }, (_, i) => i + 1);
