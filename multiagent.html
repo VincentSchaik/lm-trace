@@ -249,6 +249,10 @@
   .add-sys { border: 0; background: none; padding: 2px 0; color: var(--red); font: 500 13px var(--sans); cursor: pointer; justify-self: start; }
   .add-sys:hover { text-decoration: underline; }
   .add-sys:disabled { color: var(--ink-3); cursor: default; text-decoration: none; }
+  .sys-edit { display: grid; gap: 8px; }
+  .sys-btns { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .sys-view { display: grid; gap: 2px; }
+  .sys-view .txt { white-space: pre-wrap; word-break: break-word; color: var(--ink); font-size: 13px; }
   /* Patterns tab: four small diagrams, then a table. Drawn in the page colours, so they work in dark mode too. */
   .pats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 14px 18px 4px; }
   @media (max-width: 760px) { .pats { grid-template-columns: minmax(0, 1fr); } }
@@ -464,16 +468,32 @@ async function loadJsonTools() {
 const AGENTS_DEFAULT = {
   orchestrator: { system: "" },
   subs: [
-    { id: "math", name: "Math agent", tool: "ask_math_agent", on: true, system: "", tools: ["add", "subtract", "multiply"], description: "Delegate to the math specialist." },
-    { id: "date", name: "Date agent", tool: "ask_date_agent", on: true, system: "", tools: ["today", "days_between"], description: "Ask queries to a sub-agent that handles ISO dates." },
+    // The description goes to the orchestrator (the tool description of ask_<name>): what the agent does, what to send,
+    // what it returns. The system prompt goes only to the subagent: its role and its rules. Its tools decide what it can do.
+    { id: "math", name: "Math agent", tool: "ask_math_agent", on: true, tools: ["add", "subtract", "multiply"],
+      description: "Ask the math agent to add, subtract or multiply. Send one calculation with all the numbers, for example: What is 25 × 12? It returns the exact result.",
+      system: "You are a math agent. Use your tools for every calculation, also a small one: never calculate in your head. Do one operation per tool call, in the right order, and use each result in the next call. If you have no tool for an operation, say so. Answer with the final number, and one short line with the steps." },
+    { id: "date", name: "Date agent", tool: "ask_date_agent", on: true, tools: ["today", "days_between"],
+      description: "Ask the date agent for today's date or the number of days between two dates. It knows today's date. Send one question, for example: How many days are there from today until 2027-03-01? It returns a date as YYYY-MM-DD or a number of days.",
+      system: "You are a date agent. You do not know today's date: get it with the today tool every time you need it. Count days with the days_between tool. Write dates as YYYY-MM-DD. If the question gives a date with no year, use the next time that date comes after today. Answer with the date or the number of days, and the dates that you used." },
     // Tools of the Tools page: live data from the web.
-    { id: "web", name: "Web agent", tool: "ask_web_agent", on: true, system: "", tools: ["get_weather", "exchange_rate", "crypto_price"], description: "Ask a web specialist for live data: the weather, currency exchange rates and cryptocurrency prices." },
+    { id: "web", name: "Web agent", tool: "ask_web_agent", on: true, tools: ["get_weather", "exchange_rate", "crypto_price"],
+      description: "Ask the web agent for live data: the weather in a city now, a currency exchange rate, or the price of a cryptocurrency now. Send one question with the city, the currencies or the coin, for example: What is the price of Ether in US dollars now? It returns the value with its unit. It does no math.",
+      system: "You are a web agent. Get live data with your tools: never answer from memory. Use the exact input format that each tool asks for, for example BTC-CAD for a coin price and 3-letter codes like USD for a currency. Answer with the value from the tool, its unit, and its date if the tool gives one. Do no math: if the question needs a calculation, give the raw value and say which calculation is still needed." },
   ],
+};
+// The defaults of an earlier version. A saved agent that still has one of them gets the new default.
+const OLD_DEFAULTS = {
+  math: { description: "Delegate to the math specialist.", system: "" },
+  date: { description: "Ask queries to a sub-agent that handles ISO dates.", system: "" },
+  web: { description: "Ask a web specialist for live data: the weather, currency exchange rates and cryptocurrency prices.", system: "" },
 };
 let A = copy(AGENTS_DEFAULT);
 try { const v = JSON.parse(localStorage.getItem("maAgents") || "null"); if (v?.orchestrator && Array.isArray(v.subs)) A = v; } catch {}
 // A default subagent that is new since the agents were saved (the Web agent) is added at the end.
 for (const d of AGENTS_DEFAULT.subs) if (!A.subs.some(s => s.id === d.id)) A.subs.push(copy(d));
+for (const s of A.subs) { const o = OLD_DEFAULTS[s.id], d = AGENTS_DEFAULT.subs.find(x => x.id === s.id);
+  if (o && d) for (const f of ["description", "system"]) if (s[f] === o[f]) s[f] = d[f]; }
 const keepAgents = () => { try { localStorage.setItem("maAgents", JSON.stringify(A)); } catch {} };
 const QUESTION = [P("question", "string", "The question for the subagent")];
 const onSubs = () => A.subs.filter(s => s.on);
@@ -645,16 +665,20 @@ function renderSettings() {
   document.querySelectorAll(".starter").forEach(b => b.disabled = busy);
 }
 // ---- Agents tab: one card per agent. Tools are chips; + Add tool opens a menu of the other tools, in two groups.
-// An empty system prompt is a "+ Add" link; a click opens its box.
-const sysOpen = new Set();   // the system prompt boxes opened with + Add: "orch" or "sub.<i>"
+// A system prompt: + Add when empty, else its text with Edit; in edit mode a box with Save and Cancel (no autosave).
+const sysEdit = new Set();   // the system prompts in edit mode (Save, Cancel): "orch" or "sub.<i>"
+const sysOf = key => key === "orch" ? A.orchestrator : A.subs[+key.split(".")[1]];
 let addOpen = null;          // the subagent whose + Add tool menu is open, else null
 const DESC_TIP = "The tool description that the orchestrator sees. It decides from this when to ask this subagent.";
 function renderAgents() {
   $("resetAgents").disabled = busy;
   const dis = busy ? " disabled" : "";
   const ta = (k, v, label) => `<textarea class="field" rows="2" data-edit="${k}" aria-label="${esc(label)}"${dis}>${esc(v)}</textarea>`;
-  const sysRow = (key, v, name) => `<div class="kv"><span>System prompt</span>`
-    + (v.trim() || sysOpen.has(key) ? ta(`${key}.system`, v, `System prompt of ${name}`) : `<button type="button" class="add-sys" data-sys="${key}"${dis}>+ Add</button>`) + `</div>`;
+  const sysRow = (key, v, name) => `<div class="kv"><span>System prompt</span>` + (sysEdit.has(key)
+    ? `<span class="sys-edit"><textarea class="field" rows="3" data-draft="${key}" aria-label="System prompt of ${esc(name)}" placeholder="For example: You are a careful assistant. Use your tools for every step."${dis}>${esc(v)}</textarea>`
+      + `<span class="sys-btns"><button type="button" class="btn small" data-save="${key}"${dis}>Save</button><button type="button" class="btn ghost small" data-cancel="${key}">Cancel</button><span class="hint-s">Ctrl/⌘ + Enter saves · Esc cancels</span></span></span>`
+    : v.trim() ? `<span class="sys-view"><span class="txt">${esc(v)}</span><button type="button" class="add-sys" data-sys="${key}"${dis}>Edit</button></span>`
+    : `<button type="button" class="add-sys" data-sys="${key}"${dis}>+ Add</button>`) + `</div>`;
   const chip = (i, name) => { const ok = TOOLS.some(t => t.name === name);
     return `<span class="tchip${ok ? "" : " missing"}"${ok ? "" : ` title="Not on the Tools page any more: the agent does not get it"`}><code>${esc(name)}</code><button type="button" data-rm="${i}.${esc(name)}" aria-label="Remove ${esc(name)}"${dis}>×</button></span>`; };
   const menu = (i, s) => {
@@ -716,7 +740,9 @@ $("acards").addEventListener("input", e => {
 $("acards").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b || busy) return;
   const { sys, rm, add, pick } = b.dataset;
-  if (sys) { sysOpen.add(sys); renderAgents(); $("acards").querySelector(`[data-edit="${sys}.system"]`)?.focus(); return; }
+  if (sys) { sysEdit.add(sys); renderAgents(); const t = $("acards").querySelector(`[data-draft="${sys}"]`); t?.focus(); t?.setSelectionRange(t.value.length, t.value.length); return; }
+  if (b.dataset.save) return saveSys(b.dataset.save);
+  if (b.dataset.cancel) { sysEdit.delete(b.dataset.cancel); renderAgents(); return; }
   if (add != null) { addOpen = addOpen === +add ? null : +add; renderAgents(); $("acards").querySelector(".tmenu button")?.focus(); return; }
   if (rm || pick) {
     const k = rm || pick, at = k.indexOf("."), s = A.subs[+k.slice(0, at)], name = k.slice(at + 1);
@@ -726,10 +752,21 @@ $("acards").addEventListener("click", e => {
     keepAgents(); renderSettings(); renderAgents();
   }
 });
+function saveSys(key) {
+  const t = $("acards").querySelector(`[data-draft="${key}"]`); if (!t || busy) return;
+  sysOf(key).system = t.value.trim() ? t.value : "";
+  sysEdit.delete(key); keepAgents(); renderSettings(); renderAgents();
+}
+$("acards").addEventListener("keydown", e => {
+  const key = e.target.dataset?.draft; if (!key) return;
+  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); saveSys(key); }
+  else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); sysEdit.delete(key); renderAgents(); $("acards").querySelector(`[data-sys="${key}"]`)?.focus(); }
+});
+$("acards").addEventListener("input", e => { if (e.target.dataset?.draft) fit(e.target); });
 // The + Add tool menu closes on a click outside it, and on Escape.
 document.addEventListener("click", e => { if (addOpen != null && !e.target.closest(".add-wrap")) { addOpen = null; renderAgents(); } });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && addOpen != null) { const i = addOpen; addOpen = null; renderAgents(); $("acards").querySelector(`[data-add="${i}"]`)?.focus(); } });
-$("resetAgents").onclick = () => { if (busy) return; A = copy(AGENTS_DEFAULT); sysOpen.clear(); addOpen = null; keepAgents(); renderSettings(); renderAgents(); };
+$("resetAgents").onclick = () => { if (busy) return; A = copy(AGENTS_DEFAULT); sysEdit.clear(); addOpen = null; keepAgents(); renderSettings(); renderAgents(); };
 $("sendBtn").onclick = () => busy ? ctrl?.abort() : send();
 $("msg").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
 const growMsg = Composer.autoGrow($("msg"));
@@ -769,7 +806,7 @@ function setTab(v) {
   if (v === "patterns") renderPatterns();
 }
 document.querySelectorAll(".tabs [data-tab]").forEach(b => b.onclick = () => setTab(b.dataset.tab));
-$("resetAll").onclick = () => { if (busy) return; Object.assign(S, S_DEFAULT); keep(); A = copy(AGENTS_DEFAULT); sysOpen.clear(); addOpen = null; keepAgents(); turns = []; closed.clear(); $("error").textContent = ""; renderAll(); renderAgents(); };
+$("resetAll").onclick = () => { if (busy) return; Object.assign(S, S_DEFAULT); keep(); A = copy(AGENTS_DEFAULT); sysEdit.clear(); addOpen = null; keepAgents(); turns = []; closed.clear(); $("error").textContent = ""; renderAll(); renderAgents(); };
 
 // ---- Tooltip: one shared box for every element with data-tip (as on the Planning page).
 const tip = Object.assign(document.createElement("div"), { id: "tip", role: "tooltip" });
