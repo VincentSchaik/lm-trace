@@ -44,7 +44,7 @@
   .lede code, .explain code { font-size: 11.5px; }
   .more { display: inline; }
   .more[open] { display: block; }
-  .more > summary { display: inline; cursor: pointer; font-weight: 500; margin-left: 6px; color: var(--red); }
+  .more > summary { display: inline; cursor: pointer; font-weight: 500; margin-left: 6px; color: var(--red); white-space: nowrap; }
   .more p { margin: 6px 0 0; }
   .how { margin: 6px 0 0; padding-left: 18px; }
   .how li { margin: 2px 0; }
@@ -179,7 +179,9 @@
   .agent .body { display: grid; gap: 6px; padding: 10px 12px; }
   .agent.sub { border-left: 3px solid var(--primary); margin: 2px 0 4px 80px; }
   .agent.sub > summary { background: transparent; }
-  @media (max-width: 640px) { .agent.sub { margin-left: 12px; } .st { grid-template-columns: 54px 70px minmax(0, 1fr); } }
+  /* A narrow window: the header wraps, as on the Evaluation page */
+  @media (max-width: 860px) { .top { flex-wrap: wrap; height: auto; padding: 12px 0; } }
+  @media (max-width: 640px) { .agent.sub { margin-left: 12px; } .st { grid-template-columns: 54px 70px minmax(0, 1fr); } .acard .kv { grid-template-columns: minmax(0, 1fr); gap: 4px; } .sub-line { flex-wrap: wrap; row-gap: 2px; } }
   /* The message box */
   .box { display: grid; gap: 8px; padding: 12px 18px 16px; border-top: 1px solid var(--line); }
   .box-row { display: flex; gap: 8px; align-items: flex-end; }
@@ -268,7 +270,7 @@
   <section class="composer" aria-label="About">
     <div class="lede">A playground for a multi-agent system: an orchestrator agent uses subagents as its tools. Ask a question, and see which subagent it asks, what that subagent does, and what comes back.
       <details class="more"><summary>How it works</summary>
-        <p>This is a <b>centralized</b> multi-agent system: one <b>orchestrator</b> gives the work to <b>subagents</b>. Each subagent is a complete agent with its own tools and its own loop. The orchestrator does not see those tools. It sees each subagent as one tool, <code>ask_math_agent(question)</code>, with a description. So no new framework is needed: a subagent is a tool call that runs an agent.</p>
+        <p>This is a <b>centralized</b> multi-agent system: one <b>orchestrator</b> gives the work to <b>subagents</b>. Each subagent is a complete agent with its own tools and its own loop. The orchestrator does not see those tools. It sees each subagent as one tool, for example <code>ask_math_agent(question)</code>, with a description. So no new framework is needed: a subagent is a tool call that runs an agent.</p>
         <ol class="how">
           <li>The orchestrator reads your question and decides: answer itself, or ask a subagent. That decision is the <b>orchestration</b>, and most problems start there.</li>
           <li>A tool call to a subagent starts a new agent run, with the question as its task. Its trace opens under that tool call.</li>
@@ -276,6 +278,7 @@
           <li>The orchestrator continues, and can ask another subagent, until it gives the final answer.</li>
         </ol>
         <p>Why do this: each subagent has a few tools for one job, so no agent must choose from dozens of tools. The cost: more model calls and tokens, more layers, and more places for an error. The orchestrator can skip a subagent, ask the wrong one, or ask two at the same time when the second needs the answer of the first. Each message starts a new run: the agents do not remember earlier messages. For one agent with the same tools, use the Planning page.</p>
+        <p>On the <b>Agents</b> tab, you change the system prompt, the description and the tools of each agent. The orchestrator reads only the descriptions to choose a subagent. The <b>Patterns</b> tab shows four ways to organize agents, and where this page fits.</p>
       </details></div>
   </section>
 
@@ -381,7 +384,6 @@ const keep = () => { try { localStorage.setItem("maPage", JSON.stringify(S)); } 
 
 // ---- Tools: the built-in tools of server.py (exact math, and the local date), as on the Planning page.
 const P = (name, type, description) => ({ name, type, required: true, description });
-const AB = [P("a", "number", "The first number, for example 12"), P("b", "number", "The second number, for example 7.5")];
 const ISO = d => P(d, "string", "A date as YYYY-MM-DD, for example 2026-12-31");
 const TOOLS = [
   ...Evaluate.MATH,
@@ -454,8 +456,8 @@ async function chat(body, signal) {
   } finally { signal?.removeEventListener("abort", stop); }
   return acc.result(looped ? "loop" : null);
 }
-// The text of a reply without the thinking: LM Studio gives the thinking apart (reasoning_content) for most models.
-const textOf = j => String(j.choices?.[0]?.message?.content ?? "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+// Model text: bold marks dropped and list marks as bullets, as on the Planning page.
+const fmt = t => esc(t).replace(/\*\*(.+?)\*\*/g, "$1").replace(/^(\s*)[*-]\s+/gm, "$1• ");
 
 
 // ---- One message: the orchestrator runs; each subagent tool call runs a whole subagent, whose run nests under the call.
@@ -500,7 +502,7 @@ function stepHtml(s) {
   if (s.kind === "reply") {
     const think = s.think ? `<details class="x"><summary>Thinking · ${s.think.length.toLocaleString()} characters</summary><pre class="pre">${esc(s.think)}</pre></details>` : "";
     const fin = s.finish === "length" ? " (cut at Max tokens)" : s.finish === "loop" ? " (stopped by the loop guard)" : "";
-    return row("Model", `${esc(s.text || (s.think ? "" : "(no text)"))}${esc(fin)}${think}`, "prose");
+    return row("Model", `${s.text ? fmt(s.text) : s.think ? "" : "(no text)"}${esc(fin)}${think}`, "prose");
   }
   if (s.kind === "tool" && s.sub) return row("Subagent", `${esc(s.name)}(${esc(Evaluate.argText(s.args))})`);   // its run and its result follow
   if (s.kind === "tool") return row("Tool", `${esc(s.name)}(${esc(Evaluate.argText(s.args))}) → ${esc(String(s.result).slice(0, 600))}`);
@@ -508,14 +510,15 @@ function stepHtml(s) {
   return `<div class="st"><span class="c"></span><span class="w">Harness</span><span class="v prose">${esc(s.text)}</span></div>`;
 }
 function agentHtml(run, key, sub, live) {
-  const calls = run.steps.filter(s => s.kind === "reply").length, tools = run.steps.filter(s => s.kind === "tool").length;
-  const right = live ? `<span class="busy-dot" aria-label="Working"></span>` : `${plural(calls, "model call")} · ${plural(tools, "tool call")}${run.usage ? ` · ${run.usage.tokens.toLocaleString()} tokens` : ""}`;
+  // A subagent call is counted apart from a tool call, as in the totals under the answer.
+  const calls = run.steps.filter(s => s.kind === "reply").length, subs = run.steps.filter(s => s.sub).length, tools = run.steps.filter(s => s.kind === "tool" && !s.sub).length;
+  const right = live ? `<span class="busy-dot" aria-label="Working"></span>` : `${plural(calls, "model call")}${subs ? ` · ${plural(subs, "subagent call")}` : ""}${tools || !subs ? ` · ${plural(tools, "tool call")}` : ""}${run.usage ? ` · ${run.usage.tokens.toLocaleString()} tokens` : ""}`;
   // A subagent run starts with its task: the question of the orchestrator (shown at once, also while it works).
   let body = run.task != null ? `<div class="st"><span class="c"></span><span class="w">Task</span><span class="v prose">${esc(run.task)}</span></div>` : "", n = 0;
   for (const s of run.steps) {
     body += stepHtml(s);
     if (s.sub) body += agentHtml(s.sub, `${key}.${n++}`, true)
-      + `<div class="st"><span class="c">Call ${s.call}</span><span class="w">Observation</span><span class="v prose">${esc(s.result)}</span></div>`;
+      + `<div class="st"><span class="c">Call ${s.call}</span><span class="w">Observation</span><span class="v prose">${fmt(s.result)}</span></div>`;
   }
   if (run.live) body += agentHtml(run.live, `${key}.${n}`, true, true);
   return `<details class="agent${sub ? " sub" : ""}" data-key="${key}"${closed.has(key) ? "" : " open"}><summary><span class="chev"></span><b>${esc(run.agent)}</b><span class="m">${esc(run.model)}</span><span class="r">${right}</span></summary>`
@@ -527,7 +530,7 @@ function turnHtml(t, i) {
   const tools = all.reduce((a, r) => a + r.steps.filter(s => s.kind === "tool" && !s.sub).length, 0);
   const tokens = all.reduce((a, r) => a + (r.usage?.tokens || 0), 0);
   const orch = { ...t.orch, live: t.live };
-  const ans = t.error ? `<div class="error">${esc(t.error)}</div>` : t.orch.answer != null ? `<div class="ans"><span class="who">Orchestrator · final answer</span>${esc(t.orch.answer)}</div>` : live ? "" : `<div class="ans"><span class="who">Orchestrator</span>No final answer.</div>`;
+  const ans = t.error ? `<div class="error">${esc(t.error)}</div>` : t.orch.answer != null ? `<div class="ans"><span class="who">Orchestrator · final answer</span>${fmt(t.orch.answer)}</div>` : live ? "" : `<div class="ans"><span class="who">Orchestrator</span>No final answer.</div>`;
   return `<div class="turn"><div class="you">${esc(t.q)}</div>${agentHtml(orch, String(i), false, live && !t.live && t.orch.answer == null)}${ans}`
     + (live ? "" : `<div class="tstats">${plural(all.length, "agent run")} · ${plural(calls, "model call")} (orchestrator ${t.orch.steps.filter(s => s.kind === "reply").length}) · ${plural(tools, "tool call")} · ${tokens.toLocaleString()} tokens${t.ms ? ` · ${dur(t.ms)}` : ""}</div>`) + `</div>`;
 }
@@ -551,15 +554,16 @@ function renderSettings() {
   $("sendBtn").textContent = busy ? "Stop" : "Send";
 }
 function renderAgents() {
-  const ta = (k, v, label) => `<textarea class="field" rows="2" data-edit="${k}" aria-label="${esc(label)}">${esc(v)}</textarea>`;
+  $("resetAgents").disabled = busy;
+  const ta = (k, v, label, ph = "") => `<textarea class="field" rows="2" data-edit="${k}" aria-label="${esc(label)}" placeholder="${esc(ph)}"${busy ? " disabled" : ""}>${esc(v)}</textarea>`;
   $("acards").innerHTML = `<div class="acard"><h3>Orchestrator</h3>`
-    + `<div class="kv"><span>System prompt</span>${ta("orch.system", A.orchestrator.system, "System prompt of the orchestrator")}</div>`
+    + `<div class="kv"><span>System prompt</span>${ta("orch.system", A.orchestrator.system, "System prompt of the orchestrator", "No system prompt")}</div>`
     + `<div class="kv"><span>Tools</span><span class="tl">${onSubs().map(s => `<code>${esc(s.tool)}(question)</code>`).join("") || "none: turn on a subagent"}</span></div></div>`
     + A.subs.map((s, i) => `<div class="acard"><h3>${esc(s.name)}</h3>`
       + `<div class="kv"><span>Tool name</span><span><code>${esc(s.tool)}(question)</code></span></div>`
       + `<div class="kv"><span>Description</span><span>${ta(`sub.${i}.description`, s.description, `Description of ${s.name}`)}<span class="hint-s">The tool description that the orchestrator sees: it decides from this when to ask this subagent.</span></span></div>`
-      + `<div class="kv"><span>System prompt</span>${ta(`sub.${i}.system`, s.system, `System prompt of ${s.name}`)}</div>`
-      + `<div class="kv"><span>Tools</span><span class="tl">${TOOLS.map(t => `<label><input type="checkbox" data-tool="${i}.${t.name}"${s.tools.includes(t.name) ? " checked" : ""}><code>${t.name}</code></label>`).join("")}</span></div></div>`).join("");
+      + `<div class="kv"><span>System prompt</span>${ta(`sub.${i}.system`, s.system, `System prompt of ${s.name}`, "No system prompt")}</div>`
+      + `<div class="kv"><span>Tools</span><span class="tl">${TOOLS.map(t => `<label><input type="checkbox" data-tool="${i}.${t.name}"${s.tools.includes(t.name) ? " checked" : ""}${busy ? " disabled" : ""}><code>${t.name}</code></label>`).join("")}</span></div></div>`).join("");
   $("acards").querySelectorAll("textarea").forEach(fit);
 }
 // ---- Patterns: four small diagrams. Centralized uses the agents of this page; a subagent that is off is dashed.
@@ -587,7 +591,8 @@ function renderPatterns() {
     + card("Federated", "Groups share their results, not their data.", svg(155, fed, "Federated: two organizations that share only a summary"));
 }
 const fit = el => { el.style.height = "auto"; el.style.height = el.scrollHeight + 2 + "px"; };
-const renderAll = () => { renderSettings(); renderLog(); };
+// While a message runs, the Agents tab is read-only: the agents read their settings during the run.
+const renderAll = () => { renderSettings(); renderLog(); if (!$("pane-agents").hidden) renderAgents(); };
 
 // ---- Controls
 const slider = (id, key, map = Number) => $(id).oninput = () => { S[key] = map($(id).value); keep(); renderSettings(); };
