@@ -196,6 +196,32 @@
   .acard .tl { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; }
   .acard .tl label { display: inline-flex; align-items: center; gap: 6px; }
   .acard .tl code { font-size: 12.5px; }
+  /* Patterns tab: four small diagrams, then a table. Drawn in the page colours, so they work in dark mode too. */
+  .pats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 14px 18px 4px; }
+  @media (max-width: 760px) { .pats { grid-template-columns: minmax(0, 1fr); } }
+  .pat { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: grid; gap: 6px; justify-items: center; }
+  .pat.here { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+  .pat h3 { margin: 0; font: 600 14px var(--sans); justify-self: start; display: flex; gap: 8px; align-items: center; }
+  .pat p { margin: 0; font-size: 12.5px; color: var(--ink-3); justify-self: start; }
+  .pat svg { width: 100%; max-width: 320px; height: auto; display: block; }
+  .pat svg rect.n { fill: var(--field); stroke: var(--ink-3); stroke-width: 1.2; }
+  .pat svg rect.n.lead { stroke: var(--primary); stroke-width: 1.6; }
+  .pat svg rect.n.off { stroke-dasharray: 3 3; opacity: .5; }
+  .pat svg rect.org { fill: var(--paper); stroke: var(--ink-3); stroke-dasharray: 4 3; }
+  .pat svg text { fill: var(--ink); font: 500 11px var(--sans); text-anchor: middle; dominant-baseline: central; }
+  .pat svg text.s { fill: var(--ink-3); font-weight: 400; font-size: 10.5px; }
+  .pat svg line { stroke: var(--ink-3); stroke-width: 1.2; }
+  /* The table, as on the Evaluation page */
+  table.res { border-collapse: collapse; width: 100%; font-size: 13px; }
+  .res th, .res td { padding: 8px 10px; border-bottom: 1px solid var(--paper-2); text-align: center; white-space: nowrap; }
+  .res thead th { background: var(--paper); font: 500 12px var(--sans); color: var(--ink-3); border-bottom: 1px solid var(--line); }
+  .res th.task, .res td.task { text-align: left; white-space: normal; min-width: 220px; }
+  .res td.task b { font-weight: 500; color: var(--ink); display: block; }
+  .res td.task span { font-size: 12px; color: var(--ink-3); }
+  .res tbody tr:last-child td { border-bottom: 0; }
+  .pat-tbl { margin: 8px 18px 0; overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+  .pat-tbl td.task { vertical-align: top; min-width: 140px; }
+  .pat-note { margin: 10px 18px 16px; }
 </style>
 <link rel="stylesheet" href="/theme.css">
 <link rel="stylesheet" href="/composer.css">
@@ -257,6 +283,7 @@
   <div class="tabs" role="tablist" aria-label="Views">
     <button type="button" role="tab" data-tab="chat" aria-selected="true" aria-controls="pane-chat">Chat</button>
     <button type="button" role="tab" data-tab="agents" aria-selected="false" aria-controls="pane-agents">Agents</button>
+    <button type="button" role="tab" data-tab="patterns" aria-selected="false" aria-controls="pane-patterns">Patterns</button>
   </div>
 
   <div class="tabpane" id="pane-chat" role="tabpanel">
@@ -313,6 +340,22 @@
   <section class="panel" aria-label="Agents">
     <div class="panel-head"><h2>Agents</h2><span class="sub">The changes are saved in this browser.</span><span class="right"><button type="button" class="btn ghost small" id="resetAgents">Reset agents</button></span></div>
     <div class="acards" id="acards"></div>
+  </section>
+  </div>
+
+  <div class="tabpane" id="pane-patterns" role="tabpanel" hidden>
+  <section class="panel" aria-label="Patterns">
+    <div class="panel-head"><h2>Patterns</h2><span class="sub">How agents can be organized. This page uses the first one: centralized.</span></div>
+    <div class="pats" id="pats"></div>
+    <div class="pat-tbl"><table class="res">
+      <thead><tr><th class="task">Pattern</th><th class="task">Who directs the work</th><th class="task">Good</th><th class="task">Bad</th></tr></thead>
+      <tbody>
+        <tr><td class="task"><b>Centralized</b><span>This page</span></td><td class="task">One orchestrator gives the tasks to the other agents.</td><td class="task">Easy to build and to manage. The pattern that is used most.</td><td class="task">When the orchestrator fails, the whole system fails: it decides what each subagent gets.</td></tr>
+        <tr><td class="task"><b>Decentralized</b></td><td class="task">No leader: the agents share the work and talk to each other.</td><td class="task">Stable: the system keeps working when one agent fails. To scale, add agents.</td><td class="task">Needs many capable agents and much communication, so it costs more.</td></tr>
+        <tr><td class="task"><b>Hierarchical</b></td><td class="task">Layers: each level directs the level below it, as in a company.</td><td class="task">Clear, specialized roles; the work is spread over the levels.</td><td class="task">Complex, and it needs the most communication.</td></tr>
+        <tr><td class="task"><b>Federated</b></td><td class="task">Groups of agents in separate organizations share only their results, not their data.</td><td class="task">Keeps the data of each organization private; each group can follow its own rules.</td><td class="task">Needs shared standards, which are often not there yet.</td></tr>
+      </tbody></table></div>
+    <p class="hint-s pat-note">A subagent can have its own subagents as tools. Then the system is hierarchical, with no new code: each level is an agent that calls the agents below it as tools.</p>
   </section>
   </div>
   </div>
@@ -432,7 +475,7 @@ async function send(text) {
   const tool = async (t, args) => {
     if (t.kind !== "agent") return post("/tool-run", { tool: t, args }, ctrl.signal);
     const s = A.subs.find(x => x.tool === t.name);
-    const run = turn.live = { agent: s.name, model: sm, steps: [], t0: Date.now() };
+    const run = turn.live = { agent: s.name, model: sm, task: String(args.question ?? ""), steps: [], t0: Date.now() };
     draw();
     try {
       const r = await Evaluate.run({ ...base, model: sm, extra: Composer.reasoningFields(sm), system: s.system.trim(), tools: subTools(s), task: String(args.question ?? ""), steps: run.steps, onStep: draw, tool });
@@ -467,7 +510,8 @@ function stepHtml(s) {
 function agentHtml(run, key, sub, live) {
   const calls = run.steps.filter(s => s.kind === "reply").length, tools = run.steps.filter(s => s.kind === "tool").length;
   const right = live ? `<span class="busy-dot" aria-label="Working"></span>` : `${plural(calls, "model call")} · ${plural(tools, "tool call")}${run.usage ? ` · ${run.usage.tokens.toLocaleString()} tokens` : ""}`;
-  let body = "", n = 0;
+  // A subagent run starts with its task: the question of the orchestrator (shown at once, also while it works).
+  let body = run.task != null ? `<div class="st"><span class="c"></span><span class="w">Task</span><span class="v prose">${esc(run.task)}</span></div>` : "", n = 0;
   for (const s of run.steps) {
     body += stepHtml(s);
     if (s.sub) body += agentHtml(s.sub, `${key}.${n++}`, true)
@@ -475,7 +519,7 @@ function agentHtml(run, key, sub, live) {
   }
   if (run.live) body += agentHtml(run.live, `${key}.${n}`, true, true);
   return `<details class="agent${sub ? " sub" : ""}" data-key="${key}"${closed.has(key) ? "" : " open"}><summary><span class="chev"></span><b>${esc(run.agent)}</b><span class="m">${esc(run.model)}</span><span class="r">${right}</span></summary>`
-    + `<div class="body">${body || `<span class="hint-s">Waiting for the model…</span>`}</div></details>`;
+    + `<div class="body">${body}${live && !run.steps.length ? `<span class="hint-s">Waiting for the model…</span>` : ""}${!live && !body ? `<span class="hint-s">No steps.</span>` : ""}</div></details>`;
 }
 function turnHtml(t, i) {
   const all = runsOf(t.orch), live = busy && i === turns.length - 1;
@@ -518,6 +562,30 @@ function renderAgents() {
       + `<div class="kv"><span>Tools</span><span class="tl">${TOOLS.map(t => `<label><input type="checkbox" data-tool="${i}.${t.name}"${s.tools.includes(t.name) ? " checked" : ""}><code>${t.name}</code></label>`).join("")}</span></div></div>`).join("");
   $("acards").querySelectorAll("textarea").forEach(fit);
 }
+// ---- Patterns: four small diagrams. Centralized uses the agents of this page; a subagent that is off is dashed.
+function renderPatterns() {
+  const box = (x, y, w, label, cls = "") => `<rect class="n ${cls}" x="${x - w / 2}" y="${y - 13}" width="${w}" height="26" rx="5"/><text x="${x}" y="${y}">${esc(label)}</text>`;
+  const ln = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+  const svg = (h, body, label) => `<svg viewBox="0 0 300 ${h}" role="img" aria-label="${esc(label)}">${body}</svg>`;
+  // Centralized: the orchestrator over its subagents (the real ones of this page).
+  const subs = A.subs, n = subs.length, xs = subs.map((_, i) => n > 1 ? 60 + 180 * i / (n - 1) : 150);   // spread, with a gap between the boxes
+  const cen = xs.map(x => ln(150, 43, x, 107)).join("") + box(150, 30, 120, "Orchestrator", "lead") + subs.map((s, i) => box(xs[i], 120, 100, s.name, s.on ? "" : "off")).join("");
+  // Decentralized: four agents, each linked to several others; no leader.
+  const P4 = [[85, 35], [215, 35], [85, 125], [215, 125]];
+  const dec = [[0, 1], [0, 2], [1, 3], [2, 3], [0, 3]].map(([a, b]) => ln(...P4[a], ...P4[b])).join("") + P4.map((p, i) => box(p[0], p[1], 74, `Agent ${"ABCD"[i]}`)).join("");
+  // Hierarchical: a lead, two managers, four workers.
+  const hie = ln(150, 25, 70, 80) + ln(150, 25, 230, 80) + [[70, 35], [70, 105], [230, 195], [230, 265]].map(([px, x]) => ln(px, 80, x, 135)).join("")
+    + box(150, 25, 80, "Lead", "lead") + box(70, 80, 80, "Manager") + box(230, 80, 80, "Manager") + [35, 105, 195, 265].map((x, i) => box(x, 135, 60, `Agent ${"ABCD"[i]}`)).join("");
+  // Federated: two organizations; only a summary goes between them.
+  const org = (x, name) => `<rect class="org" x="${x}" y="22" width="100" height="128" rx="8"/><text class="s" x="${x + 50}" y="12">${name}</text>`
+    + ln(x + 50, 58, x + 50, 112) + box(x + 50, 58, 76, "Agent") + box(x + 50, 112, 76, "Agent");
+  const fed = org(10, "Organization A") + org(190, "Organization B") + ln(110, 86, 190, 86) + `<text class="s" x="150" y="76">summary</text>`;
+  const card = (title, sub, body, here) => `<div class="pat${here ? " here" : ""}"><h3>${title}${here ? `<span class="badge blue">This page</span>` : ""}</h3>${body}<p>${sub}</p></div>`;
+  $("pats").innerHTML = card("Centralized", "One agent directs the others.", svg(140, cen, "Centralized: an orchestrator over its subagents"), true)
+    + card("Decentralized", "No leader: the agents share the work.", svg(150, dec, "Decentralized: four agents linked to each other"))
+    + card("Hierarchical", "Layers: each level directs the one below.", svg(152, hie, "Hierarchical: a lead, two managers, four agents"))
+    + card("Federated", "Groups share their results, not their data.", svg(155, fed, "Federated: two organizations that share only a summary"));
+}
 const fit = el => { el.style.height = "auto"; el.style.height = el.scrollHeight + 2 + "px"; };
 const renderAll = () => { renderSettings(); renderLog(); };
 
@@ -550,8 +618,9 @@ document.addEventListener("click", () => requestAnimationFrame(renderSettings));
 // ---- Tabs and Reset all
 function setTab(v) {
   document.querySelectorAll(".tabs [data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === v));
-  for (const p of ["chat", "agents"]) $("pane-" + p).hidden = v !== p;
+  for (const p of ["chat", "agents", "patterns"]) $("pane-" + p).hidden = v !== p;
   if (v === "agents") renderAgents();
+  if (v === "patterns") renderPatterns();
 }
 document.querySelectorAll(".tabs [data-tab]").forEach(b => b.onclick = () => setTab(b.dataset.tab));
 $("resetAll").onclick = () => { if (busy) return; Object.assign(S, S_DEFAULT); keep(); A = copy(AGENTS_DEFAULT); keepAgents(); turns = []; closed.clear(); $("error").textContent = ""; renderAll(); renderAgents(); };
