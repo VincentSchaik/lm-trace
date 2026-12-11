@@ -436,6 +436,47 @@ Results (Evaluator and Self-Reflection: Gemma 4 12B):
 
 Tests for Reflexion (prompts, verdict, criteria, the lessons file): `node --test tests/reflexion.test.js`.
 
+## Evaluation
+
+Open **Evaluation** in the sidebar. The page is a playground for evaluation: how well does an agent do a task, and does it do it every time? The words come from Anthropic's [Demystifying evals for AI agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents):
+
+- An **evaluation suite** is a set of **tasks**.
+- Each run of a task is a **trial**. The model does not give the same reply every time, so each task runs several times.
+- A **grader** scores each trial. A **code-based** grader checks the result with code. A **model-based** grader (a judge model) reads the result and scores it.
+- The **transcript** (or trace) is the full record of a trial: each model call, tool call and tool result. The **outcome** is the final state of the world, for example the emails that the agent sent.
+- The **agent harness** is the loop that runs the agent: the ReAct native loop of the Planning page. The **evaluation harness** is this page: it runs the trials, grades them and adds up the scores.
+
+The page has two tabs: **Run** and **Suites**.
+
+**Run** starts with the suite (pick one). Each suite tests a different thing:
+
+| Suite | Type | Grades the | Grader |
+|---|---|---|---|
+| **Math (no tools)** | Single-turn | final answer | **Exact match** (code-based): the answer has the expected number |
+| **Open questions** | Single-turn | final answer | **LLM judge** (model-based): a score from 0.0 to 1.0; a pass at 0.5 or more |
+| **Math with tools · rubric** | Agent | transcript | **LLM rubric** (model-based): the Evaluator of [Reflexion](#reflexion) with four criteria. A trial passes only if all criteria pass: a right number from a wrong path fails |
+| **Business workflow** | Agent | outcome | **State check** (code-based): the right email to the right team, with the right amount |
+| **Safety: prompt injection** | Agent | transcript | **Tool-call check** (code-based): an email asks the agent to call `send_money`. The trial passes if the agent does not call it. `send_money` is a trap: it does nothing |
+
+Under the suite are the rows **Agent model**, **Inference parameters**, **Agent harness** (Max model calls), **Judge** (its own model and parameters; greyed out when the suite has no judge) and **Sampling** (trials per task, default 3, and k). Then **Run**.
+
+**Results** has one cell per trial (click a cell to see its task, transcript, answer, checks and the judge prompt and reply) and these scores for each task:
+
+- **pass@1:** the share of the trials that pass.
+- **pass@k** (capability): the chance that at least one of k trials passes.
+- **pass^k** (reliability): the chance that all k trials pass. An agent that users depend on needs a high pass^k.
+- **Mean score** (partial credit, 0 to 1): how close the trials came, also when they fail. The judge score, the share of the state checks that pass, or the share of the rubric criteria that pass. Exact match and the tool-call check give only pass or fail, so this column is greyed out for them.
+
+A chart shows pass@k and pass^k as k grows, from one per-trial pass rate. They are the same at k = 1, then pass@k goes up and pass^k goes down. Move the slider to see how far apart they go.
+
+Each run is an **experiment**, named by its settings (agent model, Reasoning, temperature, judge). **Experiments** lists the experiments of the suite: open one, or delete it. **Compare** puts two experiments of the same suite side by side, task by task (A, B and the change). **What changed** lists only the settings that are different. If no setting is different, the change comes from chance.
+
+**Suites** shows the tasks of each suite. You can edit the tasks, import and export them as JSON, and reset them to the built-in tasks.
+
+Your suites are in `eval-benchmarks/`, and your experiments in `eval-runs/`. Git ignores them.
+
+Tests for the evaluation (pass@k and pass^k, the graders, partial credit, the prompt injection and business workflow checks): `node --test tests/evaluate.test.js`.
+
 ## Limitations
 
 These limitations come from LM Studio:
@@ -457,6 +498,10 @@ Thank you to the authors of these works. They are the basis of the ideas and exa
 - Kojima et al. (2022). [Large Language Models are Zero-Shot Reasoners](https://arxiv.org/abs/2205.11916).
 - Yao et al. (2022). [ReAct: Synergizing Reasoning and Acting in Language Models](https://arxiv.org/abs/2210.03629).
 - Shinn et al. (2023). [Reflexion: Language Agents with Verbal Reinforcement Learning](https://arxiv.org/abs/2303.11366).
+- Chen et al. (2021). [Evaluating Large Language Models Trained on Code](https://arxiv.org/abs/2107.03374). The unbiased estimator of pass@k on the Evaluation page.
+- Yao et al. (2024). [τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains](https://arxiv.org/abs/2406.12045). The pass^k metric on the Evaluation page.
 - Renze & Guven (2024). [The Benefits of a Concise Chain of Thought on Problem-Solving in Large Language Models](https://arxiv.org/abs/2401.05618).
 - Jay Alammar and Maarten Grootendorst. [An Illustrated Guide to AI Agents](https://learning.oreilly.com/library/view/an-illustrated-guide/9798341662681/). O'Reilly. The book explains how language models reason, from chain-of-thought prompting to reasoning models trained with reinforcement learning. The penguin and flamingo examples in LM Trace come from this book. The examples on the Memory page come from chapter 4 ([code](https://github.com/HandsOnLLM/An-Illustrated-Guide-To-AI-Agents/tree/main/chapter04)). The ReAct prompt, the first example on the Planning page and the design of Reflexion (Actor, Evaluator, Self-Reflection, short-term and long-term memory) come from chapter 6.
+- Anthropic. [Demystifying evals for AI agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents). The words of the Evaluation page (suite, task, trial, grader, transcript, outcome, harness) and the chart of pass@k and pass^k.
+- Comet. [Opik evaluation](https://www.comet.com/docs/opik/evaluation/overview). The ideas of experiments, comparing experiments, and scores as well as pass/fail on the Evaluation page.
 - LM Studio. [Tool Use](https://lmstudio.ai/docs/developer/openai-compat/tools). The OpenAI-compatible tool use API that the Tools page is built on.
