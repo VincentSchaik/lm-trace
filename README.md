@@ -285,11 +285,11 @@ The facts are in the `agent-memory/` folder. Git ignores this folder.
 
 All examples use Gemma 3 12B and EmbeddingGemma.
 
-**1 · Does the model remember?** A (None) gets only the new message, so it does not know the names: 31 prompt tokens. B (Full history) answers "Maarten and Jay": 87 tokens.
+**1 · Does the model remember?** A (None) gets only the new message, so it does not know the names: 31 prompt tokens. B (Full history) answers "Your names are Ana and Tom.": 73 tokens.
 
 ![Example 1: None vs Full history](docs/memory-1-names.png)
 
-**2 · What does trimming forget?** A keeps only the last 2 turns, so it does not know the book. B knows the book, but its prompt grows from 40 to 211 tokens.
+**2 · What does trimming forget?** A keeps only the last 2 turns, so it does not know the book. B answers "The Hobbit", but its prompt grows from 36 to 208 tokens.
 
 ![Example 2: Trimming vs Full history](docs/memory-2-trimming.png)
 
@@ -372,7 +372,7 @@ Open **Planning** in the sidebar. The page is a playground for planning: how a h
 The page has three tabs: **Chat**, **Reflexion** (see [Reflexion](#reflexion) below) and **Tools**.
 
 - **Chat:** the rows **System prompt**, **Tool list**, **Planner**, **Inference parameters** and **Harness** (**Keep going** and **Max model calls**). Under each message, one card per model call reads from top to bottom: **Sent to the model** (the new messages in full, and the earlier messages closed), then the rows of the Harness, LM Studio, the Model and the Tool, then **Result**: Thought (model), Action (model) and Observation (tool).
-- **Tools:** the same as the Tools tab of the Tools page. Four math tools come first: **add**, **subtract**, **multiply** and **divide**. They are built in (Python code in `server.py`) and give exact decimal results, for example 4.6 + 6.685 = 11.285. The other tools are the tools of the Tools page: **Create tool**, the library, **Edit** and **Delete** change `tools.json`. The **On** switches belong to this page.
+- **Tools:** the same as the Tools tab of the Tools page. Six built-in tools come first: four math tools (**add**, **subtract**, **multiply** and **divide**) and two date tools (**today** and **days_between**). They are Python code in `server.py`. The math tools give exact decimal results, for example 4.6 + 6.685 = 11.285. The date tools use the local date of the computer, and dates as YYYY-MM-DD. The other tools are the tools of the Tools page: **Create tool**, the library, **Edit** and **Delete** change `tools.json`. The **On** switches belong to this page.
 
 **Planner** has four options. The harness loop is the same for each option: run each tool call, send the result back, and call the model again.
 
@@ -401,7 +401,7 @@ Gemma 4 12B does not complete the ReAct prompt format: it writes the THOUGHT, th
 
 Your archived chats are in `plan-chats/`, and your saved examples in `plan-prompts.json`. Git ignores them.
 
-Tests for the planners (ReAct parsing, plan checks, the last-step rule) and the math tools: `node --test tests/planner.test.js` and `python3 -m unittest tests.test_math_tools`.
+Tests for the planners (ReAct parsing, plan checks, the last-step rule) and the math and date tools: `node --test tests/planner.test.js` and `python3 -m unittest tests.test_math_tools`.
 
 ### Reflexion
 
@@ -477,6 +477,39 @@ Your suites are in `eval-benchmarks/`, and your experiments in `eval-runs/`. Git
 
 Tests for the evaluation (pass@k and pass^k, the graders, partial credit, the prompt injection and business workflow checks): `node --test tests/evaluate.test.js`.
 
+## Multi-agent
+
+Open **Multi-agent** in the sidebar. The page is a playground for a multi-agent system with the **orchestrator-worker** pattern (also called centralized): a lead agent, the **orchestrator**, gives the work to **subagents**. Each subagent is a whole agent with its own tools, its own system prompt and its own loop. The orchestrator does not see those tools. It sees each subagent as one tool, `ask_<name>(question)`, with a description. A call to that tool starts the subagent with the question as its task, and only the subagent's answer comes back, as the tool result.
+
+The page has three tabs: **Chat**, **Agents** and **Patterns**.
+
+- **Chat:** the rows **Orchestrator** (its model, tools and system prompt), **Subagents** (their model, and a switch for each one), **Inference parameters** and **Harness** (Max model calls per agent). The orchestrator model is in the message box. Under each message, the trace of the orchestrator opens with each subagent run nested under its tool call: the question the subagent got, its model calls and tool calls, and the answer that went back. The stats under each message and at the bottom of the chat count the agent runs, model calls, tool calls (not the subagent calls) and tokens.
+- **Agents:** one card for each agent, as the tool cards of the Tools page. **Function** shows what the orchestrator sees of a subagent: the tool name and its description. **Edit** changes the description, the tools (the six built-in tools, or the tools of the Tools page) and the system prompt; **Done** saves, **Cancel** drops the changes. The orchestrator has no system prompt by default: run an example first, then edit it, click **Use example prompt** (a prompt with one worked example) and compare.
+- **Patterns:** the four ways to organize agents (centralized, decentralized, hierarchical, federated), with a diagram and their good and bad points. The centralized diagram shows the agents of the page.
+
+The default agents:
+
+| Agent | Tools | What the orchestrator reads |
+|---|---|---|
+| **Math agent** | add, subtract, multiply | Ask it to add, subtract or multiply; send one calculation with all the numbers |
+| **Date agent** | today, days_between | Ask it for today's date or the days between two dates; it knows today's date |
+| **Web agent** | get_weather, exchange_rate, crypto_price (tools of the Tools page) | Ask it for live data: the weather, a currency rate, a coin price; it does no math |
+
+The agents are saved in your browser. **Reset agents** sets them back to the defaults. Each message starts a new run: the agents do not remember earlier messages.
+
+Results with Qwen3 4B (Reasoning on, temperature 0, 1 run each) on 2026-12-11, with the default agents and the example prompt for the orchestrator:
+
+| Example | Path | Answer |
+|---|---|---|
+| **Save €4 a day** | Date agent: `today`, `days_between` → 1,481 days. Math agent: `multiply` | €5,924 |
+| **Two math steps** | Math agent: `add`, `multiply`, `subtract` | 42 |
+| **Days to New Year** | Date agent two times: `today`, then `days_between` | 21 days |
+| **0.5 BTC in CAD** | Web agent: `crypto_price` gives the price. Then the orchestrator divides by 2 itself, against its prompt | The price × 0.5, rounded wrong by 0.01 |
+
+With the first version of the page (short descriptions and no system prompts), 5 runs of **Save €4 a day** were all wrong: in 3 runs the orchestrator sent its own old date (2023-10-25) to the date agent. That is the main lesson of the page: the orchestration is where most problems start. One run per example shows a path, not how often it happens; use the Evaluation page for that.
+
+Tests for the subagent runs (a subagent tool call runs a whole agent loop, and its run nests under the call): `node --test tests/evaluate.test.js`.
+
 ## Limitations
 
 These limitations come from LM Studio:
@@ -501,7 +534,8 @@ Thank you to the authors of these works. They are the basis of the ideas and exa
 - Chen et al. (2021). [Evaluating Large Language Models Trained on Code](https://arxiv.org/abs/2107.03374). The unbiased estimator of pass@k on the Evaluation page.
 - Yao et al. (2024). [τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains](https://arxiv.org/abs/2406.12045). The pass^k metric on the Evaluation page.
 - Renze & Guven (2024). [The Benefits of a Concise Chain of Thought on Problem-Solving in Large Language Models](https://arxiv.org/abs/2401.05618).
-- Jay Alammar and Maarten Grootendorst. [An Illustrated Guide to AI Agents](https://learning.oreilly.com/library/view/an-illustrated-guide/9798341662681/). O'Reilly. The book explains how language models reason, from chain-of-thought prompting to reasoning models trained with reinforcement learning. The penguin and flamingo examples in LM Trace come from this book. The examples on the Memory page come from chapter 4 ([code](https://github.com/HandsOnLLM/An-Illustrated-Guide-To-AI-Agents/tree/main/chapter04)). The ReAct prompt, the first example on the Planning page and the design of Reflexion (Actor, Evaluator, Self-Reflection, short-term and long-term memory) come from chapter 6.
+- Jay Alammar and Maarten Grootendorst. [An Illustrated Guide to AI Agents](https://learning.oreilly.com/library/view/an-illustrated-guide/9798341662681/). O'Reilly. The book explains how language models reason, from chain-of-thought prompting to reasoning models trained with reinforcement learning. The penguin and flamingo examples in LM Trace come from this book. The examples on the Memory page come from chapter 4 ([code](https://github.com/HandsOnLLM/An-Illustrated-Guide-To-AI-Agents/tree/main/chapter04)). The ReAct prompt, the first example on the Planning page and the design of Reflexion (Actor, Evaluator, Self-Reflection, short-term and long-term memory) come from chapter 6. The Multi-agent page follows chapter 8: subagents as tools, the Save €4 a day example, and the four patterns.
 - Anthropic. [Demystifying evals for AI agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents). The words of the Evaluation page (suite, task, trial, grader, transcript, outcome, harness) and the chart of pass@k and pass^k.
+- Anthropic. [How we built our multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system). The words of the Multi-agent page: the orchestrator-worker pattern, the lead agent and the subagents.
 - Comet. [Opik evaluation](https://www.comet.com/docs/opik/evaluation/overview). The ideas of experiments, comparing experiments, and scores as well as pass/fail on the Evaluation page.
 - LM Studio. [Tool Use](https://lmstudio.ai/docs/developer/openai-compat/tools). The OpenAI-compatible tool use API that the Tools page is built on.

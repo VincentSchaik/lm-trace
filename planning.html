@@ -765,6 +765,7 @@
   <a href="/skills.html" title="Skills: instructions the model loads when a task needs them"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span>Skills</span></a>
   <a href="/planning.html" aria-current="page" title="Planning: how an agent plans and works through a task, step by step"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg><span>Planning</span></a>
   <a href="/evaluation.html" title="Evaluation: how well an agent does a task, and how often"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg><span>Evaluation</span></a>
+  <a href="/multiagent.html" title="Multi-agent systems: orchestrating agents. A lead agent gives the work to subagents, and uses each one as a tool."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-2h12v2"/></svg><span>Multi-agent</span></a>
   <a href="/settings.html" class="side-foot" title="Settings: model formats, embedding prefixes and LM Studio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></a>
 </nav>
 <div class="app">
@@ -787,8 +788,8 @@
         <p>A task with several steps needs a plan. The model must split the task into steps, do them in order, and use each result in the next step. The harness runs the loop around the model.</p>
         <ol class="how">
           <li><b>Task decomposition</b> · <i>Thought</i>. The model splits the task into smaller steps: the plan. It writes the plan in its reasoning, in a THOUGHT, or with the update_plan tool.</li>
-          <li><b>Action sequencing</b> · <i>Model call 1, Model call 2…</i>. Each model call gives a thought, an action (a tool call) and an observation (the tool result). The harness sends the observation back and calls the model again.</li>
-          <li><b>Stopping</b> · <i>Final answer</i>. The loop ends when the model gives the final answer, or when it reaches Max model calls.</li>
+          <li><b>Action sequencing</b> · <i>Model call 1, Model call 2…</i>. Each model call gives a thought, an action (a tool call) and an observation (the tool result). The harness sends the observation back and calls the model again. The built-in tools on the <i>Tools</i> tab give exact results: add, subtract, multiply, divide, today and days_between.</li>
+          <li><b>Stopping</b> · <i>Answer</i>. The loop ends when the model gives the final answer, or when it reaches Max model calls.</li>
           <li><b>Reflecting</b> · <i>Reflexion tab</i>. The Actor does the task. The Evaluator audits the trial: PASS ends the loop. After a FAIL, Self-Reflection writes a lesson, and the next trial starts with it. The lessons are the long-term memory.</li>
           <li><b>Asking</b> · <i>ask_user</i>. When the task is not clear, the model can ask you a question with the ask_user tool. The harness shows the question and ends the turn. Your next message is the answer, and the loop continues.</li>
         </ol>
@@ -1053,7 +1054,7 @@ If needed, you can only use the following tools to assist you in completing task
 
 To use a tool, respond with JSON: {"tool": "name", "kwargs": {"param": "value"}}`;
 
-// ---- Tools: four math tools for tasks with several steps, and the tools of the Tools page (tools.json). This page has
+// ---- Tools: four math tools and two date tools for tasks with several steps, and the tools of the Tools page (tools.json). This page has
 // its own On switches (in this browser), so the Tools page does not change. Make or edit tools on the Tools page.
 // The math tools run on this computer (server.py): exact decimals, so 4.6 + 6.685 is 11.285, with no web API that can be down.
 const P = (name, type, required, description, extra) => ({ name, type, required, description, ...extra });
@@ -1068,6 +1069,16 @@ const MATH = [
   { name: "divide", title: "Divide", icon: "lucide:calculator", kind: "builtin", builtin: "math_divide", params: AB,
     description: 'Divide one number by another: a / b. Use it for every division, so the result is exact. Returns the quotient as text, for example 0.35' },
 ];
+// Two date tools, also on this computer (server.py): today is the local date. The Date agent of the Multi-agent page
+// uses them too, so the same question can run on both pages.
+const ISO = d => P(d, "string", true, "A date as YYYY-MM-DD, for example 2026-12-31");
+const DATE = [
+  { name: "today", title: "Today", icon: "lucide:calendar", kind: "builtin", builtin: "date_today", params: [],
+    description: "Return today's date as YYYY-MM-DD, for example 2026-12-10." },
+  { name: "days_between", title: "Days between", icon: "lucide:calendar-range", kind: "builtin", builtin: "date_days_between", params: [ISO("a"), ISO("b")],
+    description: "Count the days from date a to date b (both YYYY-MM-DD). Returns a whole number, for example 1482." },
+];
+const BUILT = [...MATH, ...DATE];   // the built-in tools of this page
 // ask_user: the harness runs it on this page (planner.js). It shows the question and ends the turn.
 const ASK = { ...Planner.ASK_USER, title: "Ask user", icon: "lucide:message-circle-question-mark", kind: "harness" };
 // The starter set and the library of the Tools page: Create tool, the library and Reset tools work as there.
@@ -1157,8 +1168,8 @@ async function loadTools() {
   try { list = await fetch("/tools").then(r => r.json()); } catch {}
   list = Array.isArray(list) ? list.filter(t => t && NAME_RE.test(t.name) && Array.isArray(t.params)) : [];
   // The math tools of this page first. A tool of the Tools page with the same name (multiply) is not listed twice.
-  jsonHidden = list.filter(t => MATH.some(m => m.name === t.name));
-  tools = [...[...MATH, ASK].map(m => ({ ...clone(m), page: true })), ...list.filter(t => !MATH.some(m => m.name === t.name)).map(t => ({ ...t, jsonOn: t.on !== false }))];
+  jsonHidden = list.filter(t => BUILT.some(m => m.name === t.name));
+  tools = [...[...BUILT, ASK].map(m => ({ ...clone(m), page: true })), ...list.filter(t => !BUILT.some(m => m.name === t.name)).map(t => ({ ...t, jsonOn: t.on !== false }))];
   tools.forEach(t => { t.on = planOn.has(t.name); });
 }
 // The switches of this page: in this browser. The tools of the Tools page: in tools.json, as on the Tools page.
@@ -2746,7 +2757,7 @@ $("library").onchange = e => {
   tools.push({ ...clone(l), on: true, jsonOn: true }); saveTools(); renderTools(); renderChat();
 };
 $("resetTools").onclick = () => {
-  const st = clone(STARTER), math = t => MATH.some(m => m.name === t.name);
+  const st = clone(STARTER), math = t => BUILT.some(m => m.name === t.name);
   jsonHidden = st.filter(math);  // multiply of the Tools page: kept in tools.json, not listed twice
   tools = [...tools.filter(t => t.page), ...st.filter(t => !math(t)).map(t => ({ ...t, jsonOn: t.on, on: planOn.has(t.name) }))]; editing = null; saveTools(); renderTools(); renderChat(); };
 // ---- Tabs: Chat and Tools, as on the Tools page.

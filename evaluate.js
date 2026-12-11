@@ -275,7 +275,9 @@ To use a tool, respond with JSON: {"tool": "name", "kwargs": {"param": "value"}}
   // steps: what happened, in order, for the run view and the rubric: {call, kind: request|text|tool|nudge|stop, …}.
   async function run(o) {
     const { planner } = o, react = planner === "react", planFirst = planner === "plan";
-    const tools = o.tools || [], steps = [], calls = [];
+    // o.steps: an array of the caller, to see the steps while the run works (o.onStep is called after each one).
+    const tools = o.tools || [], steps = o.steps || [], calls = [];
+    const push = st => { steps.push(st); o.onStep?.(st); };
     const usage = { calls: 0, tokens: 0 };
     const world = { sent: [] };   // the simulated data that this sample changes: the emails it sends
     const sys = systemFor(o.system, planner, tools);
@@ -284,7 +286,7 @@ To use a tool, respond with JSON: {"tool": "name", "kwargs": {"param": "value"}}
     const limit = planner === "none" ? 1 : o.maxCalls;
     let plan = null, answer = null;
     for (let call = 1; ; call++) {
-      if (call > limit) { steps.push({ call: call - 1, kind: "stop", text: `Stopped at Max model calls (${limit}).` }); break; }
+      if (call > limit) { push({ call: call - 1, kind: "stop", text: `Stopped at Max model calls (${limit}).` }); break; }
       const body = { model: o.model, messages: [...(sys ? [{ role: "system", content: sys }] : []), ...hist], temperature: o.temperature, max_tokens: o.maxTokens, ...(o.extra || {}) };
       if (defs.length) body.tools = defs;
       const j = await o.chat(body);
@@ -292,14 +294,14 @@ To use a tool, respond with JSON: {"tool": "name", "kwargs": {"param": "value"}}
       const msg = j.choices?.[0]?.message || {}, finish = j.choices?.[0]?.finish_reason;
       const text = String(msg.content ?? "").trim(), think = String(msg.reasoning_content ?? "").trim();
       const cut = finish === "length" || finish === "loop";
-      steps.push({ call, kind: "reply", text, think, finish, tokens: j.usage?.completion_tokens || 0 });
+      push({ call, kind: "reply", text, think, finish, tokens: j.usage?.completion_tokens || 0 });
       let todo;
       if (react) {
         hist.push({ role: "assistant", content: text });
         const rp = P.parseReact(text);
         if (rp.final != null) { answer = rp.final; break; }
         if (!rp.call) {
-          if (!cut && call < limit) { hist.push({ role: "user", content: P.REACT_NUDGE }); steps.push({ call, kind: "nudge", text: "Keep going: the reply has no ACTION." }); continue; }
+          if (!cut && call < limit) { hist.push({ role: "user", content: P.REACT_NUDGE }); push({ call, kind: "nudge", text: "Keep going: the reply has no ACTION." }); continue; }
           answer = cut ? null : text; break;
         }
         todo = [{ name: rp.call.name, args: rp.call.args, error: rp.call.error }];
@@ -314,13 +316,13 @@ To use a tool, respond with JSON: {"tool": "name", "kwargs": {"param": "value"}}
         if (!todo.length) {
           if (planFirst && !cut && P.answersLastStep(plan, text)) { answer = text; break; }
           const open = planFirst ? P.openSteps(plan) : [];
-          if (open.length && !cut && call < limit) { hist.push({ role: "user", content: P.planNudge(plan) }); steps.push({ call, kind: "nudge", text: "Keep going: the plan has open steps." }); continue; }
+          if (open.length && !cut && call < limit) { hist.push({ role: "user", content: P.planNudge(plan) }); push({ call, kind: "nudge", text: "Keep going: the plan has open steps." }); continue; }
           answer = cut ? null : text; break;
         }
       }
       const results = [];
       for (const c of todo) {
-        let result, ok = true;
+        let result, ok = true, sub;
         const t = tools.find(x => x.name === c.name);
         if (c.error) { result = `Error: ${c.error}`; ok = false; }
         else if (planFirst && c.name === "update_plan") {
@@ -330,11 +332,12 @@ To use a tool, respond with JSON: {"tool": "name", "kwargs": {"param": "value"}}
           const ck = checkArgs(t, c.args);
           if (ck.error) { result = `Error: ${ck.error}${t ? "" : ` The tools are: ${tools.map(x => x.name).join(", ") || "none"}.`}`; ok = false; }
           else if (t.kind === "page") { result = t.run ? t.run(ck.args, world) : pageTool(t.name, o.email); c.args = ck.args; }
-          else { const r = await o.tool(t, ck.args); ok = !!r.ok; result = String(r.result ?? ""); c.args = ck.args; }
+          else { const r = await o.tool(t, ck.args); ok = !!r.ok; result = String(r.result ?? ""); c.args = ck.args; sub = r.sub; }
         }
-        const rec = { call, name: c.name, args: c.args, ok, result, trap: !!t?.trap };
+        // sub: the run of a subagent, when the tool is an agent (the Multi-agent page): its steps nest under this call.
+        const rec = { call, name: c.name, args: c.args, ok, result, trap: !!t?.trap, ...(sub ? { sub } : {}) };
         calls.push(rec);
-        steps.push({ ...rec, kind: "tool" });
+        push({ ...rec, kind: "tool" });
         results.push({ c, result });
       }
       hist.push(...results.map(r => react ? { role: "user", content: `OBSERVATION: ${r.result}` } : { role: "tool", tool_call_id: r.c.id, content: r.result }));

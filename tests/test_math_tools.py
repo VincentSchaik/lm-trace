@@ -37,5 +37,22 @@ class MathTools(unittest.TestCase):
         self.assertFalse(r["ok"])
 
 
+class DateTools(unittest.TestCase):
+    """The date tools of the Multi-agent page (the Date agent) and the Planning page."""
+    def date(self, name, args):
+        return server.tool_run({"name": name, "kind": "builtin", "builtin": name}, args)
+
+    def test_today_is_the_local_date(self):
+        import datetime
+        self.assertEqual(self.date("date_today", {})["result"], datetime.date.today().isoformat())
+
+    def test_days_between(self):
+        self.assertEqual(self.date("date_days_between", {"a": "2026-12-10", "b": "2030-12-31"})["result"], "1482")
+        self.assertEqual(self.date("date_days_between", {"a": "2026-12-31", "b": "2026-12-10"})["result"], "-21")
+        r = self.date("date_days_between", {"a": "end of 2030", "b": "2030-12-31"})
+        self.assertFalse(r["ok"])
+        self.assertIn("a must be a date", r["result"])
+
+
 if __name__ == "__main__":
     unittest.main()

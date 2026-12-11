@@ -472,6 +472,7 @@
   <a href="/skills.html" title="Skills: instructions the model loads when a task needs them"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span>Skills</span></a>
   <a href="/planning.html" title="Planning: how an agent plans and works through a task, step by step"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg><span>Planning</span></a>
   <a href="/evaluation.html" title="Evaluation: how well an agent does a task, and how often"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg><span>Evaluation</span></a>
+  <a href="/multiagent.html" title="Multi-agent systems: orchestrating agents. A lead agent gives the work to subagents, and uses each one as a tool."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-2h12v2"/></svg><span>Multi-agent</span></a>
   <a href="/settings.html" class="side-foot" title="Settings: model formats, embedding prefixes and LM Studio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></a>
 </nav>
 <div class="app">
@@ -490,7 +491,9 @@
   <section class="composer" aria-label="Example">
     <div class="lede">Two chats get the same messages. Each chat uses a different memory method. Compare the answers.
       <details class="more"><summary>How it works</summary>
-        <p>A language model has no memory. Each request starts empty. The harness (the program around the model) decides what goes into each request.</p>
+        <p>A language model has no memory. Each request starts empty. The harness (the program around the model) decides what goes into each request. Each chat uses two types of memory:</p>
+        <p><b>Short-term memory</b> · the messages of this chat. <i>None</i> sends only the new message. <i>Full history</i> sends all earlier messages, so the prompt gets longer with each turn. <i>Trimming</i> sends only the last turns. <i>Summary</i> sends a short summary in place of the old messages, and needs one more LLM call each turn.</p>
+        <p><b>Long-term memory</b> · the saved facts, in the <i>Long-term memory</i> tab. They stay after a new chat. <i>Save facts</i> asks the model to list the facts, and the server saves one .md file for each fact. <i>Memory files</i> puts the index of all the facts in the system prompt. <i>RAG</i> puts only the nearest facts into the message: a vector search in Chroma finds them.</p>
         <p><b>Hallucinations:</b> without the facts in the request, the model answers from its training data. It often invents names, dates or links. Memory puts the facts into the request (<button type="button" class="linkbtn" id="toEx4">example 4</button>), but a search can miss a fact and a summary can lose details.</p>
       </details></div>
     <div class="preset-row">
@@ -530,7 +533,7 @@
   <div class="tabpane" id="pane-mem" role="tabpanel" hidden>
   <section class="panel" aria-label="Long-term memory">
     <div class="panel-head"><h2>Long-term memory</h2><span class="sub">stays after a new chat</span>
-      <button type="button" class="btn ghost small-btn" id="loadBook" style="margin-left:auto" title="Save the 10 facts about Sarah and Ilse from the book (example 4). Facts that are already saved are skipped.">Load the book's facts</button>
+      <button type="button" class="btn ghost small-btn" id="loadBook" style="margin-left:auto" title="Save the 10 facts about Sarah and Ilse (example 4). Facts that are already saved are skipped.">Load example facts</button>
       <button type="button" class="btn ghost small-btn" id="clearMem" title="Delete all facts: the .md files and the vectors">Clear long-term memory</button></div>
     <div class="flow">
       <div class="step"><span class="stepnum">1</span><b>Chat</b></div><span class="arrow">→</span>
@@ -605,11 +608,11 @@ const BOOK_FACTS = ["Sarah works as a marine biologist studying coral reefs.", "
   "Ilse lives in Amsterdam, the Netherlands.", "Ilse plays the cello in a local string quartet.", "Ilse's favorite author is Brandon Sanderson.", "Ilse's favorite animals are dolphins."];
 const PRESETS = [
   { name: "1 · Does the model remember?", a: ["none", "off"], b: ["full", "off"],
-    msgs: ["Hi! We are Maarten and Jay, authors of 'An Illustrated Guide to AI Agents'.", "What are our names?"],
+    msgs: ["Hi! We are Ana and Tom.", "What are our names?"],
     what: "You give your names, then you ask for them.",
     look: "the last answer", why: "The second answer. A does not know the names, because the harness did not send the first message. B knows them. B also uses more prompt tokens." },
   { name: "2 · What does trimming forget?", a: ["trim:2", "off"], b: ["full", "off"],
-    msgs: ["Hi! I'm reading 'An Illustrated Guide to AI Agents'.", "Why does this book have so many flamingos?", "What is 1+1?", "What is 2+2?", "Which book am I reading?"],
+    msgs: ["Hi! I'm reading 'The Hobbit'.", "Why does this book have a dragon?", "What is 1+1?", "What is 2+2?", "Which book am I reading?"],
     what: "You name a book, ask 3 other questions, then ask for the book.",
     look: "the last answer", why: "The last answer. A keeps only the last 2 turns, so the book is gone. B knows the book, but its prompt gets longer with each turn." },
   { name: "3 · Can a summary replace the history?", a: ["summary", "off"], b: ["full", "off"],
@@ -618,7 +621,7 @@ const PRESETS = [
     look: "the prompt tokens", why: "Both know the name. Compare the prompt tokens per turn: A stays small, B grows. A pays with extra LLM calls (one summary update per turn)." },
   { name: "4 · Which saved facts go to the model?", a: ["none", "vector:3"], b: ["none", "files"], facts: BOOK_FACTS.map(f => ({ type: "contact", fact: f })),
     msgs: ["What is Sarah's favorite animal?", "Where does Ilse live?"],
-    what: "The 10 facts about Sarah and Ilse from the book are saved first. Then you ask about them.",
+    what: "The 10 facts about Sarah and Ilse are saved first. Then you ask about them.",
     look: "what the model got", why: "Both answer. Click “show what the model got”: A gets only the 3 nearest facts in the message, B gets all 10 facts in the system prompt." },
   { name: "5 · Does it remember you in a new chat?", a: ["full", "files"], b: ["full", "off"],
     msgs: ["Hi! I'm Sam. I work as a nurse in Utrecht, and I like short answers.", "What is a good quick lunch?", "@save", "@new", "What do you know about me?"],
@@ -945,7 +948,7 @@ function summaryHtml(lane) {
   const head = on ? `${s.upto ? `turns 1–${s.upto} · ` : ""}${s.calls} extra call${s.calls === 1 ? "" : "s"}` : "not used";
   const body = !on ? `<span class="ph">${esc(label(STM_OPTS, opts(lane).stmV))} sends the messages.</span>`
     : s.text ? esc(s.text) : `<span class="ph">Written after the first answer.</span>`;
-  const prompt = s.lastPrompt ? `<details class="idx sum-prompt"><summary>Summary prompt</summary><pre class="pre">${esc(s.lastPrompt)}</pre><div class="note">The book's prompt, plus two rules. With the exact prompt of the book, Gemma 3 12B copied the conversation.</div></details>`
+  const prompt = s.lastPrompt ? `<details class="idx sum-prompt"><summary>Summary prompt</summary><pre class="pre">${esc(s.lastPrompt)}</pre><div class="note">A short summary prompt, plus two rules. Without the rules, Gemma 3 12B copied the conversation.</div></details>`
     : `<div class="sum-prompt ph-line">&nbsp;</div>`;
   return `<div class="sum-hd"><b>Running summary</b><span>${head}</span>${s.busy ? `<span class="upd">updating…</span>` : ""}</div><div class="sum-text">${body}</div>${prompt}`;
 }
