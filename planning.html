@@ -788,8 +788,8 @@
         <p>A task with several steps needs a plan. The model must split the task into steps, do them in order, and use each result in the next step. The harness runs the loop around the model.</p>
         <ol class="how">
           <li><b>Task decomposition</b> · <i>Thought</i>. The model splits the task into smaller steps: the plan. It writes the plan in its reasoning, in a THOUGHT, or with the update_plan tool.</li>
-          <li><b>Action sequencing</b> · <i>Model call 1, Model call 2…</i>. Each model call gives a thought, an action (a tool call) and an observation (the tool result). The harness sends the observation back and calls the model again.</li>
-          <li><b>Stopping</b> · <i>Final answer</i>. The loop ends when the model gives the final answer, or when it reaches Max model calls.</li>
+          <li><b>Action sequencing</b> · <i>Model call 1, Model call 2…</i>. Each model call gives a thought, an action (a tool call) and an observation (the tool result). The harness sends the observation back and calls the model again. The built-in tools on the <i>Tools</i> tab give exact results: add, subtract, multiply, divide, today and days_between.</li>
+          <li><b>Stopping</b> · <i>Answer</i>. The loop ends when the model gives the final answer, or when it reaches Max model calls.</li>
           <li><b>Reflecting</b> · <i>Reflexion tab</i>. The Actor does the task. The Evaluator audits the trial: PASS ends the loop. After a FAIL, Self-Reflection writes a lesson, and the next trial starts with it. The lessons are the long-term memory.</li>
           <li><b>Asking</b> · <i>ask_user</i>. When the task is not clear, the model can ask you a question with the ask_user tool. The harness shows the question and ends the turn. Your next message is the answer, and the loop continues.</li>
         </ol>

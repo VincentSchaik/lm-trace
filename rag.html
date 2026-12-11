@@ -753,7 +753,7 @@
   <section class="composer" aria-label="About">
     <div class="lede">A playground for RAG (retrieval-augmented generation): the harness finds chunks of your documents and gives them to the model.
       <details class="more"><summary>How it works</summary>
-        <p><b>Index</b> (RAG tab): the documents are cut into chunks, and the embedding model turns each chunk into a vector.</p>
+        <p><b>Index</b> (RAG tab): the documents are cut into chunks, and the embedding model turns each chunk into a vector. <i>Chunking strategies</i> decide where each cut goes: at each paragraph, at each sentence, after a fixed number of characters (<i>Fixed size</i>), at the largest break that fits the chunk size (<i>Recursive</i>), or where the topic changes (<i>Semantic</i>).</p>
         <p><b>Each message</b> (Chat tab): a search text becomes a vector too. The harness finds the chunks with the nearest vectors and puts them in the prompt. The chat model writes the answer from that text.</p>
         <p><b>Search with</b> decides who writes the search text: <b>Last message</b> (naive RAG), <b>Rewrite</b> (query contextualization) or <b>Tool</b> (agentic RAG).</p>
         <p>The example documents are invented, so the model cannot know them. LM Trace is the harness. LM Studio runs the models.</p>

@@ -368,10 +368,12 @@
           <li><b>pass@1</b>. The share of the trials that pass: the chance that one trial passes.</li>
           <li><b>pass@k</b> · <i>capability</i>. The chance that at least one of k trials passes. It goes up with k: give the agent more tries and it finds the answer more often.</li>
           <li><b>pass^k</b> · <i>reliability</i>. The chance that all k trials pass. It goes down with k. A user gets one trial, so this is what a user feels.</li>
+          <li><b>Mean score</b> · <i>partial credit</i>. The mean of the trial scores, from 0 to 1. It also shows how close a failed trial came. LLM judge gives the judge score, LLM rubric gives the share of the criteria that pass, and State check gives the share of the checks that pass. The other graders give only pass or fail, so their column is grey: there, the mean score is the same as pass@1.</li>
         </ol>
         <p>Each trial leaves a <b>transcript</b> (also called a trace or trajectory): the model calls, the tool calls and their results. It can also leave an <b>outcome</b>: the final state of the world, for example which email was sent. A grader looks at the final answer, the transcript or the outcome.</p>
         <p>The graders: <b>code-based</b> graders (Exact match, State check, Tool-call check) are fast, cheap and the same each time, but strict. <b>Model-based</b> graders (LLM judge, LLM rubric) ask a judge model: they can read open answers and whole transcripts, but the judge can be wrong too, so read its checks.</p>
         <p>The suites come in two groups. <b>Single-turn</b>: a prompt, a response, and grading logic. <b>Agent</b>: the model calls tools over many turns and can change the state of the world, so a mistake can grow from step to step. Each line shows what its grader grades: the final answer, the transcript or the outcome.</p>
+        <p>Each Run is an <b>experiment</b>: the results and the settings, saved under <i>Experiments</i>. To find out what a setting does, change only that one setting, run again, and click <b>Compare</b>. The table then shows A, B and the change (Δ) for each task, and <i>What changed</i> names the settings that differ. If no setting differs, the difference comes from chance. You can only compare experiments that ran on the same tasks.</p>
         <p>pass@k and pass^k use the unbiased estimators: from n trials with c passes, pass@k = 1 − C(n−c, k) / C(n, k) and pass^k = C(c, k) / C(n, k). More trials give a better estimate.</p>
       </details></div>
   </section>
