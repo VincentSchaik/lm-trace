@@ -247,9 +247,16 @@
   .edit textarea.field { width: 100%; min-width: 0; min-height: 56px; padding: 7px 10px; resize: vertical; font: 13.5px/1.45 var(--sans); }
   .edit .tchips { padding-top: 3px; }
   .edit .ex-btn { justify-self: start; }
+  .edit input.field { width: 100%; min-width: 0; height: 34px; padding: 0 10px; font: 13px var(--mono); }
+  .edit .hint-f { grid-column: 2; margin-top: -4px; font-size: 12px; color: var(--ink-3); }
+  .edit .hint-f.bad { color: var(--danger); }
+  .tv-val .skills { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tv-val .skill { font: 12px/20px var(--sans); padding: 0 8px; border-radius: 10px; background: var(--paper-2); color: var(--ink-2); cursor: help; }
+  .tv-val .url { font: 12.5px var(--mono); color: var(--ink); overflow-wrap: anywhere; }
+  .tv-val .bad { color: var(--danger); }
   .edit-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding-top: 12px; }
   .edit-actions .hint-s { margin-right: auto; }
-  @media (max-width: 640px) { .tv-row, .edit { grid-template-columns: minmax(0, 1fr); gap: 6px; } .edit > span.lbl { padding-top: 4px; } .a-bd { padding: 12px; } }   /* after the rules above, so it wins */
+  @media (max-width: 640px) { .tv-row, .edit { grid-template-columns: minmax(0, 1fr); gap: 6px; } .edit > span.lbl { padding-top: 4px; } .edit .hint-f { grid-column: 1; margin-top: 0; } .a-bd { padding: 12px; } }   /* after the rules above, so it wins */
   /* Tools: only the tools of the agent, as chips (× removes); + Add tool opens a menu of the other tools */
   .tchips { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }   /* the + Add tool menu opens under the row */
   .tchip { display: inline-flex; align-items: center; gap: 2px; height: 26px; padding: 0 4px 0 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper-2); }
@@ -495,6 +502,10 @@ const AGENTS_DEFAULT = {
     { id: "web", name: "Web agent", tool: "ask_web_agent", on: true, tools: ["get_weather", "exchange_rate", "crypto_price"],
       description: "Ask the web agent for live data: the weather in a city now, a currency exchange rate, or the price of a cryptocurrency now. Send one question with the city, the currencies or the coin, for example: What is the price of Ether in US dollars now? It returns the value with its unit. It does no math.",
       system: "You are a web agent. Get live data with your tools: never answer from memory. Use the exact input format that each tool asks for, for example BTC-CAD for a coin price and 3-letter codes like USD for a currency. Answer with the value from the tool, its unit, and its date if the tool gives one. Do no math: if the question needs a calculation, give the raw value and say which calculation is still needed." },
+    // A remote agent (A2A): the page knows only its agent card. Its name and description come from the card; its model,
+    // tools and system prompt stay on its own server. LM Trace runs one on port 8766 (Settings > A2A server).
+    { id: "finance", remote: true, name: "Finance agent", tool: "ask_finance_agent", on: false, tools: [], system: "", description: "",
+      cardUrl: "http://localhost:8766/.well-known/agent-card.json", token: "" },
   ],
 };
 // The orchestrator has no system prompt by default: a run shows how it orchestrates with only the tool descriptions.
@@ -533,8 +544,32 @@ for (const s of A.subs) { const o = OLD_DEFAULTS[s.id], d = AGENTS_DEFAULT.subs.
 const keepAgents = () => { try { localStorage.setItem("maAgents", JSON.stringify(A)); } catch {} };
 const QUESTION = [P("question", "string", "The question for the subagent")];
 const onSubs = () => A.subs.filter(s => s.on);
-const orchTools = () => onSubs().map(s => ({ name: s.tool, kind: "agent", params: QUESTION, description: s.description }));
+const orchTools = () => onSubs().filter(s => !s.remote).map(s => ({ name: s.tool, kind: "agent", params: QUESTION, description: s.description }));   // remote: next step
 const subTools = s => TOOLS.filter(t => s.tools.includes(t.name));
+
+// ---- Remote agents (A2A). Discovery: the page reads the agent card from its URL each time the page opens.
+// The card gives the name, the description (what the orchestrator sees), the skills and the address of the agent.
+const CARDS = {};   // id -> { loading } | { card, url, version } | { error }
+const toolNameOf = (name, id) => { const n = "ask_" + String(name).toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 50);
+  return A.subs.some(x => x.id !== id && x.tool === n) ? n + "_remote" : n; };
+async function readCard(s) {
+  CARDS[s.id] = { loading: true }; renderCards();
+  try {
+    const r = await fetch(s.cardUrl, { signal: AbortSignal.timeout(5000) });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const card = await r.json().catch(() => { throw new Error("not JSON"); });
+    const jr = Array.isArray(card?.supportedInterfaces) && card.supportedInterfaces.find(i => i.protocolBinding === "JSONRPC");
+    if (!card?.name || !jr?.url) throw new Error("not an A2A agent card with a JSON-RPC interface");
+    CARDS[s.id] = { card, url: jr.url, version: jr.protocolVersion };
+    Object.assign(s, { name: String(card.name), description: String(card.description || ""), tool: toolNameOf(card.name, s.id) });
+    keepAgents();
+  } catch (e) {
+    CARDS[s.id] = { error: e.name === "TimeoutError" ? "no answer in 5 s" : e.message === "Failed to fetch" ? "the agent does not answer, or it does not allow calls from this page (CORS)" : e.message };
+  }
+  renderCards();
+}
+const renderCards = () => { renderSettings(); if (!$("pane-agents").hidden) renderAgents(); if (!$("pane-patterns")?.hidden) renderPatterns(); };
+const readCards = () => A.subs.filter(s => s.remote).forEach(readCard);
 
 // ---- Models: one for the orchestrator, one for the subagents (the same one by default).
 async function loadModels() {
@@ -716,7 +751,7 @@ function renderAgents() {
   const row = (label, val, tip) => `<div class="tv-row"><span class="tv-lbl">${label}${tip ? `<span class="info sm" tabindex="0" data-tip-title="${label}" data-tip="${tip}">i</span>` : ""}</span><div class="tv-val">${val}</div></div>`;
   const head = (key, name, sub) => `<div class="a-hd">`
     + (sub ? `<label class="on" title="${sub.on ? "On: the orchestrator can ask this subagent" : "Off: the orchestrator does not get this subagent"}"><input type="checkbox" role="switch" data-on="${sub.id}"${sub.on ? " checked" : ""}${dis} aria-label="${esc(name)}"><span class="sw"></span></label>` : "")
-    + `<span class="nm">${esc(name)}</span><span class="badge">${sub ? "Subagent" : "Lead agent"}</span>`
+    + `<span class="nm">${esc(name)}</span><span class="badge">${!sub ? "Lead agent" : sub.remote ? "Remote · A2A" : "Subagent"}</span>`
     + `<span class="right">${edit?.key === key ? "" : `<button type="button" class="copy" data-edit="${key}" title="Edit" aria-label="Edit ${esc(name)}"${dis || (edit ? " disabled" : "")}>${ICON_EDIT}</button>`}</span></div>`;
   const chip = (name, x) => { const ok = TOOLS.some(t => t.name === name);
     return `<span class="tchip${ok ? "" : " missing"}"${ok ? "" : ` title="Not on the Tools page any more: the agent does not get it"`}><code>${esc(name)}</code>${x ? `<button type="button" data-rm="${esc(name)}" aria-label="Remove ${esc(name)}">×</button>` : ""}</span>`; };
@@ -737,6 +772,7 @@ function renderAgents() {
   // The subagents: what the orchestrator sees (Function), their tools and their system prompt.
   h += A.subs.map((s, i) => {
     const key = `sub.${i}`, e = edit?.key === key ? edit.draft : null;
+    if (s.remote) return `<div class="acard${s.on ? "" : " off"}">${head(key, s.name, s)}<div class="a-bd">${remoteBody(s, e, row, actions)}</div></div>`;
     const body = e
       ? `<div class="edit"><span class="lbl">Description</span><textarea class="field" rows="2" data-draft="description" aria-label="Description of ${esc(s.name)}" placeholder="What this subagent does, what to send it, and what it returns. The orchestrator reads this.">${esc(e.description)}</textarea>`
         + `<span class="lbl">Tools</span><span class="tchips">${e.tools.map(n => chip(n, true)).join("")}<span class="add-wrap"><button type="button" class="btn ghost" data-add="1" aria-haspopup="menu" aria-expanded="${addOpen}">+ Add tool</button></span>${addOpen ? menu(e) : ""}</span>`
@@ -749,15 +785,39 @@ function renderAgents() {
   $("acards").innerHTML = h;
   $("acards").querySelectorAll("textarea").forEach(fit);
 }
+// A remote agent: only what its card says, plus where the card is and the token. Edit changes those two.
+const CARD_TIP = "The public card of the remote agent: its name, what it does, its skills, its address, and how to authenticate. The page reads it each time it opens. The model, tools and system prompt of the agent stay hidden: they belong to its owner.";
+const TOKEN_TIP = "The agent accepts a task only with this token (Authorization: Bearer). Its owner makes it: for the agent of LM Trace, Settings > A2A server. This browser keeps it for this page.";
+function remoteBody(s, e, row, actions) {
+  if (e) return `<div class="edit"><span class="lbl">Agent card</span><input class="field" data-draft="cardUrl" value="${esc(e.cardUrl)}" aria-label="URL of the agent card" spellcheck="false">`
+    + `<span class="hint-f${e.err ? " bad" : ""}" role="status">${esc(e.err || "The URL of the card, usually https://host/.well-known/agent-card.json")}</span>`
+    + `<span class="lbl">Token</span><input class="field" type="password" data-draft="token" value="" autocomplete="off" aria-label="Token of the remote agent" placeholder="${s.token ? `Set · ends in …${esc(s.token.slice(-4))}. Paste a new one to replace it` : "Paste the token from Settings › A2A server"}">`
+    + `<span class="hint-f">Make one in <a href="/settings.html#a2a">Settings › A2A server</a>. Empty keeps the token that is set.</span></div>${actions}`;
+  const c = CARDS[s.id] || {};
+  const status = c.loading ? `<span class="none">Reading…</span>` : c.error ? `<span class="bad">Cannot read the card: ${esc(c.error)}</span>` : c.card ? `<span class="none">A2A ${esc(c.version || "")} · version ${esc(c.card.version || "")}</span>` : "";
+  const skills = c.card?.skills?.length ? `<span class="skills">${c.card.skills.map(k => `<span class="skill" title="${esc(k.description || "")}">${esc(k.name)}</span>`).join("")}</span>` : `<span class="none">None</span>`;
+  return row("Agent card", `<span class="url">${esc(s.cardUrl)}</span>${status}`, CARD_TIP)
+    + row("Function", c.card ? `<span class="sig">${esc(s.tool)}(question: string)</span><span>${esc(s.description)}</span>` : `<span class="none">Unknown until the card is read</span>`, FN_TIP)
+    + (c.card ? row("Skills", skills) : "")
+    + row("Token", s.token ? `<span>Set · ends in …${esc(s.token.slice(-4))}</span>` : `<span class="none">Not set: the agent accepts no task. Edit to paste one.</span>`, TOKEN_TIP);
+}
 function openEdit(key) {
   const a = agentOf(key);
-  edit = { key, draft: { system: a.system, ...(key === "orch" ? {} : { description: a.description, tools: [...a.tools] }) } };
+  edit = { key, draft: a.remote ? { cardUrl: a.cardUrl, token: "" }
+    : { system: a.system, ...(key === "orch" ? {} : { description: a.description, tools: [...a.tools] }) } };
   addOpen = false; renderAgents();
-  $("acards").querySelector("textarea")?.focus();
+  $("acards").querySelector("textarea, input.field")?.focus();
 }
 function closeEdit(save) {
   if (!edit) return;
-  if (save) { const a = agentOf(edit.key), d = edit.draft;
+  if (save && edit.draft.cardUrl != null) {   // a remote agent: a new card URL is read at once
+    const a = agentOf(edit.key), d = edit.draft, u = d.cardUrl.trim();
+    let ok = false; try { ok = /^https?:$/.test(new URL(u).protocol); } catch {}
+    if (!ok) { d.err = "The agent card needs an http or https URL."; renderAgents(); $("acards").querySelector('[data-draft="cardUrl"]')?.focus(); return; }
+    if (d.token.trim()) a.token = d.token.trim();
+    const changed = a.cardUrl !== u; a.cardUrl = u; keepAgents();
+    if (changed || !CARDS[a.id]?.card) readCard(a);
+  } else if (save) { const a = agentOf(edit.key), d = edit.draft;
     a.system = d.system.trim() ? d.system : "";
     if (d.description != null) { a.description = d.description; a.tools = d.tools; }
     keepAgents(); renderSettings(); }
@@ -797,7 +857,8 @@ const renderAll = () => { renderSettings(); renderLog(); if (!$("pane-agents").h
 const slider = (id, key, map = Number) => $(id).oninput = () => { S[key] = map($(id).value); keep(); renderSettings(); };
 slider("temp", "temp"); slider("maxTok", "maxTokens", v => TOK_STEPS[+v]); slider("maxCalls", "maxCalls");
 $("subList").onchange = e => { const s = A.subs.find(x => x.id === e.target.dataset.on); if (s) { s.on = e.target.checked; keepAgents(); renderSettings(); renderAgents(); } };
-$("acards").addEventListener("input", e => { const f = e.target.dataset?.draft; if (f && edit) { edit.draft[f] = e.target.value; fit(e.target); } });
+$("acards").addEventListener("input", e => { const f = e.target.dataset?.draft; if (f && edit) { edit.draft[f] = e.target.value; if (e.target.tagName === "TEXTAREA") fit(e.target); } });
+$("acards").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches?.("input.field") && edit) { e.preventDefault(); closeEdit(true); } });
 $("acards").addEventListener("change", e => {
   const id = e.target.dataset?.on; if (!id || busy) return;
   const s = A.subs.find(x => x.id === id); if (s) { s.on = e.target.checked; keepAgents(); renderSettings(); renderAgents(); }
@@ -825,7 +886,7 @@ document.addEventListener("keydown", e => {
   if (addOpen) { addOpen = false; renderAgents(); $("acards").querySelector("[data-add]")?.focus(); } else closeEdit(false);
 });
 document.addEventListener("click", e => { if (addOpen && !e.target.closest(".tmenu, [data-add]")) { addOpen = false; renderAgents(); } });
-$("resetAgents").onclick = () => { if (busy) return; A = copy(AGENTS_DEFAULT); edit = null; addOpen = false; keepAgents(); renderSettings(); renderAgents(); };
+$("resetAgents").onclick = () => { if (busy) return; A = copy(AGENTS_DEFAULT); edit = null; addOpen = false; keepAgents(); renderSettings(); renderAgents(); readCards(); };
 $("sendBtn").onclick = () => busy ? ctrl?.abort() : send();
 $("msg").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
 const growMsg = Composer.autoGrow($("msg"));
@@ -894,6 +955,7 @@ $("theme").onclick = () => { const v = document.documentElement.dataset.theme ==
 renderAll();
 loadModels();
 loadJsonTools();
+readCards();
 </script>
 <script src="/lms-status.js"></script>
 </body>
