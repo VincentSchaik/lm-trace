@@ -117,6 +117,7 @@
   .st .w { font: 500 10.5px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
   .st .v { white-space: pre-wrap; word-break: break-word; color: var(--ink); font-family: var(--mono); font-size: 12px; }
   .st .v.trap { color: var(--danger); }
+  .st .bad-t { color: var(--danger); }
   .st .v.prose { font-family: var(--sans); font-size: 12.5px; }
   details.x > summary { list-style: none; cursor: pointer; color: var(--ink-2); font-size: 12.5px; }
   details.x > summary::-webkit-details-marker { display: none; }
@@ -544,7 +545,7 @@ for (const s of A.subs) { const o = OLD_DEFAULTS[s.id], d = AGENTS_DEFAULT.subs.
 const keepAgents = () => { try { localStorage.setItem("maAgents", JSON.stringify(A)); } catch {} };
 const QUESTION = [P("question", "string", "The question for the subagent")];
 const onSubs = () => A.subs.filter(s => s.on);
-const orchTools = () => onSubs().filter(s => !s.remote).map(s => ({ name: s.tool, kind: "agent", params: QUESTION, description: s.description }));   // remote: next step
+const orchTools = () => onSubs().filter(s => !s.remote || CARDS[s.id]?.card).map(s => ({ name: s.tool, kind: "agent", params: QUESTION, description: s.description }));
 const subTools = s => TOOLS.filter(t => s.tools.includes(t.name));
 
 // ---- Remote agents (A2A). Discovery: the page reads the agent card from its URL each time the page opens.
@@ -570,6 +571,85 @@ async function readCard(s) {
 }
 const renderCards = () => { renderSettings(); if (!$("pane-agents").hidden) renderAgents(); if (!$("pane-patterns")?.hidden) renderPatterns(); };
 const readCards = () => A.subs.filter(s => s.remote).forEach(readCard);
+
+// ---- The A2A client: one call of the orchestrator to a remote agent. Each HTTP request is a step of the trace:
+// 1 Discover (GET the card), 2 SendMessage (returnImmediately: the agent answers at once with the task),
+// 3 GetTask once a second until the task is in a final state, 4 the answer (the artifact) goes back to the orchestrator.
+// Limits: 10 s per request, and a deadline for the whole task; after it (or on Stop) the page sends CancelTask.
+const A2A_DEADLINE = 300000, A2A_POLL = 1000;
+const mask = t => t ? `Bearer ${t.slice(0, 4)}…${t.slice(-4)}` : "(none)";
+const FINAL_STATES = ["TASK_STATE_COMPLETED", "TASK_STATE_FAILED", "TASK_STATE_CANCELED", "TASK_STATE_REJECTED", "TASK_STATE_INPUT_REQUIRED", "TASK_STATE_AUTH_REQUIRED"];
+const stateName = st => String(st || "").replace("TASK_STATE_", "").toLowerCase().replace("_", " ");
+async function a2aCall(s, question, run, draw, signal) {
+  const step = x => { run.steps.push({ kind: "a2a", ...x }); draw(); return x; };
+  const http = async (method, url, body, headers = {}) => {
+    const t0 = Date.now(), sig = AbortSignal.any([signal, AbortSignal.timeout(10000)]);
+    const r = await fetch(url, { method, headers, body: body && JSON.stringify(body), signal: sig });
+    const text = await r.text(); let json = null; try { json = JSON.parse(text); } catch {}
+    return { status: r.status, json, text, ms: Date.now() - t0 };
+  };
+  const fail = msg => ({ ok: false, result: `Error: ${msg}` });
+  // 1 Discover: the card says where to send the task, and how to authenticate.
+  let card;
+  try {
+    const r = await http("GET", s.cardUrl);
+    step({ what: "Discover", req: { method: "GET", url: s.cardUrl }, res: r.json ?? r.text, status: r.status, ms: r.ms });
+    if (r.status !== 200 || !r.json) return fail(`the card of ${s.name} cannot be read (HTTP ${r.status}).`);
+    card = r.json;
+  } catch (e) { if (e.name === "AbortError") throw e; step({ what: "Discover", req: { method: "GET", url: s.cardUrl }, err: e.message }); return fail(`${s.name} does not answer.`); }
+  const url = card.supportedInterfaces?.find(i => i.protocolBinding === "JSONRPC")?.url;
+  if (!url) return fail(`the card of ${s.name} has no JSON-RPC address.`);
+  const headers = { "Content-Type": "application/json", "A2A-Version": "1.0", ...(s.token ? { Authorization: `Bearer ${s.token}` } : {}) };
+  const shown = { ...headers, ...(s.token ? { Authorization: mask(s.token) } : {}) };
+  let id = 0;
+  const rpc = async (what, method, params) => {
+    const body = { jsonrpc: "2.0", id: ++id, method, params };
+    const r = await http("POST", url, body, headers);
+    return { r, x: { what, req: { method: "POST", url, headers: shown, body }, res: r.json ?? r.text, status: r.status, ms: r.ms } };
+  };
+  const problem = r => r.status === 401 ? `${s.name} refused the call (401): ${String(r.json?.error?.message || "no valid token").replace(/\.$/, "")}`
+    : r.json?.error ? `${s.name} answered with error ${r.json.error.code}: ${r.json.error.message}` : r.status !== 200 ? `${s.name} answered HTTP ${r.status}` : null;
+  // 2 SendMessage
+  let task;
+  try {
+    const { r, x } = await rpc("SendMessage", "SendMessage", { message: { messageId: crypto.randomUUID(), role: "ROLE_USER", parts: [{ text: question }] }, configuration: { returnImmediately: true } });
+    step(x);
+    const p = problem(r); if (p) return fail(p + ".");
+    task = r.json.result?.task;
+    if (!task?.id) return fail(`${s.name} sent no task.`);
+  } catch (e) { if (e.name === "AbortError" && signal.aborted) throw e; step({ what: "SendMessage", err: e.message }); return fail(`${s.name} does not answer.`); }
+  // 3 GetTask until a final state. One step per change of state; the polls in between are counted.
+  const end = Date.now() + A2A_DEADLINE;
+  let last = task.status?.state, polls = 0;
+  try {
+    while (!FINAL_STATES.includes(task.status?.state)) {
+      if (Date.now() > end) {
+        const { x } = await rpc("CancelTask", "CancelTask", { id: task.id }); step(x);
+        return fail(`${s.name} took more than ${A2A_DEADLINE / 1000} s: the task was canceled.`);
+      }
+      await new Promise((ok, no) => { const t = setTimeout(ok, A2A_POLL); signal.addEventListener("abort", () => { clearTimeout(t); no(new DOMException("Stopped", "AbortError")); }, { once: true }); });
+      const { r, x } = await rpc("GetTask", "GetTask", { id: task.id, historyLength: 0 }); polls++;
+      const p = problem(r); if (p) { step(x); return fail(p + "."); }
+      task = r.json.result;
+      const msg = task.status?.message?.parts?.[0]?.text || "";
+      if (task.status?.state + msg !== last) { step({ ...x, polls }); last = task.status?.state + msg; polls = 0; }
+      else run.polls = (run.polls || 0) + 1;
+    }
+  } catch (e) {
+    if (e.name === "AbortError" && signal.aborted) {   // Stop: tell the agent, so it stops its work too
+      try { const b = { jsonrpc: "2.0", id: ++id, method: "CancelTask", params: { id: task.id } };
+        fetch(url, { method: "POST", headers, body: JSON.stringify(b) }); step({ what: "CancelTask", req: { method: "POST", url, headers: shown, body: b } }); } catch {}
+      throw e;
+    }
+    step({ what: "GetTask", err: e.message }); return fail(`${s.name} does not answer.`);
+  }
+  // 4 The answer: the text of the artifacts, or why the task ended.
+  run.state = task.status.state;
+  const answer = (task.artifacts || []).flatMap(a => a.parts || []).map(p => p.text).filter(Boolean).join("\n").trim();
+  if (task.status.state === "TASK_STATE_COMPLETED" && answer) return { ok: true, result: answer };
+  const why = task.status?.message?.parts?.[0]?.text || stateName(task.status.state);
+  return fail(`the task of ${s.name} ended as ${stateName(task.status.state)}: ${why}`);
+}
 
 // ---- Models: one for the orchestrator, one for the subagents (the same one by default).
 async function loadModels() {
@@ -634,6 +714,8 @@ async function send(text) {
   $("error").textContent = "";
   if (!om || !sm) { $("error").textContent = "Select a model."; return; }
   if (!onSubs().length) { $("error").textContent = "Turn on a subagent: the orchestrator has no tools."; return; }
+  const unread = onSubs().find(s => s.remote && !CARDS[s.id]?.card);
+  if (unread) { $("error").textContent = `${unread.name} is on, but its agent card cannot be read. Turn it off, or check its card on the Agents tab.`; return; }
   $("msg").value = ""; growMsg();
   const turn = { q, at: Date.now(), orch: { agent: "Orchestrator", model: om, steps: [] }, live: null };
   turns.push(turn); busy = true; ctrl = new AbortController(); renderAll();
@@ -642,6 +724,15 @@ async function send(text) {
   const tool = async (t, args) => {
     if (t.kind !== "agent") return post("/tool-run", { tool: t, args }, ctrl.signal);
     const s = A.subs.find(x => x.tool === t.name);
+    if (s.remote) {   // a remote agent: the page sees only the HTTP requests, never its model calls or tools
+      const run = turn.live = { agent: s.name, model: "Remote · A2A", remote: true, task: String(args.question ?? ""), steps: [], t0: Date.now() };
+      draw();
+      try {
+        const r = await a2aCall(s, run.task, run, draw, ctrl.signal);
+        Object.assign(run, { answer: r.ok ? r.result : null, error: r.ok ? null : r.result, ms: Date.now() - run.t0 });
+        return { ...r, sub: run };
+      } finally { turn.live = null; }
+    }
     const run = turn.live = { agent: s.name, model: sm, task: String(args.question ?? ""), steps: [], t0: Date.now() };
     draw();
     try {
@@ -669,15 +760,25 @@ function stepHtml(s) {
     const fin = s.finish === "length" ? " (cut at Max tokens)" : s.finish === "loop" ? " (stopped by the loop guard)" : "";
     return row("Model", `${s.text ? fmt(s.text) : s.think ? "" : "(no text)"}${esc(fin)}${think}`, "prose");
   }
-  if (s.kind === "tool" && s.sub) return row("Subagent", `${esc(s.name)}(${esc(Evaluate.argText(s.args))})`);   // its run and its result follow
+  if (s.kind === "a2a") {   // one HTTP request of the A2A client: what it sent and what came back
+    const st = s.res?.result?.task?.status || s.res?.result?.status, msg = st?.message?.parts?.[0]?.text;
+    const sum = s.err ? `<span class="bad-t">${esc(s.err)}</span>`
+      : s.what === "Discover" ? `GET ${esc(s.req.url)} → ${s.status}${s.res?.name ? ` · ${esc(s.res.name)}` : ""}`
+      : s.res?.error ? `${s.status} · <span class="bad-t">${esc(s.res.error.message || s.res.error.code)}</span>`
+      : `${s.status}${st ? ` · ${esc(st.state)}` : ""}${msg ? ` · ${esc(msg)}` : ""}${s.polls > 1 ? ` · after ${s.polls} polls` : ""}`;
+    const raw = s.req ? `<details class="x"><summary>JSON</summary><pre class="pre">${esc(JSON.stringify({ request: s.req, response: s.res ?? null }, null, 2))}</pre></details>` : "";
+    return `<div class="st"><span class="c">${s.ms != null ? `${s.ms} ms` : ""}</span><span class="w">${esc(s.what)}</span><span class="v">${sum}${raw}</span></div>`;
+  }
+  if (s.kind === "tool" && s.sub) return row(s.sub.remote ? "Remote agent" : "Subagent", `${esc(s.name)}(${esc(Evaluate.argText(s.args))})`);   // its run and its result follow
   if (s.kind === "tool") return row("Tool", `${esc(s.name)}(${esc(Evaluate.argText(s.args))}) → ${esc(String(s.result).slice(0, 600))}`);
   if (s.kind === "nudge") return row("Harness", esc(s.text), "prose");
   return `<div class="st"><span class="c"></span><span class="w">Harness</span><span class="v prose">${esc(s.text)}</span></div>`;
 }
 function agentHtml(run, key, sub, live) {
   // A subagent call is counted apart from a tool call, as in the totals under the answer.
-  const calls = run.steps.filter(s => s.kind === "reply").length, subs = run.steps.filter(s => s.sub).length, tools = run.steps.filter(s => s.kind === "tool" && !s.sub).length;
-  const right = live ? `<span class="busy-dot" aria-label="Working"></span>` : `${plural(calls, "model call")}${subs ? ` · ${plural(subs, "subagent call")}` : ""}${tools || !subs ? ` · ${plural(tools, "tool call")}` : ""}${run.usage ? ` · ${run.usage.tokens.toLocaleString()} tokens` : ""}`;
+  const calls = run.steps.filter(s => s.kind === "reply").length, subs = run.steps.filter(s => s.sub && !s.sub.remote).length, rems = run.steps.filter(s => s.sub?.remote).length, tools = run.steps.filter(s => s.kind === "tool" && !s.sub).length;
+  const reqs = run.steps.filter(s => s.kind === "a2a").length;
+  const right = live ? `<span class="busy-dot" aria-label="Working"></span>` : run.remote ? `${plural(reqs + (run.polls || 0), "HTTP request")}${run.state ? ` · ${esc(stateName(run.state))}` : ""}${run.ms ? ` · ${dur(run.ms)}` : ""}` : `${plural(calls, "model call")}${subs ? ` · ${plural(subs, "subagent call")}` : ""}${rems ? ` · ${plural(rems, "remote call")}` : ""}${tools || !(subs || rems) ? ` · ${plural(tools, "tool call")}` : ""}${run.usage ? ` · ${run.usage.tokens.toLocaleString()} tokens` : ""}`;
   // A subagent run starts with its task: the question of the orchestrator (shown at once, also while it works).
   let body = run.task != null ? `<div class="st"><span class="c"></span><span class="w">Task</span><span class="v prose">${esc(run.task)}</span></div>` : "", n = 0;
   for (const s of run.steps) {
@@ -687,17 +788,17 @@ function agentHtml(run, key, sub, live) {
   }
   if (run.live) body += agentHtml(run.live, `${key}.${n}`, true, true);
   return `<details class="agent${sub ? " sub" : ""}" data-key="${key}"${closed.has(key) ? "" : " open"}><summary><span class="chev"></span><b>${esc(run.agent)}</b><span class="m">${esc(run.model)}</span><span class="r">${right}</span></summary>`
-    + `<div class="body">${body}${live && !run.steps.length ? `<span class="hint-s">Waiting for the model…</span>` : ""}${!live && !body ? `<span class="hint-s">No steps.</span>` : ""}</div></details>`;
+    + `<div class="body">${body}${live && !run.steps.length ? `<span class="hint-s">${run.remote ? "Reading the agent card…" : "Waiting for the model…"}</span>` : ""}${!live && !body ? `<span class="hint-s">No steps.</span>` : ""}</div></details>`;
 }
 function turnHtml(t, i) {
   const all = runsOf(t.orch), live = busy && i === turns.length - 1;
   const calls = all.reduce((a, r) => a + r.steps.filter(s => s.kind === "reply").length, 0) + (t.live ? t.live.steps.filter(s => s.kind === "reply").length : 0);
   const tools = all.reduce((a, r) => a + r.steps.filter(s => s.kind === "tool" && !s.sub).length, 0);
-  const tokens = all.reduce((a, r) => a + (r.usage?.tokens || 0), 0);
+  const tokens = all.reduce((a, r) => a + (r.usage?.tokens || 0), 0), remote = all.filter(r => r.remote).length;
   const orch = { ...t.orch, live: t.live };
   const ans = t.error ? `<div class="error">${esc(t.error)}</div>` : t.orch.answer != null ? `<div class="ans"><span class="who">Orchestrator · final answer</span>${fmt(t.orch.answer)}</div>` : live ? "" : `<div class="ans"><span class="who">Orchestrator</span>No final answer.</div>`;
   return `<div class="turn"><div class="you">${esc(t.q)}</div>${agentHtml(orch, String(i), false, live && !t.live && t.orch.answer == null)}${ans}`
-    + (live ? "" : `<div class="tstats">${plural(all.length, "agent run")} · ${plural(calls, "model call")} (orchestrator ${t.orch.steps.filter(s => s.kind === "reply").length}) · ${plural(tools, "tool call")} · ${tokens.toLocaleString()} tokens${t.ms ? ` · ${dur(t.ms)}` : ""}</div>`) + `</div>`;
+    + (live ? "" : `<div class="tstats">${plural(all.length, "agent run")} · ${plural(calls, "model call")} (orchestrator ${t.orch.steps.filter(s => s.kind === "reply").length}) · ${plural(tools, "tool call")}${remote ? ` · ${plural(remote, "remote call")}` : ""} · ${tokens.toLocaleString()} tokens${t.ms ? ` · ${dur(t.ms)}` : ""}</div>`) + `</div>`;
 }
 // The stats of the whole chat, at the bottom of the chat card, as on the Planning page.
 function renderStats() {
@@ -707,6 +808,7 @@ function renderStats() {
   $("stats").innerHTML = `<span title="The agent runs of this chat: the orchestrator once for each message, and each subagent each time it is asked">Agent runs <b>${runs.length}</b></span>`
     + `<span title="The model calls of all agents in this chat">Model calls <b>${n(s => s.kind === "reply")}</b></span>`
     + `<span title="The calls of the built-in tools (not the subagent calls): the harness ran each one">Tool calls <b>${n(s => s.kind === "tool" && !s.sub)}</b></span>`
+    + `<span title="The calls to remote agents (A2A). Their model calls, tool calls and tokens stay on the server of the agent: they are not in these totals">Remote calls <b>${runs.filter(r => r.remote).length}</b></span>`
     + `<span title="The tokens of all finished agent runs in this chat: prompt and reply">Tokens <b>${tokens.toLocaleString()}</b></span>`;
 }
 function renderLog() {
