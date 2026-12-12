@@ -357,6 +357,7 @@
         </ol>
         <p>Why do this: each subagent has a few tools for one job, so no agent must choose from dozens of tools. The cost: more model calls and tokens, more layers, and more places for an error. The orchestrator can skip a subagent, ask the wrong one, or ask two at the same time when the second needs the answer of the first. Each message starts a new run: the agents do not remember earlier messages. For one agent with the same tools, use the Planning page.</p>
         <p>On the <b>Agents</b> tab, you change the system prompt, the description and the tools of each agent. The tools are the built-in tools, or the tools of the Tools page. The orchestrator reads only the descriptions to choose a subagent. It has no system prompt by default: run an example, then edit it, use the example prompt, and compare. The <b>Patterns</b> tab shows four ways to organize agents, and where this page fits.</p>
+        <p>A subagent can also be <b>remote</b>: an agent on another server, that the orchestrator calls with the <b>A2A</b> protocol (Agent2Agent). The page knows only its <b>agent card</b>: a public file at <code>/.well-known/agent-card.json</code> with its name, description, skills, address and how to authenticate. The page reads the card, sends the question with <code>SendMessage</code> and a token, then asks <code>GetTask</code> once a second until the task is done. The model, tools and tokens of the remote agent stay hidden: the trace shows only the HTTP requests. LM Trace runs one remote agent, the <b>Finance agent</b>, on port 8766. Its owner view, and its token, are in Settings › A2A server. MCP connects an agent to tools; A2A connects an agent to another agent.</p>
       </details></div>
   </section>
 
@@ -443,7 +444,7 @@
         <tr><td class="task"><b>Hierarchical</b></td><td class="task">Layers: each level directs the level below it, as in a company.</td><td class="task">Clear, specialized roles; the work is spread over the levels.</td><td class="task">Complex, and it needs the most communication.</td></tr>
         <tr><td class="task"><b>Federated</b></td><td class="task">Groups of agents in separate organizations share only their results, not their data.</td><td class="task">Keeps the data of each organization private; each group can follow its own rules.</td><td class="task">Needs shared standards, which are often not there yet.</td></tr>
       </tbody></table></div>
-    <p class="hint-s pat-note">In code, a subagent can have its own subagents as tools: then the system is hierarchical, and each level calls the agents below it as tools. This page has one level: the subagents get only normal tools.</p>
+    <p class="hint-s pat-note">In code, a subagent can have its own subagents as tools: then the system is hierarchical, and each level calls the agents below it as tools. This page has one level: the subagents get only normal tools. A remote agent (A2A) does not change the pattern: the orchestrator directs it as one more tool.</p>
   </section>
   </div>
   </div>
@@ -499,10 +500,10 @@ const AGENTS_DEFAULT = {
     { id: "date", name: "Date agent", tool: "ask_date_agent", on: true, tools: ["today", "days_between"],
       description: "Ask the date agent for today's date or the number of days between two dates. It knows today's date. Send one question, for example: How many days are there from today until 2027-03-01? It returns a date as YYYY-MM-DD or a number of days.",
       system: "You are a date agent. You do not know today's date: get it with the today tool every time you need it. Count days with the days_between tool. Write dates as YYYY-MM-DD. If the question gives a date with no year, use the next time that date comes after today. Answer with the date or the number of days, and the dates that you used." },
-    // Tools of the Tools page: live data from the web.
-    { id: "web", name: "Web agent", tool: "ask_web_agent", on: true, tools: ["get_weather", "exchange_rate", "crypto_price"],
-      description: "Ask the web agent for live data: the weather in a city now, a currency exchange rate, or the price of a cryptocurrency now. Send one question with the city, the currencies or the coin, for example: What is the price of Ether in US dollars now? It returns the value with its unit. It does no math.",
-      system: "You are a web agent. Get live data with your tools: never answer from memory. Use the exact input format that each tool asks for, for example BTC-CAD for a coin price and 3-letter codes like USD for a currency. Answer with the value from the tool, its unit, and its date if the tool gives one. Do no math: if the question needs a calculation, give the raw value and say which calculation is still needed." },
+    // Tools of the Tools page: live data from the web. Prices and currencies are the job of the remote Finance agent.
+    { id: "web", name: "Web agent", tool: "ask_web_agent", on: true, tools: ["get_weather"],
+      description: "Ask the web agent for the weather in a city now. Send one question with the city, for example: What is the weather in Toronto now? It returns the conditions, the temperature and the wind.",
+      system: "You are a web agent. Get live data with your tools: never answer from memory. Answer with the values from the tool and their units." },
     // A remote agent (A2A): the page knows only its agent card. Its name and description come from the card; its model,
     // tools and system prompt stay on its own server. LM Trace runs one on port 8766 (Settings > A2A server).
     { id: "finance", remote: true, name: "Finance agent", tool: "ask_finance_agent", on: false, tools: [], system: "", description: "",
@@ -536,12 +537,17 @@ const OLD_DEFAULTS = {
   date: { description: "Ask queries to a sub-agent that handles ISO dates.", system: "" },
   web: { description: "Ask a web specialist for live data: the weather, currency exchange rates and cryptocurrency prices.", system: "" },
 };
+// The Web agent before the Finance agent (A2A) took over prices and currencies: if it is unchanged, it gets the new default.
+const WEB_V2 = { tools: ["get_weather", "exchange_rate", "crypto_price"], description: "Ask the web agent for live data: the weather in a city now, a currency exchange rate, or the price of a cryptocurrency now. Send one question with the city, the currencies or the coin, for example: What is the price of Ether in US dollars now? It returns the value with its unit. It does no math.",
+  system: "You are a web agent. Get live data with your tools: never answer from memory. Use the exact input format that each tool asks for, for example BTC-CAD for a coin price and 3-letter codes like USD for a currency. Answer with the value from the tool, its unit, and its date if the tool gives one. Do no math: if the question needs a calculation, give the raw value and say which calculation is still needed." };
 let A = copy(AGENTS_DEFAULT);
 try { const v = JSON.parse(localStorage.getItem("maAgents") || "null"); if (v?.orchestrator && Array.isArray(v.subs)) A = v; } catch {}
 // A default subagent that is new since the agents were saved (the Web agent) is added at the end.
 for (const d of AGENTS_DEFAULT.subs) if (!A.subs.some(s => s.id === d.id)) A.subs.push(copy(d));
 for (const s of A.subs) { const o = OLD_DEFAULTS[s.id], d = AGENTS_DEFAULT.subs.find(x => x.id === s.id);
-  if (o && d) for (const f of ["description", "system"]) if (s[f] === o[f]) s[f] = d[f]; }
+  if (o && d) for (const f of ["description", "system"]) if (s[f] === o[f]) s[f] = d[f];
+  if (s.id === "web" && d && s.tools.join() === WEB_V2.tools.join() && (s.description === WEB_V2.description || s.description === d.description))
+    Object.assign(s, { tools: [...d.tools], description: d.description, ...(s.system === WEB_V2.system ? { system: d.system } : {}) }); }
 const keepAgents = () => { try { localStorage.setItem("maAgents", JSON.stringify(A)); } catch {} };
 const QUESTION = [P("question", "string", "The question for the subagent")];
 const onSubs = () => A.subs.filter(s => s.on);
@@ -997,7 +1003,7 @@ const EXAMPLES = [
   { name: "Save €4 a day", msg: "If I save €4 per day until 2030, how much will I have?", tip: "Needs two subagents: the date agent for the days, the math agent for the money." },
   { name: "Two math steps", msg: "What is (4.6 + 6.685) x 4, and then subtract 3.14 from the result?", tip: "Needs only the math agent, with three tool calls in order." },
   { name: "Days to New Year", msg: "How many days are left until New Year's Day?", tip: "Needs only the date agent: today, then days_between." },
-  { name: "0.5 BTC in CAD", msg: "What is 0.5 Bitcoin worth in Canadian dollars today?", tip: "The web agent gets the price (crypto_price). Does the orchestrator also ask the math agent for 0.5 × the price, or does an agent do that math itself?" },
+  { name: "0.5 BTC in CAD", msg: "What is 0.5 Bitcoin worth in Canadian dollars today?", tip: "Needs the remote Finance agent (A2A): turn it on, and paste its token on the Agents tab. The trace shows the HTTP requests, not the inside of the agent." },
 ];
 $("starters").replaceChildren(...EXAMPLES.map(x => {
   const b = Object.assign(document.createElement("button"), { type: "button", className: "starter", textContent: x.name, title: `${x.msg}\n\n${x.tip}` });
