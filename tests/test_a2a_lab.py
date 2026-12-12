@@ -4,7 +4,7 @@ import json, os, sys, tempfile, time, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import a2a_lab
 
-a2a_lab.ECHO_DELAY = 0.05
+a2a_lab.AGENT = a2a_lab.echo_agent  # no model and no network in the tests
 a2a_lab.TOKEN_FILE = os.path.join(tempfile.mkdtemp(), "a2a-token.json")  # never the real file
 
 
@@ -90,6 +90,61 @@ class TokenTest(unittest.TestCase):
         c = a2a_lab.card()
         self.assertEqual(c["securitySchemes"]["bearer"]["httpAuthSecurityScheme"]["scheme"], "Bearer")
         self.assertIn("bearer", c["securityRequirements"][0]["schemes"])
+
+
+class FinanceAgentTest(unittest.TestCase):
+    """The LLM loop with a fake model and fake tools: no LM Studio, no network."""
+    def setUp(self):
+        self.chat, self.run = a2a_lab.chat, dict(a2a_lab.RUN_TOOL)
+
+    def tearDown(self):
+        a2a_lab.chat = self.chat
+        a2a_lab.RUN_TOOL.clear(); a2a_lab.RUN_TOOL.update(self.run)
+
+    def task(self):
+        return {"id": "t", "contextId": "c", "status": {"state": "TASK_STATE_SUBMITTED"}, "history": []}
+
+    def test_tool_call_then_answer(self):
+        replies = iter([
+            {"message": {"content": "", "tool_calls": [{"id": "1", "function": {"name": "crypto_price", "arguments": '{"coin": "BTC", "currency": "CAD", "amount": 0.5}'}}]}},
+            {"message": {"content": "<think>ok</think>0.5 BTC is 100.00 CAD."}, "finish_reason": "stop"},
+        ])
+        seen = []
+        a2a_lab.chat = lambda messages, timeout: (seen.append(messages[-1]), next(replies))[1]
+        a2a_lab.RUN_TOOL["crypto_price"] = lambda **kw: {"value": "100.00", **kw}
+        self.assertEqual(a2a_lab.finance_agent(self.task(), "What is 0.5 BTC in CAD?"), "0.5 BTC is 100.00 CAD.")
+        self.assertEqual(seen[1]["role"], "tool")
+        self.assertEqual(json.loads(seen[1]["content"])["amount"], 0.5)
+
+    def test_tool_error_goes_back_to_the_model(self):
+        replies = iter([
+            {"message": {"tool_calls": [{"id": "1", "function": {"name": "nope", "arguments": "{}"}}]}},
+            {"message": {"content": "Sorry."}},
+        ])
+        seen = []
+        a2a_lab.chat = lambda messages, timeout: (seen.append(messages[-1]), next(replies))[1]
+        self.assertEqual(a2a_lab.finance_agent(self.task(), "x"), "Sorry.")
+        self.assertIn("error", json.loads(seen[1]["content"]))
+
+    def test_limits(self):
+        loop = {"message": {"tool_calls": [{"id": "1", "function": {"name": "nope", "arguments": "{}"}}]}}
+        a2a_lab.chat = lambda messages, timeout: loop
+        with self.assertRaisesRegex(a2a_lab.ToolError, "model calls"):
+            a2a_lab.finance_agent(self.task(), "x")
+        a2a_lab.chat = lambda messages, timeout: {"message": {"content": ""}, "finish_reason": "length"}
+        with self.assertRaisesRegex(a2a_lab.ToolError, "token limit"):
+            a2a_lab.finance_agent(self.task(), "x")
+
+    def test_plain_keeps_small_amounts(self):
+        D = a2a_lab.decimal.Decimal
+        self.assertEqual(a2a_lab.plain(D("34311.095")), "34311.10")
+        self.assertEqual(a2a_lab.plain(D("0.002098683")), "0.00209868")
+
+    def test_tool_input_checks(self):
+        with self.assertRaisesRegex(a2a_lab.ToolError, "more than 0"):
+            a2a_lab.crypto_price("BTC", "CAD", -1)
+        with self.assertRaisesRegex(a2a_lab.ToolError, "code like USD"):
+            a2a_lab.exchange_rate(10, "dollars", "CAD")
 
 
 if __name__ == "__main__":

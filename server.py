@@ -1130,6 +1130,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self._json(200, {"available": log_ok, "entry": hit})
         if self.path == "/lmstudio-settings":
             return self._json(200, lmstudio_settings())
+        if self.path == "/a2a-runs":  # the Settings page, owner view: the inside of the last runs (model, tool calls)
+            return self._json(200, a2a_lab.recent_runs())
         if self.path == "/a2a-server":  # the Settings page: is the A2A agent running, and is a token set (never the token)
             return self._json(200, {**a2a_lab.status, "card": a2a_lab.URL + "/.well-known/agent-card.json", "token": a2a_lab.token_state()})
         if self.path == "/lmstudio-token":  # only whether a token is set, never the token
@@ -1476,7 +1478,7 @@ if __name__ == "__main__":
     atexit.register(stop_log)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     threading.Thread(target=tail_model_log, daemon=True).start()
-    a2a_lab.start(ORIGINS)  # its own port; if the port is busy, LM Trace still runs
+    a2a_lab.start(ORIGINS, LMS, lms_headers)  # its own port; if the port is busy, LM Trace still runs
     print(f"LM Trace: http://localhost:{PORT}  (proxying {LMS})")
     try:
         server.serve_forever()
