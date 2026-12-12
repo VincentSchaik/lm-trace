@@ -167,7 +167,7 @@ SYSTEM = ("You are a finance agent. Use your tools for every price and every con
 TOOLS = [
     {"type": "function", "function": {
         "name": "crypto_price",
-        "description": "The current spot price of a coin from Coinbase. With amount: the value of that many coins. "
+        "description": "The current spot price of a coin. With amount: the value of that many coins. "
                        "With money: how many coins that amount of money buys.",
         "parameters": {"type": "object", "properties": {
             "coin": {"type": "string", "description": "The ticker symbol of the coin, for example BTC or ETH"},
@@ -177,7 +177,7 @@ TOOLS = [
             "required": ["coin", "currency"]}}},
     {"type": "function", "function": {
         "name": "exchange_rate",
-        "description": "Converts an amount from one currency to another at the latest reference rate (Frankfurter). "
+        "description": "Converts an amount from one currency to another at the latest reference rate. "
                        "Returns the rate, the converted amount and the date of the rate.",
         "parameters": {"type": "object", "properties": {
             "amount": {"type": "number", "description": "The amount to convert"},
