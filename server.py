@@ -23,6 +23,7 @@ Self-Reflection model, in reflexion-memory/lessons.md (GET the text, PUT the who
 import atexit, datetime, decimal, glob, http.server, json, math, os, re, shutil, signal, socket, struct, subprocess, sys, threading, time, urllib.parse, urllib.request, urllib.error
 import mcp_lab  # the MCP page: mcp.json, the Inspect client, and the MCP server of LM Trace
 import skills_lab  # the Skills page: the skill folders, the three skill tools, import from GitHub
+import a2a_lab  # the Multi-agent page: a remote agent (A2A) on its own port
 
 LMS = os.environ.get("LMS_URL", "http://localhost:1234")
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -1467,6 +1468,7 @@ if __name__ == "__main__":
     atexit.register(stop_log)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     threading.Thread(target=tail_model_log, daemon=True).start()
+    a2a_lab.start(ORIGINS)  # its own port; if the port is busy, LM Trace still runs
     print(f"LM Trace: http://localhost:{PORT}  (proxying {LMS})")
     try:
         server.serve_forever()
