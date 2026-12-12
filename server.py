@@ -1130,6 +1130,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self._json(200, {"available": log_ok, "entry": hit})
         if self.path == "/lmstudio-settings":
             return self._json(200, lmstudio_settings())
+        if self.path == "/a2a-server":  # the Settings page: is the A2A agent running, and is a token set (never the token)
+            return self._json(200, {**a2a_lab.status, "card": a2a_lab.URL + "/.well-known/agent-card.json", "token": a2a_lab.token_state()})
         if self.path == "/lmstudio-token":  # only whether a token is set, never the token
             return self._json(200, {"set": bool(TOKEN), "source": "env" if TOKEN_ENV else "file" if TOKEN else None})
         if self.path == "/mcp-config":  # plus what the suggested servers need: the sample folder, npx, this server's URL
@@ -1255,6 +1257,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_DELETE(self):
         if self._blocked(write=True):
             return
+        if self.path == "/a2a-token":  # Settings > A2A server > Revoke: the next call to the agent gets 401
+            a2a_lab.revoke_token()
+            return self._json(200, a2a_lab.token_state())
         f = eval_path(self.path) if self.path.startswith("/eval-runs/") else chat_path(self.path)
         if not f:
             return self.send_error(404)
@@ -1269,6 +1274,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return
         if self.path.startswith("/v1/") or self.path in ("/api/v1/models/unload", "/api/v1/models/load", "/api/v1/chat"):  # unload: Eject; load: Context length; chat: the MCP page
             return self._proxy("POST")
+        if self.path == "/a2a-token":  # Settings > A2A server > Generate new token: the only answer that holds the token
+            token = a2a_lab.generate_token()
+            return self._json(200, {"token": token, **a2a_lab.token_state()})
         if self.path == "/lms-server":  # the Status control: {"on": true} starts the LM Studio server, false stops it
             try:
                 on = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))["on"]

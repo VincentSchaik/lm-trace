@@ -1,10 +1,11 @@
 """Tests of the A2A agent (a2a_lab.py): the JSON-RPC methods, the task states and the errors. No network."""
-import json, os, sys, time, unittest
+import json, os, sys, tempfile, time, unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import a2a_lab
 
 a2a_lab.ECHO_DELAY = 0.05
+a2a_lab.TOKEN_FILE = os.path.join(tempfile.mkdtemp(), "a2a-token.json")  # never the real file
 
 
 def call(method, params, version="1.0"):
@@ -57,6 +58,38 @@ class A2ATest(unittest.TestCase):
         self.assertEqual(call("SendMessage", bad_role)["error"]["code"], -32602)
         url_part = message(); url_part["message"]["parts"] = [{"url": "http://x"}]
         self.assertEqual(call("SendMessage", url_part)["error"]["code"], -32005)
+
+
+class TokenTest(unittest.TestCase):
+    def tearDown(self):
+        a2a_lab.revoke_token()
+
+    def test_no_token_made(self):
+        a2a_lab.revoke_token()
+        self.assertFalse(a2a_lab.token_state()["set"])
+        self.assertIn("no token", a2a_lab.check_auth("Bearer anything"))
+
+    def test_generate_check_revoke(self):
+        token = a2a_lab.generate_token()
+        self.assertTrue(token.startswith("a2a_"))
+        self.assertIsNone(a2a_lab.check_auth(f"Bearer {token}"))
+        self.assertIsNone(a2a_lab.check_auth(f"bearer {token}"))  # the scheme name is not case-sensitive
+        self.assertIsNotNone(a2a_lab.check_auth(None))
+        self.assertIsNotNone(a2a_lab.check_auth(f"Basic {token}"))
+        self.assertIsNotNone(a2a_lab.check_auth("Bearer a2a_wrong"))
+        with open(a2a_lab.TOKEN_FILE) as f:
+            self.assertNotIn(token, f.read())  # only the hash is kept
+        self.assertEqual(a2a_lab.token_state()["hint"], token[-4:])
+        new = a2a_lab.generate_token()
+        self.assertIsNotNone(a2a_lab.check_auth(f"Bearer {token}"))  # a new token stops the old one
+        self.assertIsNone(a2a_lab.check_auth(f"Bearer {new}"))
+        a2a_lab.revoke_token()
+        self.assertIsNotNone(a2a_lab.check_auth(f"Bearer {new}"))
+
+    def test_card_declares_bearer(self):
+        c = a2a_lab.card()
+        self.assertEqual(c["securitySchemes"]["bearer"]["httpAuthSecurityScheme"]["scheme"], "Bearer")
+        self.assertIn("bearer", c["securityRequirements"][0]["schemes"])
 
 
 if __name__ == "__main__":

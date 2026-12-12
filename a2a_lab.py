@@ -10,9 +10,13 @@ Each SendMessage makes a task. The agent works on it in a thread, and the task g
 TASK_STATE_WORKING to a final state. With returnImmediately, SendMessage returns at once and the client polls GetTask;
 without it, SendMessage waits until the task is done (the spec default). Tasks are kept in memory only.
 
+Authentication: an HTTP Bearer token (the card says so in securitySchemes). The owner makes the token on the Settings
+page; the page shows it once. This module keeps only its SHA-256 hash, in the file a2a-token.json (not in Git). With no
+token made, the agent accepts no calls. A call without the right token gets HTTP 401.
+
 Step 1: the agent only echoes the message (no model yet).
 """
-import datetime, http.server, json, os, threading, time, uuid
+import datetime, hashlib, hmac, http.server, json, os, secrets, threading, time, uuid
 
 PORT = int(os.environ.get("A2A_PORT", "8766"))
 VERSION = "1.0"  # the A2A protocol version that this server supports
@@ -25,6 +29,7 @@ WAIT = 120  # seconds: the longest SendMessage waits for a task without returnIm
 FINAL = {"TASK_STATE_COMPLETED", "TASK_STATE_FAILED", "TASK_STATE_CANCELED", "TASK_STATE_REJECTED"}
 ECHO_DELAY = 1.5  # seconds of "work", so polling shows TASK_STATE_WORKING
 
+TOKEN_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "a2a-token.json")
 status = {"running": False, "url": URL, "error": None}  # for the Settings page
 tasks = {}  # id -> task (the A2A Task object)
 lock = threading.Lock()
@@ -45,9 +50,63 @@ def card():
         "capabilities": {"streaming": False, "pushNotifications": False, "extendedAgentCard": False},
         "defaultInputModes": ["text/plain"],
         "defaultOutputModes": ["text/plain"],
+        # One HTTP Bearer scheme, required for every call. The card says how to authenticate, never the token.
+        "securitySchemes": {"bearer": {"httpAuthSecurityScheme": {
+            "scheme": "Bearer", "description": "A token from the owner of this agent (LM Trace: Settings > A2A server)."}}},
+        "securityRequirements": [{"schemes": {"bearer": {"list": []}}}],
         "skills": [{"id": "echo", "name": "Echo", "description": "Sends the question back, to test the A2A connection.",
                     "tags": ["test"], "examples": ["Hello, Market agent"]}],
     }
+
+
+# ---- The token: only its hash is kept, so nobody can read it back (the page shows it once, when it is made).
+
+def _hash(token):
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def _saved():
+    try:
+        with open(TOKEN_FILE) as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) and isinstance(d.get("sha256"), str) else None
+    except (OSError, ValueError):
+        return None
+
+
+def token_state():
+    """For the Settings page: whether a token is set, when it was made, and its last 4 characters. Never the token."""
+    d = _saved()
+    return {"set": bool(d), "created": d and d.get("created"), "hint": d and d.get("hint")}
+
+
+def generate_token():
+    """Make a new token (the old one stops at once). Returns the token: the only time anybody sees it."""
+    token = "a2a_" + secrets.token_urlsafe(32)
+    fd = os.open(TOKEN_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        json.dump({"sha256": _hash(token), "created": now(), "hint": token[-4:]}, f)
+    return token
+
+
+def revoke_token():
+    try:
+        os.remove(TOKEN_FILE)
+    except FileNotFoundError:
+        pass
+
+
+def check_auth(header):
+    """None if the Authorization header has the right Bearer token, else the reason for the 401."""
+    d = _saved()
+    if not d:
+        return "This agent has no token yet. Its owner makes one in LM Trace: Settings > A2A server."
+    scheme, _, token = (header or "").partition(" ")
+    if scheme.lower() != "bearer" or not token.strip():
+        return "Send the header Authorization: Bearer <token>."
+    if not hmac.compare_digest(_hash(token.strip()), d["sha256"]):
+        return "The token is wrong, or it was revoked."
+    return None
 
 
 class RpcError(Exception):
@@ -185,9 +244,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
-    def _send(self, code, obj=None):
+    def _send(self, code, obj=None, headers=()):
         body = b"" if obj is None else json.dumps(obj).encode()
         self.send_response(code)
+        for k, v in headers:
+            self.send_header(k, v)
         origin = self.headers.get("Origin")
         if origin in origins:  # CORS: only the LM Trace pages may call this agent from a browser
             self.send_header("Access-Control-Allow-Origin", origin)
@@ -236,6 +297,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if not 0 < n <= MAX_BODY:
             return self._send(413, {"error": "body too large or empty"})
         body = self.rfile.read(n)
+        reason = check_auth(self.headers.get("Authorization"))  # before anything else
+        if reason:
+            return self._send(401, {"error": {"message": reason}}, [("WWW-Authenticate", 'Bearer realm="a2a"')])
         self._send(200, rpc(body, (self.headers.get("A2A-Version") or "").strip()))
 
 
