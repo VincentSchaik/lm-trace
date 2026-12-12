@@ -5,7 +5,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import a2a_lab
 
 a2a_lab.AGENT = a2a_lab.echo_agent  # no model and no network in the tests
-a2a_lab.TOKEN_FILE = os.path.join(tempfile.mkdtemp(), "a2a-token.json")  # never the real file
+_tmp = tempfile.mkdtemp()
+a2a_lab.TOKEN_FILE = os.path.join(_tmp, "a2a-token.json")  # never the real files
+a2a_lab.SETTINGS_FILE = os.path.join(_tmp, "a2a-agent.json")
 
 
 def call(method, params, version="1.0"):
@@ -86,6 +88,18 @@ class TokenTest(unittest.TestCase):
         a2a_lab.revoke_token()
         self.assertIsNotNone(a2a_lab.check_auth(f"Bearer {new}"))
 
+    def test_model_setting_and_owner_view(self):
+        old = a2a_lab.MODEL
+        a2a_lab.set_model("google/gemma-3-12b")
+        a2a_lab.MODEL = "x"; a2a_lab.load_settings()
+        self.assertEqual(a2a_lab.MODEL, "google/gemma-3-12b")
+        with self.assertRaises(ValueError):
+            a2a_lab.set_model("")
+        v = a2a_lab.owner_view()
+        self.assertEqual([t["name"] for t in v["tools"]], ["crypto_price", "exchange_rate"])
+        self.assertNotIn("sha256", json.dumps(v))
+        a2a_lab.MODEL = old
+
     def test_card_declares_bearer(self):
         c = a2a_lab.card()
         self.assertEqual(c["securitySchemes"]["bearer"]["httpAuthSecurityScheme"]["scheme"], "Bearer")
@@ -110,7 +124,7 @@ class FinanceAgentTest(unittest.TestCase):
             {"message": {"content": "<think>ok</think>0.5 BTC is 100.00 CAD."}, "finish_reason": "stop"},
         ])
         seen = []
-        a2a_lab.chat = lambda messages, timeout: (seen.append(messages[-1]), next(replies))[1]
+        a2a_lab.chat = lambda messages, timeout, model: (seen.append(messages[-1]), next(replies))[1]
         a2a_lab.RUN_TOOL["crypto_price"] = lambda **kw: {"value": "100.00", **kw}
         self.assertEqual(a2a_lab.finance_agent(self.task(), "What is 0.5 BTC in CAD?"), "0.5 BTC is 100.00 CAD.")
         self.assertEqual(seen[1]["role"], "tool")
@@ -122,16 +136,16 @@ class FinanceAgentTest(unittest.TestCase):
             {"message": {"content": "Sorry."}},
         ])
         seen = []
-        a2a_lab.chat = lambda messages, timeout: (seen.append(messages[-1]), next(replies))[1]
+        a2a_lab.chat = lambda messages, timeout, model: (seen.append(messages[-1]), next(replies))[1]
         self.assertEqual(a2a_lab.finance_agent(self.task(), "x"), "Sorry.")
         self.assertIn("error", json.loads(seen[1]["content"]))
 
     def test_limits(self):
         loop = {"message": {"tool_calls": [{"id": "1", "function": {"name": "nope", "arguments": "{}"}}]}}
-        a2a_lab.chat = lambda messages, timeout: loop
+        a2a_lab.chat = lambda messages, timeout, model: loop
         with self.assertRaisesRegex(a2a_lab.ToolError, "model calls"):
             a2a_lab.finance_agent(self.task(), "x")
-        a2a_lab.chat = lambda messages, timeout: {"message": {"content": ""}, "finish_reason": "length"}
+        a2a_lab.chat = lambda messages, timeout, model: {"message": {"content": ""}, "finish_reason": "length"}
         with self.assertRaisesRegex(a2a_lab.ToolError, "token limit"):
             a2a_lab.finance_agent(self.task(), "x")
 

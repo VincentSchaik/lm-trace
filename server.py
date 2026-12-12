@@ -1133,7 +1133,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if self.path == "/a2a-runs":  # the Settings page, owner view: the inside of the last runs (model, tool calls)
             return self._json(200, a2a_lab.recent_runs())
         if self.path == "/a2a-server":  # the Settings page: is the A2A agent running, and is a token set (never the token)
-            return self._json(200, {**a2a_lab.status, "card": a2a_lab.URL + "/.well-known/agent-card.json", "token": a2a_lab.token_state()})
+            return self._json(200, a2a_lab.owner_view())
         if self.path == "/lmstudio-token":  # only whether a token is set, never the token
             return self._json(200, {"set": bool(TOKEN), "source": "env" if TOKEN_ENV else "file" if TOKEN else None})
         if self.path == "/mcp-config":  # plus what the suggested servers need: the sample folder, npx, this server's URL
@@ -1178,6 +1178,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_PUT(self):
         if self._blocked(write=True):
             return
+        if self.path == "/a2a-model":  # Settings > A2A server > Model
+            try:
+                a2a_lab.set_model(json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0)))).get("model"))
+            except (ValueError, AttributeError):
+                return self._json(400, {"error": {"message": 'expected {"model": str}'}})
+            return self._json(200, {"model": a2a_lab.MODEL})
         if self.path == "/reflexion-lessons":
             try:
                 text = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0)))).get("text")

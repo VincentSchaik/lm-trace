@@ -30,7 +30,7 @@ MAX_BODY = 1_000_000
 MAX_TASKS = 200  # the oldest task is dropped first
 WAIT = 120  # seconds: the longest SendMessage waits for a task without returnImmediately
 FINAL = {"TASK_STATE_COMPLETED", "TASK_STATE_FAILED", "TASK_STATE_CANCELED", "TASK_STATE_REJECTED"}
-MODEL = os.environ.get("A2A_MODEL", "qwen/qwen3-4b")  # the model of the Finance agent
+MODEL = os.environ.get("A2A_MODEL", "qwen/qwen3-4b")  # the model of the Finance agent (Settings page: a2a-agent.json)
 MAX_STEPS = 6  # model calls per task
 MAX_TOKENS = 4096  # per model call: thinking models need room
 MODEL_TIMEOUT = 120  # seconds, per model call
@@ -39,6 +39,7 @@ BUDGET = 240  # seconds for the whole task
 lms = {"url": "http://localhost:1234", "headers": lambda: {"Content-Type": "application/json"}}  # set by start()
 
 TOKEN_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "a2a-token.json")
+SETTINGS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "a2a-agent.json")  # the owner's settings: the model
 status = {"running": False, "url": URL, "error": None}  # for the Settings page
 tasks = {}  # id -> task (the A2A Task object)
 runs = {}  # id -> the inside of the run: model, tool calls and results. Never sent to the client (the owner view only).
@@ -267,8 +268,8 @@ def exchange_rate(amount=None, base=None, target=None, **_):
 RUN_TOOL = {"crypto_price": crypto_price, "exchange_rate": exchange_rate}
 
 
-def chat(messages, timeout):
-    body = json.dumps({"model": MODEL, "messages": messages, "tools": TOOLS, "temperature": 0, "max_tokens": MAX_TOKENS}).encode()
+def chat(messages, timeout, model):
+    body = json.dumps({"model": model, "messages": messages, "tools": TOOLS, "temperature": 0, "max_tokens": MAX_TOKENS}).encode()
     req = urllib.request.Request(lms["url"] + "/v1/chat/completions", data=body, headers=lms["headers"]())
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -287,7 +288,8 @@ def chat(messages, timeout):
 def finance_agent(task, text):
     """The LLM loop. Returns the answer, or raises ToolError with the reason. Stops when the task is canceled."""
     end = time.time() + BUDGET
-    log = runs.setdefault(task["id"], {"model": MODEL, "steps": []})["steps"]
+    model = MODEL  # fixed for the whole task, also if the owner changes it meanwhile
+    log = runs.setdefault(task["id"], {"model": model, "steps": []})["steps"]
     messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": text}]
     for step in range(1, MAX_STEPS + 1):
         left = end - time.time()
@@ -296,7 +298,7 @@ def finance_agent(task, text):
         if not set_state(task, "TASK_STATE_WORKING", f"Step {step}: thinking"):
             return None  # canceled
         try:
-            choice = chat(messages, min(MODEL_TIMEOUT, left))
+            choice = chat(messages, min(MODEL_TIMEOUT, left), model)
         except ToolError:
             if time.time() >= end - 0.5:  # the timeout was the end of the budget
                 raise ToolError(f"the task took more than {BUDGET} s") from None
@@ -325,6 +327,38 @@ def finance_agent(task, text):
             log.append({"step": step, "tool": fn, "arguments": (c.get("function") or {}).get("arguments"), "result": result})
             messages.append({"role": "tool", "tool_call_id": c.get("id"), "content": json.dumps(result)})
     raise ToolError(f"no answer after {MAX_STEPS} model calls")
+
+
+def load_settings():
+    global MODEL
+    try:
+        with open(SETTINGS_FILE) as f:
+            m = json.load(f).get("model")
+        if isinstance(m, str) and m.strip():
+            MODEL = m.strip()
+    except (OSError, ValueError, AttributeError):
+        pass
+
+
+def set_model(model):
+    """Settings page: the model of the Finance agent. The next task uses it."""
+    global MODEL
+    if not isinstance(model, str) or not 0 < len(model.strip()) <= 200:
+        raise ValueError("expected a model key")
+    MODEL = model.strip()
+    with open(SETTINGS_FILE, "w") as f:
+        json.dump({"model": MODEL}, f)
+
+
+def owner_view():
+    """Settings page: the inside of the agent, which the client never sees (plus the token state, never the token)."""
+    sources = {"crypto_price": "Coinbase", "exchange_rate": "Frankfurter"}
+    return {**status, "card": URL + "/.well-known/agent-card.json", "name": card()["name"], "model": MODEL, "system": SYSTEM,
+            "tools": [{"name": t["function"]["name"], "description": t["function"]["description"],
+                       "source": sources.get(t["function"]["name"])} for t in TOOLS],
+            "limits": {"steps": MAX_STEPS, "maxTokens": MAX_TOKENS, "modelTimeout": MODEL_TIMEOUT, "toolTimeout": TOOL_TIMEOUT,
+                       "budget": BUDGET},
+            "token": token_state()}
 
 
 def recent_runs(n=10):
@@ -521,6 +555,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
 def start(page_origins, lms_url=None, lms_headers=None):
     """Start the agent in a thread. If the port is busy, LM Trace still runs: status says why."""
     origins.update(page_origins)
+    load_settings()
     if lms_url:
         lms.update(url=lms_url, headers=lms_headers or lms["headers"])
     try:
