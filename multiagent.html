@@ -258,6 +258,10 @@
   .tv-val .bad { color: var(--danger); }
   .edit-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding-top: 12px; }
   .edit-actions .hint-s { margin-right: auto; }
+  .edit-actions .danger { margin-right: auto; }
+  .edit-actions .danger ~ .hint-s { margin-right: 0; }
+  .btn.ghost.danger { color: var(--danger); }
+  .btn.ghost.danger:hover { border-color: var(--danger); }
   @media (max-width: 640px) { .tv-row, .edit { grid-template-columns: minmax(0, 1fr); gap: 6px; } .edit > span.lbl { padding-top: 4px; } .edit .hint-f { grid-column: 1; margin-top: 0; } .a-bd { padding: 12px; } }   /* after the rules above, so it wins */
   /* Tools: only the tools of the agent, as chips (× removes); + Add tool opens a menu of the other tools */
   .tchips { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }   /* the + Add tool menu opens under the row */
@@ -428,7 +432,7 @@
 
   <div class="tabpane" id="pane-agents" role="tabpanel" hidden>
   <section class="panel" aria-label="Agents">
-    <div class="panel-head"><h2>Agents</h2><span class="sub">The changes are saved in this browser.</span><span class="right"><button type="button" class="btn ghost small" id="resetAgents">Reset agents</button></span></div>
+    <div class="panel-head"><h2>Agents</h2><span class="sub">The changes are saved in this browser.</span><span class="right"><button type="button" class="btn ghost small" id="addRemote" title="Add an agent from another server: you give its agent card URL and a token">+ Add remote agent</button><button type="button" class="btn ghost small" id="resetAgents">Reset agents</button></span></div>
     <div class="acards" id="acards"></div>
   </section>
   </div>
@@ -549,9 +553,9 @@ for (const s of A.subs) { const o = OLD_DEFAULTS[s.id], d = AGENTS_DEFAULT.subs.
   if (o && d) for (const f of ["description", "system"]) if (s[f] === o[f]) s[f] = d[f];
   if (s.id === "web" && d && s.tools.join() === WEB_V2.tools.join() && (s.description === WEB_V2.description || s.description === d.description))
     Object.assign(s, { tools: [...d.tools], description: d.description, ...(s.system === WEB_V2.system ? { system: d.system } : {}) }); }
-const keepAgents = () => { try { localStorage.setItem("maAgents", JSON.stringify(A)); } catch {} };
+const keepAgents = () => { try { localStorage.setItem("maAgents", JSON.stringify({ ...A, subs: A.subs.filter(s => !s.fresh) })); } catch {} };
 const QUESTION = [P("question", "string", "The question for the subagent")];
-const onSubs = () => A.subs.filter(s => s.on);
+const onSubs = () => A.subs.filter(s => s.on && !s.fresh);   // a new remote agent counts after Done
 const orchTools = () => onSubs().filter(s => !s.remote || CARDS[s.id]?.card).map(s => ({ name: s.tool, kind: "agent", params: QUESTION, description: s.description }));
 const subTools = s => TOOLS.filter(t => s.tools.includes(t.name));
 
@@ -854,7 +858,7 @@ const agentOf = key => key === "orch" ? A.orchestrator : A.subs[+key.split(".")[
 const ICON_EDIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
 const FN_TIP = "What the orchestrator sees of this subagent: a tool with this name, and this description. It decides from them when to ask this subagent.";
 function renderAgents() {
-  $("resetAgents").disabled = busy;
+  $("resetAgents").disabled = busy; $("addRemote").disabled = busy || !!edit;
   const dis = busy ? " disabled" : "";
   const sysView = (v, key) => v.trim() ? `<span class="txt">${esc(v)}</span>`
     : `<span class="none">${key === "orch" ? "No system prompt. Run an example first, then edit and compare." : "No system prompt"}</span>`;
@@ -882,7 +886,7 @@ function renderAgents() {
   // The subagents: what the orchestrator sees (Function), their tools and their system prompt.
   h += A.subs.map((s, i) => {
     const key = `sub.${i}`, e = edit?.key === key ? edit.draft : null;
-    if (s.remote) return `<div class="acard${s.on ? "" : " off"}">${head(key, s.name, s)}<div class="a-bd">${remoteBody(s, e, row, actions)}</div></div>`;
+    if (s.remote) return `<div class="acard${s.on ? "" : " off"}">${head(key, s.fresh ? "New remote agent" : s.name, s)}<div class="a-bd">${remoteBody(s, e, row, actions)}</div></div>`;
     const body = e
       ? `<div class="edit"><span class="lbl">Description</span><textarea class="field" rows="2" data-draft="description" aria-label="Description of ${esc(s.name)}" placeholder="What this subagent does, what to send it, and what it returns. The orchestrator reads this.">${esc(e.description)}</textarea>`
         + `<span class="lbl">Tools</span><span class="tchips">${e.tools.map(n => chip(n, true)).join("")}<span class="add-wrap"><button type="button" class="btn ghost" data-add="1" aria-haspopup="menu" aria-expanded="${addOpen}">+ Add tool</button></span>${addOpen ? menu(e) : ""}</span>`
@@ -897,18 +901,22 @@ function renderAgents() {
 }
 // A remote agent: only what its card says, plus where the card is and the token. Edit changes those two.
 const CARD_TIP = "The public card of the remote agent: its name, what it does, its skills, its address, and how to authenticate. The page reads it each time it opens. The model, tools and system prompt of the agent stay hidden: they belong to its owner.";
+const FN_TIP_REMOTE = "What the orchestrator sees of this agent: a tool with this name, and the description from the agent card. The owner of the agent writes the card, so you cannot edit it here.";
+const SKILLS_TIP = "From the agent card: what the agent says it can do. Hover a skill for its description. The orchestrator reads only the description above, not the skills.";
 const TOKEN_TIP = "The agent accepts a task only with this token (Authorization: Bearer). Its owner makes it: for the agent of LM Trace, Settings > A2A server. This browser keeps it for this page.";
 function remoteBody(s, e, row, actions) {
+  if (e) actions = `<div class="edit-actions">${s.fresh ? "" : `<button type="button" class="btn ghost small danger" data-remove="1" title="Remove this agent from the page. Reset agents brings back the default agents.">Remove agent</button>`}`
+    + `<span class="hint-s">Esc cancels</span><button type="button" class="btn ghost small" data-cancel="1" title="Drop the changes (Esc)">Cancel</button><button type="button" class="btn small" data-done="1">Done</button></div>`;
   if (e) return `<div class="edit"><span class="lbl">Agent card</span><input class="field" data-draft="cardUrl" value="${esc(e.cardUrl)}" aria-label="URL of the agent card" spellcheck="false">`
     + `<span class="hint-f${e.err ? " bad" : ""}" role="status">${esc(e.err || "The URL of the card, usually https://host/.well-known/agent-card.json")}</span>`
-    + `<span class="lbl">Token</span><input class="field" type="password" data-draft="token" value="" autocomplete="off" aria-label="Token of the remote agent" placeholder="${s.token ? `Set · ends in …${esc(s.token.slice(-4))}. Paste a new one to replace it` : "Paste the token from Settings › A2A server"}">`
-    + `<span class="hint-f">Make one in <a href="/settings.html#a2a">Settings › A2A server</a>. Empty keeps the token that is set.</span></div>${actions}`;
+    + `<span class="lbl">Token</span><input class="field" type="password" data-draft="token" value="" autocomplete="off" aria-label="Token of the remote agent" placeholder="${s.token ? `Set · ends in …${esc(s.token.slice(-4))}. Paste a new one to replace it` : "Paste the token"}">`
+    + `<span class="hint-f">From the owner of the agent. For the Finance agent of LM Trace: <a href="/settings.html#a2a">Settings › A2A server</a>.${s.token ? " Empty keeps the token that is set." : ""}</span></div>${actions}`;
   const c = CARDS[s.id] || {};
   const status = c.loading ? `<span class="none">Reading…</span>` : c.error ? `<span class="bad">Cannot read the card: ${esc(c.error)}</span>` : c.card ? `<span class="none">A2A ${esc(c.version || "")} · version ${esc(c.card.version || "")}</span>` : "";
   const skills = c.card?.skills?.length ? `<span class="skills">${c.card.skills.map(k => `<span class="skill" title="${esc(k.description || "")}">${esc(k.name)}</span>`).join("")}</span>` : `<span class="none">None</span>`;
   return row("Agent card", `<span class="url">${esc(s.cardUrl)}</span>${status}`, CARD_TIP)
-    + row("Function", c.card ? `<span class="sig">${esc(s.tool)}(question: string)</span><span>${esc(s.description)}</span>` : `<span class="none">Unknown until the card is read</span>`, FN_TIP)
-    + (c.card ? row("Skills", skills) : "")
+    + row("Function", c.card ? `<span class="sig">${esc(s.tool)}(question: string)</span><span>${esc(s.description)}</span>` : `<span class="none">Unknown until the card is read</span>`, FN_TIP_REMOTE)
+    + (c.card ? row("Skills", skills, SKILLS_TIP) : "")
     + row("Token", s.token ? `<span>Set · ends in …${esc(s.token.slice(-4))}</span>` : `<span class="none">Not set: the agent accepts no task. Edit to paste one.</span>`, TOKEN_TIP);
 }
 function openEdit(key) {
@@ -923,16 +931,33 @@ function closeEdit(save) {
   if (save && edit.draft.cardUrl != null) {   // a remote agent: a new card URL is read at once
     const a = agentOf(edit.key), d = edit.draft, u = d.cardUrl.trim();
     let ok = false; try { ok = /^https?:$/.test(new URL(u).protocol); } catch {}
-    if (!ok) { d.err = "The agent card needs an http or https URL."; renderAgents(); $("acards").querySelector('[data-draft="cardUrl"]')?.focus(); return; }
+    if (!ok) { d.err = u ? "The agent card needs an http or https URL." : "Paste the URL of the agent card."; renderAgents(); $("acards").querySelector('[data-draft="cardUrl"]')?.focus(); return; }
     if (d.token.trim()) a.token = d.token.trim();
-    const changed = a.cardUrl !== u; a.cardUrl = u; keepAgents();
+    const changed = a.cardUrl !== u || a.fresh; a.cardUrl = u; delete a.fresh; keepAgents();
     if (changed || !CARDS[a.id]?.card) readCard(a);
   } else if (save) { const a = agentOf(edit.key), d = edit.draft;
     a.system = d.system.trim() ? d.system : "";
     if (d.description != null) { a.description = d.description; a.tools = d.tools; }
     keepAgents(); renderSettings(); }
+  if (!save && agentOf(edit.key)?.fresh) { removeAgent(edit.key); return; }   // Cancel on a new agent: it was never added
   const key = edit.key; edit = null; addOpen = false; renderAgents();
   $("acards").querySelector(`[data-edit="${key}"]`)?.focus();
+}
+// + Add remote agent: a new card in edit mode at the end. Done reads its agent card; Cancel drops it.
+function addRemote() {
+  if (busy || edit) return;
+  const id = "r" + Date.now().toString(36);
+  A.subs.push({ id, remote: true, fresh: true, name: "Remote agent", tool: "ask_remote_agent", on: true, tools: [], system: "", description: "", cardUrl: "", token: "" });
+  openEdit(`sub.${A.subs.length - 1}`);
+  $("acards").querySelector(".acard:last-child")?.scrollIntoView({ block: "nearest" });
+}
+function removeAgent(key) {
+  const i = +key.split(".")[1], s = A.subs[i];
+  if (!s?.remote) return;
+  A.subs.splice(i, 1); delete CARDS[s.id];
+  edit = null; addOpen = false; keepAgents(); renderSettings(); renderAgents();
+  if (!$("pane-patterns").hidden) renderPatterns();
+  $("addRemote").focus();
 }
 // ---- Patterns: four small diagrams. Centralized uses the agents of this page; a subagent that is off is dashed.
 function renderPatterns() {
@@ -980,6 +1005,7 @@ $("acards").addEventListener("click", e => {
   if (!edit) return;
   if (d.done) return closeEdit(true);
   if (d.cancel) return closeEdit(false);
+  if (d.remove) return removeAgent(edit.key);
   if (d.example) { const t = $("acards").querySelector('[data-draft="system"]'); edit.draft.system = orchExample(); if (t) { t.value = edit.draft.system; fit(t); t.focus(); } return; }
   if (d.add) { addOpen = !addOpen; renderAgents(); $("acards").querySelector(".tmenu button")?.focus(); return; }
   if (d.rm || d.pick) {
@@ -996,6 +1022,7 @@ document.addEventListener("keydown", e => {
   if (addOpen) { addOpen = false; renderAgents(); $("acards").querySelector("[data-add]")?.focus(); } else closeEdit(false);
 });
 document.addEventListener("click", e => { if (addOpen && !e.target.closest(".tmenu, [data-add]")) { addOpen = false; renderAgents(); } });
+$("addRemote").onclick = addRemote;
 $("resetAgents").onclick = () => { if (busy) return; A = copy(AGENTS_DEFAULT); edit = null; addOpen = false; keepAgents(); renderSettings(); renderAgents(); readCards(); };
 $("sendBtn").onclick = () => busy ? ctrl?.abort() : send();
 $("msg").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
