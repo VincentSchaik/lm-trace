@@ -166,6 +166,7 @@
   .stats-row .stats > span + span { margin-left: 0; }
   .sub-line { display: flex; align-items: center; gap: 10px; font-size: 13.5px; }
   .sub-line b { font-weight: 600; color: var(--ink); }
+  .sub-line.kid { padding-left: 24px; }   /* reports to the subagent above it */
   .sub-note { margin: 2px 0 0; font-size: 12.5px; color: var(--ink-3); }
   .sub-pick { display: flex; align-items: center; gap: 12px; padding: 2px 0 14px 26px; }
   /* The chat: each message, then the trace of the agents that answered it */
@@ -244,6 +245,8 @@
   .tv-val .txt { white-space: pre-wrap; word-break: break-word; color: var(--ink); }
   .tv-val .none { color: var(--ink-3); }
   .tv-val .sigs { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  .tv-val .sig.off { opacity: .5; }   /* a subagent under this one that is off */
+  .boss { display: grid; gap: 4px; justify-items: start; }
   .edit { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 10px 12px; align-items: start; }
   .edit > span.lbl { font-size: 12.5px; font-weight: 500; color: var(--ink-2); padding-top: 8px; }
   .edit textarea.field { width: 100%; min-width: 0; min-height: 56px; padding: 7px 10px; resize: vertical; font: 13.5px/1.45 var(--sans); }
@@ -558,8 +561,15 @@ for (const s of A.subs) { const o = OLD_DEFAULTS[s.id], d = AGENTS_DEFAULT.subs.
 const keepAgents = () => { try { localStorage.setItem("maAgents", JSON.stringify({ ...A, subs: A.subs.filter(s => !s.fresh) })); } catch {} };
 const QUESTION = [P("question", "string", "The question for the subagent")];
 const onSubs = () => A.subs.filter(s => s.on && !s.fresh);   // a new remote agent counts after Done
-const orchTools = () => onSubs().filter(s => !s.remote || CARDS[s.id]?.card).map(s => ({ name: s.tool, kind: "agent", params: QUESTION, description: s.description }));
-const subTools = s => TOOLS.filter(t => s.tools.includes(t.name));
+// Reports to: who can ask a subagent. "orch" (the default, also for agents saved before this field) or the id of a local
+// subagent that reports to the orchestrator. One level of managers: a manager does not report to another subagent.
+const parentOf = s => { const p = s.parent && A.subs.find(x => x.id === s.parent && !x.fresh && !x.remote); return p ? p.id : "orch"; };
+const kidsOf = id => A.subs.filter(x => !x.fresh && parentOf(x) === id);
+const bossName = s => parentOf(s) === "orch" ? "the orchestrator" : A.subs.find(x => x.id === parentOf(s)).name;
+// Each agent gets one tool for each agent that reports to it and is on (a remote one once its card is read).
+const agentTools = id => kidsOf(id).filter(s => s.on && (!s.remote || CARDS[s.id]?.card)).map(s => ({ name: s.tool, kind: "agent", params: QUESTION, description: s.description }));
+const orchTools = () => agentTools("orch");
+const subTools = s => TOOLS.filter(t => s.tools.includes(t.name)).concat(agentTools(s.id));
 
 // ---- Remote agents (A2A). Discovery: the page reads the agent card from its URL each time the page opens.
 // The card gives the name, the description (what the orchestrator sees), the skills and the address of the agent.
@@ -726,7 +736,7 @@ async function send(text) {
   const om = $("orchModel").value, sm = $("subModel").value;
   $("error").textContent = "";
   if (!om || !sm) { $("error").textContent = "Select a model."; return; }
-  if (!onSubs().length) { $("error").textContent = "Turn on a subagent: the orchestrator has no tools."; return; }
+  if (!onSubs().some(s => parentOf(s) === "orch")) { $("error").textContent = "Turn on a subagent that reports to the orchestrator: the orchestrator has no tools."; return; }
   const unread = onSubs().find(s => s.remote && !CARDS[s.id]?.card);
   if (unread) { $("error").textContent = `${unread.name} is on, but its agent card cannot be read. Turn it off, or check its card on the Agents tab.`; return; }
   $("msg").value = ""; growMsg();
@@ -734,29 +744,30 @@ async function send(text) {
   turns.push(turn); busy = true; ctrl = new AbortController(); renderAll();
   const base = { planner: "native", temperature: S.temp, maxTokens: S.maxTokens, maxCalls: S.maxCalls, chat: body => chat(body, ctrl.signal) };
   const draw = () => renderLog();
-  const tool = async (t, args) => {
+  // The tools of one agent run (parent). A subagent call runs the subagent; parent.live shows it while it works.
+  const toolFor = parent => async (t, args) => {
     if (t.kind !== "agent") return post("/tool-run", { tool: t, args }, ctrl.signal);
     const s = A.subs.find(x => x.tool === t.name);
     if (s.remote) {   // a remote agent: the page sees only the HTTP requests, never its model calls or tools
-      const run = turn.live = { agent: s.name, model: "Remote · A2A", remote: true, task: String(args.question ?? ""), steps: [], t0: Date.now() };
+      const run = parent.live = { agent: s.name, model: "Remote · A2A", remote: true, task: String(args.question ?? ""), steps: [], t0: Date.now() };
       draw();
       try {
         const r = await a2aCall(s, run.task, run, draw, ctrl.signal);
         Object.assign(run, { answer: r.ok ? r.result : null, error: r.ok ? null : r.result, ms: Date.now() - run.t0 });
         return { ...r, sub: run };
-      } finally { turn.live = null; }
+      } finally { parent.live = null; }
     }
-    const run = turn.live = { agent: s.name, model: sm, task: String(args.question ?? ""), steps: [], t0: Date.now() };
+    const run = parent.live = { agent: s.name, model: sm, task: String(args.question ?? ""), steps: [], t0: Date.now() };
     draw();
     try {
-      const r = await Evaluate.run({ ...base, model: sm, extra: Composer.reasoningFields(sm), system: s.system.trim(), tools: subTools(s), task: String(args.question ?? ""), steps: run.steps, onStep: draw, tool });
+      const r = await Evaluate.run({ ...base, model: sm, extra: Composer.reasoningFields(sm), system: s.system.trim(), tools: subTools(s), task: String(args.question ?? ""), steps: run.steps, onStep: draw, tool: toolFor(run) });
       const answer = String(r.answer ?? "").trim() ? r.answer : null;   // a reply with only thinking is no answer
       Object.assign(run, { answer, usage: r.usage, ms: Date.now() - run.t0 });
       return { ok: answer != null, result: answer ?? "Error: the subagent gave no answer.", sub: run };
-    } finally { turn.live = null; }
+    } finally { parent.live = null; }
   };
   try {
-    const r = await Evaluate.run({ ...base, model: om, extra: Composer.reasoningFields(om), system: A.orchestrator.system.trim(), tools: orchTools(), task: q, steps: turn.orch.steps, onStep: draw, tool });
+    const r = await Evaluate.run({ ...base, model: om, extra: Composer.reasoningFields(om), system: A.orchestrator.system.trim(), tools: orchTools(), task: q, steps: turn.orch.steps, onStep: draw, tool: toolFor(turn.orch) });
     Object.assign(turn.orch, { answer: r.answer, usage: r.usage });
   } catch (e) { turn.error = e.name === "AbortError" ? "Stopped." : e.message; }
   turn.ms = Date.now() - turn.at;
@@ -766,6 +777,7 @@ async function send(text) {
 // ---- Draw the chat. Each agent run is a card that can close; the cards keep their state when the log is drawn again.
 const closed = new Set();
 const runsOf = run => [run, ...run.steps.filter(s => s.sub).flatMap(s => runsOf(s.sub))];
+const liveRuns = run => run.live ? [run.live, ...liveRuns(run.live)] : [];   // the runs that work now, one per level
 function stepHtml(s) {
   const row = (w, v, cls = "") => `<div class="st"><span class="c">Call ${s.call}</span><span class="w">${w}</span><span class="v ${cls}">${v}</span></div>`;
   if (s.kind === "reply") {
@@ -805,17 +817,16 @@ function agentHtml(run, key, sub, live) {
 }
 function turnHtml(t, i) {
   const all = runsOf(t.orch), live = busy && i === turns.length - 1;
-  const calls = all.reduce((a, r) => a + r.steps.filter(s => s.kind === "reply").length, 0) + (t.live ? t.live.steps.filter(s => s.kind === "reply").length : 0);
+  const calls = all.concat(liveRuns(t.orch).flatMap(runsOf)).reduce((a, r) => a + r.steps.filter(s => s.kind === "reply").length, 0);
   const tools = all.reduce((a, r) => a + r.steps.filter(s => s.kind === "tool" && !s.sub).length, 0);
   const tokens = all.reduce((a, r) => a + (r.usage?.tokens || 0), 0), remote = all.filter(r => r.remote).length;
-  const orch = { ...t.orch, live: t.live };
   const ans = t.error ? `<div class="error">${esc(t.error)}</div>` : t.orch.answer != null ? `<div class="ans"><span class="who">Orchestrator · final answer</span>${fmt(t.orch.answer)}</div>` : live ? "" : `<div class="ans"><span class="who">Orchestrator</span>No final answer.</div>`;
-  return `<div class="turn"><div class="you">${esc(t.q)}</div>${agentHtml(orch, String(i), false, live && !t.live && t.orch.answer == null)}${ans}`
+  return `<div class="turn"><div class="you">${esc(t.q)}</div>${agentHtml(t.orch, String(i), false, live && !t.orch.live && t.orch.answer == null)}${ans}`
     + (live ? "" : `<div class="tstats">${plural(all.length, "agent run")} · ${plural(calls, "model call")} (orchestrator ${t.orch.steps.filter(s => s.kind === "reply").length}) · ${plural(tools, "tool call")}${remote ? ` · ${plural(remote, "remote call")}` : ""} · ${tokens.toLocaleString()} tokens${t.ms ? ` · ${dur(t.ms)}` : ""}</div>`) + `</div>`;
 }
 // The stats of the whole chat, at the bottom of the chat card, as on the Planning page.
 function renderStats() {
-  const runs = turns.flatMap(t => runsOf(t.orch).concat(t.live ? [t.live] : []));
+  const runs = turns.flatMap(t => [t.orch, ...liveRuns(t.orch)].flatMap(runsOf));
   const n = f => runs.reduce((a, r) => a + r.steps.filter(f).length, 0);
   const tokens = runs.reduce((a, r) => a + (r.usage?.tokens || 0), 0);
   $("stats").innerHTML = `<span title="The agent runs of this chat: the orchestrator once for each message, and each subagent each time it is asked">Agent runs <b>${runs.length}</b></span>`
@@ -841,12 +852,13 @@ function renderSettings() {
   const line = A.orchestrator.system.trim().split("\n")[0], sys = line.length > 80 ? line.slice(0, 79) + "…" : line;   // its first line, short
   const kv = (k, v) => `<span class="k">${k}</span><span class="v">${v}</span>`;
   $("orchKv").innerHTML = kv("Model", esc(modelText($("orchModel").value)))
-    + kv("Tools", subs.map(s => `<code>${esc(s.tool)}</code>`).join("") || `<span class="h">None</span>`)
+    + kv("Tools", orchTools().map(t => `<code>${esc(t.name)}</code>`).join("") || `<span class="h">None</span>`)
     + kv("System prompt", sys ? esc(sys) : `<span class="h">None</span>`);
   $("stSubs").textContent = `${subs.length} of ${A.subs.filter(s => !s.fresh).length} on`;
   $("stInf").textContent = `Temperature ${(+S.temp).toFixed(1)} · Max tokens ${S.maxTokens.toLocaleString()}`;
   $("stHarness").textContent = `Max model calls ${S.maxCalls} per agent`;
-  $("subList").innerHTML = A.subs.filter(s => !s.fresh).map(s => `<label class="sub-line"><input type="checkbox" data-on="${s.id}"${s.on ? " checked" : ""}${busy ? " disabled" : ""}><b>${esc(s.name)}</b></label>`).join("")
+  const subLine = (s, kid) => `<label class="sub-line${kid ? " kid" : ""}"${kid ? ` title="Reports to ${esc(bossName(s))}"` : ""}><input type="checkbox" data-on="${s.id}"${s.on ? " checked" : ""}${busy ? " disabled" : ""}><b>${esc(s.name)}</b></label>`;
+  $("subList").innerHTML = kidsOf("orch").map(s => subLine(s) + kidsOf(s.id).map(k => subLine(k, true)).join("")).join("")
     + (subs.some(s => s.remote) ? `<p class="sub-note">Remote agents use their own model: their owner sets it.</p>` : "");
   Composer.setSend($("sendBtn"), busy, { key: "Enter", stop: "Stop the run" });
   document.querySelectorAll(".starter").forEach(b => b.disabled = busy);
@@ -866,7 +878,7 @@ function renderAgents() {
     : `<span class="none">${key === "orch" ? "No system prompt. Run an example first, then edit and compare." : "No system prompt"}</span>`;
   const row = (label, val, tip) => `<div class="tv-row"><span class="tv-lbl">${label}${tip ? `<span class="info sm" tabindex="0" data-tip-title="${label}" data-tip="${tip}">i</span>` : ""}</span><div class="tv-val">${val}</div></div>`;
   const head = (key, name, sub) => `<div class="a-hd">`
-    + (sub ? `<label class="on" title="${sub.on ? "On: the orchestrator can ask this subagent" : "Off: the orchestrator does not get this subagent"}"><input type="checkbox" role="switch" data-on="${sub.id}"${sub.on ? " checked" : ""}${dis} aria-label="${esc(name)}"><span class="sw"></span></label>` : "")
+    + (sub ? `<label class="on" title="${sub.on ? `On: ${esc(bossName(sub))} can ask this subagent` : `Off: ${esc(bossName(sub))} does not get this subagent`}"><input type="checkbox" role="switch" data-on="${sub.id}"${sub.on ? " checked" : ""}${dis} aria-label="${esc(name)}"><span class="sw"></span></label>` : "")
     + `<span class="nm">${esc(name)}</span><span class="badge">${!sub ? "Lead agent" : sub.remote ? "Remote · A2A" : "Subagent"}</span>`
     + `<span class="right">${edit?.key === key ? "" : `<button type="button" class="copy" data-edit="${key}" title="Edit" aria-label="Edit ${esc(name)}"${dis || (edit ? " disabled" : "")}>${ICON_EDIT}</button>`}</span></div>`;
   const chip = (name, x) => { const ok = TOOLS.some(t => t.name === name);
@@ -883,12 +895,21 @@ function renderAgents() {
   let h = `<div class="acard">${head("orch", "Orchestrator")}<div class="a-bd">` + (oEdit
     ? `<div class="edit"><span class="lbl">System prompt</span><span class="tv-val"><textarea class="field" rows="4" data-draft="system" aria-label="System prompt of the orchestrator" placeholder="Empty: the orchestrator works from the tool descriptions only.">${esc(edit.draft.system)}</textarea>`
       + `<button type="button" class="btn ghost small ex-btn" data-example="1" title="Put a prompt with one worked example of the steps in the box. Run an example message with and without it, and compare the traces.">Use example prompt</button></span></div>${actions}`
-    : row("Tools", onSubs().length ? `<span class="sigs">${onSubs().map(s => `<span class="sig">${esc(s.tool)}(question)</span>`).join("")}</span>` : `<span class="none">None: turn on a subagent.</span>`)
+    : row("Tools", orchTools().length ? `<span class="sigs">${orchTools().map(t => `<span class="sig">${esc(t.name)}(question)</span>`).join("")}</span>` : `<span class="none">None: turn on a subagent that reports to the orchestrator.</span>`)
       + row("System prompt", sysView(o.system, "orch"))) + `</div></div>`;
   // The subagents: what the orchestrator sees (Function), their tools and their system prompt.
   // Edit: Remove agent (not on a new card), then Cancel and Done.
   const subActions = s => `<div class="edit-actions">${s.fresh ? "" : `<button type="button" class="btn ghost small danger" data-remove="1" title="Remove this subagent from the page. Reset agents brings back the default agents.">Remove agent</button>`}`
     + `<span class="hint-s">Esc cancels</span><button type="button" class="btn ghost small" data-cancel="1" title="Drop the changes (Esc)">Cancel</button><button type="button" class="btn small" data-done="1">Done</button></div>`;
+  // Reports to: in edit mode the choices (the orchestrator, or a local subagent that reports to it); else the name.
+  // An agent with subagents under it reports to the orchestrator: one level of managers.
+  const bossPick = (s, e) => { const kids = kidsOf(s.id).length;
+    const opts = [["orch", "Orchestrator"], ...(kids ? [] : A.subs.filter(x => x !== s && !x.fresh && !x.remote && parentOf(x) === "orch").map(x => [x.id, x.name]))];
+    return lbl("Reports to", BOSS_TIP) + `<span class="boss"><span class="tabs seg" role="group" aria-label="Reports to">`
+      + opts.map(([id, nm]) => `<button type="button" data-boss="${id}" aria-selected="${e.parent === id}" aria-pressed="${e.parent === id}">${esc(nm)}</button>`).join("") + `</span>`
+      + (kids ? `<span class="hint-f">It has subagents under it, so it reports to the orchestrator.</span>` : "") + `</span>`; };
+  const bossRow = s => row("Reports to", parentOf(s) === "orch" ? "Orchestrator" : esc(bossName(s)), BOSS_TIP);
+  const kidsRow = s => kidsOf(s.id).length ? row("Subagents", `<span class="sigs">${kidsOf(s.id).map(k => `<span class="sig${k.on ? "" : " off"}"${k.on ? "" : ` title="Off: ${esc(s.name)} does not get it"`}>${esc(k.tool)}(question)</span>`).join("")}</span>`, KIDS_TIP) : "";
   const lbl = (t, tip) => `<span class="lbl">${t}${tip ? `<span class="info sm" tabindex="0" data-tip-title="${t}" data-tip="${tip}">i</span>` : ""}</span>`;
   // The subagents: what the orchestrator sees (Function), their tools and their system prompt.
   h += A.subs.map((s, i) => {
@@ -897,18 +918,20 @@ function renderAgents() {
     const name = s.fresh ? "New subagent" : s.name;
     const runs = s.fresh && e ? lbl("Runs", RUNS_TIP) + `<span class="tabs seg" role="group" aria-label="Where the subagent runs">`
       + ["local", "remote"].map(t => `<button type="button" data-type="${t}" aria-selected="${e.type === t}" aria-pressed="${e.type === t}">${t === "local" ? "Local" : "Remote"}</button>`).join("") + `</span>` : "";
-    if (remote) return `<div class="acard${s.on ? "" : " off"}">${head(key, name, { ...s, remote: true })}<div class="a-bd">${remoteBody(s, e, row, subActions(s), runs)}</div></div>`;
+    if (remote) return `<div class="acard${s.on ? "" : " off"}">${head(key, name, { ...s, remote: true })}<div class="a-bd">${remoteBody(s, e, row, subActions(s), runs, e ? bossPick(s, e) : bossRow(s))}</div></div>`;
     const tool = e?.name.trim() ? `Tool: ${toolNameOf(e.name, s.id)}(question)` : "The orchestrator calls it as a tool: ask_<name>(question)";
     const body = e
       ? `<div class="edit">${runs}`
+        + bossPick(s, e)
         + lbl("Name") + `<input class="field name" data-draft="name" value="${esc(e.name)}" aria-label="Name of the subagent" placeholder="For example: Weather agent" spellcheck="false">`
         + `<span class="hint-f${e.errName ? " bad" : ""}" id="toolPrev" role="status">${esc(e.errName || tool)}</span>`
         + lbl("Description") + `<textarea class="field" rows="2" data-draft="description" aria-label="Description of ${esc(name)}" placeholder="What this subagent does, what to send it, and what it returns. The orchestrator reads this.">${esc(e.description)}</textarea>`
         + (e.errDesc ? `<span class="hint-f bad" role="status">${esc(e.errDesc)}</span>` : "")
         + lbl("Tools") + `<span class="tchips">${e.tools.map(n => chip(n, true)).join("")}<span class="add-wrap"><button type="button" class="btn ghost" data-add="1" aria-haspopup="menu" aria-expanded="${addOpen}">+ Add tool</button></span>${addOpen ? menu(e) : ""}</span>`
         + lbl("System prompt") + `<textarea class="field" rows="3" data-draft="system" aria-label="System prompt of ${esc(name)}" placeholder="Empty: the subagent works from its tool descriptions only.">${esc(e.system)}</textarea></div>${subActions(s)}`
-      : row("Function", `<span class="sig">${esc(s.tool)}(question: string)</span><span>${esc(s.description)}</span>`, FN_TIP)
+      : bossRow(s) + row("Function", `<span class="sig">${esc(s.tool)}(question: string)</span><span>${esc(s.description)}</span>`, FN_TIP)
         + row("Tools", s.tools.length ? `<span class="tchips">${s.tools.map(n => chip(n, false)).join("")}</span>` : `<span class="none">No tools</span>`)
+        + kidsRow(s)
         + row("System prompt", sysView(s.system, key));
     return `<div class="acard${s.on ? "" : " off"}">${head(key, name, { ...s, remote: false })}<div class="a-bd">${body}</div></div>`;
   }).join("");
@@ -920,16 +943,18 @@ const CARD_TIP = "The public card of the remote agent: its name, what it does, i
 const RUNS_TIP = "Local: the subagent runs in this page, with the tools and the system prompt that you set. Remote: it runs on another server, and its owner sets everything. You give the URL of its agent card and a token (A2A).";
 const FN_TIP_REMOTE = "What the orchestrator sees of this agent: a tool with this name, and the description from the agent card. The owner of the agent writes the card, so you cannot edit it here.";
 const SKILLS_TIP = "From the agent card: what the agent says it can do. Hover a skill for its description. The orchestrator reads only the description above, not the skills.";
+const BOSS_TIP = "Who can ask this subagent: the orchestrator, or a subagent under it. That agent gets it as a tool, ask_<name>(question); the orchestrator then no longer does. This makes the system hierarchical.";
+const KIDS_TIP = "The subagents that report to this one. It gets each one as a tool, and calls it like a normal tool.";
 const TOKEN_TIP = "The agent accepts a task only with this token (Authorization: Bearer). Its owner makes it: for the agent of LM Trace, Settings > A2A server. This browser keeps it for this page.";
-function remoteBody(s, e, row, actions, runs = "") {
-  if (e) return `<div class="edit">${runs}<span class="lbl">Agent card</span><input class="field" data-draft="cardUrl" value="${esc(e.cardUrl)}" aria-label="URL of the agent card" spellcheck="false">`
+function remoteBody(s, e, row, actions, runs = "", boss = "") {
+  if (e) return `<div class="edit">${runs}${boss}<span class="lbl">Agent card</span><input class="field" data-draft="cardUrl" value="${esc(e.cardUrl)}" aria-label="URL of the agent card" spellcheck="false">`
     + `<span class="hint-f${e.err ? " bad" : ""}" role="status">${esc(e.err || "The URL of the card, usually https://host/.well-known/agent-card.json")}</span>`
     + `<span class="lbl">Token</span><input class="field" type="password" data-draft="token" value="${esc(e.token)}" autocomplete="off" aria-label="Token of the remote agent" placeholder="${s.token ? `Set · ends in …${esc(s.token.slice(-4))}. Paste a new one to replace it` : "Paste the token"}">`
     + `<span class="hint-f">From the owner of the agent. For the Finance agent of LM Trace: <a href="/settings.html#a2a">Settings › A2A server</a>.${s.token ? " Empty keeps the token that is set." : ""}</span></div>${actions}`;
   const c = CARDS[s.id] || {};
   const status = c.loading ? `<span class="none">Reading…</span>` : c.error ? `<span class="bad">Cannot read the card: ${esc(c.error)}</span>` : c.card ? `<span class="none">A2A ${esc(c.version || "")} · version ${esc(c.card.version || "")}</span>` : "";
   const skills = c.card?.skills?.length ? `<span class="skills">${c.card.skills.map(k => `<span class="skill" title="${esc(k.description || "")}">${esc(k.name)}</span>`).join("")}</span>` : `<span class="none">None</span>`;
-  return row("Agent card", `<span class="url">${esc(s.cardUrl)}</span>${status}`, CARD_TIP)
+  return boss + row("Agent card", `<span class="url">${esc(s.cardUrl)}</span>${status}`, CARD_TIP)
     + row("Function", c.card ? `<span class="sig">${esc(s.tool)}(question: string)</span><span>${esc(s.description)}</span>` : `<span class="none">Unknown until the card is read</span>`, FN_TIP_REMOTE)
     + (c.card ? row("Skills", skills, SKILLS_TIP) : "")
     + row("Token", s.token ? `<span>Set · ends in …${esc(s.token.slice(-4))}</span>` : `<span class="none">Not set: the agent accepts no task. Edit to paste one.</span>`, TOKEN_TIP);
@@ -937,9 +962,9 @@ function remoteBody(s, e, row, actions, runs = "") {
 function openEdit(key) {
   const a = agentOf(key);
   edit = { key, draft: key === "orch" ? { system: a.system }
-    : a.fresh ? { type: "local", name: "", description: "", tools: [], system: "", cardUrl: "", token: "" }
-    : a.remote ? { type: "remote", cardUrl: a.cardUrl, token: "" }
-    : { type: "local", name: a.name, description: a.description, tools: [...a.tools], system: a.system } };
+    : a.fresh ? { type: "local", parent: "orch", name: "", description: "", tools: [], system: "", cardUrl: "", token: "" }
+    : a.remote ? { type: "remote", parent: parentOf(a), cardUrl: a.cardUrl, token: "" }
+    : { type: "local", parent: parentOf(a), name: a.name, description: a.description, tools: [...a.tools], system: a.system } };
   addOpen = false; renderAgents();
   $("acards").querySelector("textarea, input.field")?.focus();
 }
@@ -952,7 +977,7 @@ function closeEdit(save) {
     if (d.token.trim()) a.token = d.token.trim();
     const changed = a.cardUrl !== u || a.fresh;
     if (a.fresh) Object.assign(a, { remote: true, name: "Remote agent", tool: toolNameOf("Remote agent", a.id) });
-    a.cardUrl = u; delete a.fresh; keepAgents();
+    a.cardUrl = u; a.parent = d.parent; delete a.fresh; keepAgents();
     if (changed || !CARDS[a.id]?.card) readCard(a);
   } else if (save && edit.draft.type === "local") {   // a local subagent: a name (its tool name) and a description are needed
     const a = agentOf(edit.key), d = edit.draft, nm = d.name.trim();
@@ -960,7 +985,7 @@ function closeEdit(save) {
       : A.subs.some(x => x !== a && !x.fresh && x.name.toLowerCase() === nm.toLowerCase()) ? "Another subagent has this name." : "";
     d.errDesc = d.description.trim() ? "" : "Write what the subagent does: the orchestrator reads only this.";
     if (d.errName || d.errDesc) { renderAgents(); $("acards").querySelector(d.errName ? '[data-draft="name"]' : '[data-draft="description"]')?.focus(); return; }
-    Object.assign(a, { remote: false, name: nm, tool: toolNameOf(nm, a.id), description: d.description, tools: d.tools, system: d.system.trim() ? d.system : "" });
+    Object.assign(a, { remote: false, parent: d.parent, name: nm, tool: toolNameOf(nm, a.id), description: d.description, tools: d.tools, system: d.system.trim() ? d.system : "" });
     delete a.fresh; keepAgents(); renderSettings();
   } else if (save) { const a = agentOf(edit.key), d = edit.draft;   // the orchestrator
     a.system = d.system.trim() ? d.system : "";
@@ -981,6 +1006,7 @@ function removeAgent(key) {
   const i = +key.split(".")[1], s = A.subs[i];
   if (!s) return;
   A.subs.splice(i, 1); delete CARDS[s.id];
+  for (const k of A.subs) if (k.parent === s.id) k.parent = "orch";   // its subagents report to the orchestrator again
   edit = null; addOpen = false; keepAgents(); renderSettings(); renderAgents();
   if (!$("pane-patterns").hidden) renderPatterns();
   $("addSub").focus();
@@ -1036,6 +1062,7 @@ $("acards").addEventListener("click", e => {
   if (d.done) return closeEdit(true);
   if (d.cancel) return closeEdit(false);
   if (d.remove) return removeAgent(edit.key);
+  if (d.boss) { edit.draft.parent = d.boss; renderAgents(); $("acards").querySelector(`[data-boss="${d.boss}"]`)?.focus(); return; }
   if (d.type) { edit.draft.type = d.type; addOpen = false; renderAgents(); $("acards").querySelector(`[data-type="${d.type}"]`)?.focus(); return; }
   if (d.example) { const t = $("acards").querySelector('[data-draft="system"]'); edit.draft.system = orchExample(); if (t) { t.value = edit.draft.system; fit(t); t.focus(); } return; }
   if (d.add) { addOpen = !addOpen; renderAgents(); $("acards").querySelector(".tmenu button")?.focus(); return; }
