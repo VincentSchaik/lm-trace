@@ -381,6 +381,7 @@
 
   <div class="tabpane" id="pane-chat" role="tabpanel">
   <section class="panel" aria-label="Chat">
+    <div class="panel-head"><button type="button" id="newChat" class="btn ghost" title="Start a new chat: clear the conversation. The settings and the agents stay.">New</button></div>
     <div class="opts sysrow">
       <details class="opt">
         <summary><span class="chev"></span><span class="opt-title">Orchestrator</span><span class="opt-state" id="stOrch"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Orchestrator" data-tip="The agent that gets your question. Its tools are the subagents that are on: one tool for each. Select its model in the message box. Edit its system prompt on the Agents tab.">i</span></span></summary>
@@ -862,6 +863,7 @@ function renderSettings() {
   $("subList").innerHTML = kidsOf("orch").map(s => subLine(s) + kidsOf(s.id).map(k => subLine(k, true)).join("")).join("")
     + (subs.some(s => s.remote) ? `<p class="sub-note">Remote agents use their own model: their owner sets it.</p>` : "");
   Composer.setSend($("sendBtn"), busy, { key: "Enter", stop: "Stop the run" });
+  $("newChat").disabled = busy;
   document.querySelectorAll(".starter").forEach(b => b.disabled = busy);
 }
 // ---- Agents tab: one card per agent, as the tool cards of the Tools page. The header has the On switch (subagents),
@@ -1106,6 +1108,8 @@ $("resetAgents").onclick = () => { if (busy) return;
   const tokens = Object.fromEntries(A.subs.filter(s => s.remote && s.token).map(s => [s.id, s.token]));   // a default remote agent keeps its token
   A = copy(AGENTS_DEFAULT); for (const s of A.subs) if (tokens[s.id]) s.token = tokens[s.id]; edit = null; addOpen = false; keepAgents(); renderSettings(); renderAgents(); readCards(); };
 $("sendBtn").onclick = () => busy ? ctrl?.abort() : send();
+// New: clear the conversation on the screen. Each message is sent alone (no earlier turns), so the settings and the agents stay.
+$("newChat").onclick = () => { if (busy) return; turns = []; closed.clear(); $("error").textContent = ""; renderAll(); $("msg").focus(); };
 $("msg").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
 const growMsg = Composer.autoGrow($("msg"));
 // Examples: a short name; the tooltip shows the whole message. A click puts the message in the box; you send it.
