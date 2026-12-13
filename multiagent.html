@@ -295,6 +295,11 @@
   .pat { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: grid; gap: 6px; justify-items: center; }
   .pat h3 { margin: 0; font: 600 14px var(--sans); justify-self: start; display: flex; gap: 8px; align-items: center; }
   .pat svg { width: 100%; max-width: 320px; height: auto; display: block; }
+  .pat h3 .cur { font: 400 12px var(--sans); color: var(--ink-3); }   /* plain text, not a badge: the card is not a control */
+  .pat .note { margin: 0; font-size: 12.5px; color: var(--ink-3); justify-self: start; }
+  .pat .foot { justify-self: stretch; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+  .pat .chg { display: grid; gap: 2px; font-size: 12.5px; color: var(--ink-2, var(--ink)); }
+  .pat .chg span:first-child { color: var(--ink-3); }
   .pat svg rect.n { fill: var(--field); stroke: var(--ink-3); stroke-width: 1.2; }
   .pat svg rect.n.lead { stroke: var(--primary); stroke-width: 1.6; }
   .pat svg rect.n.off { stroke-dasharray: 3 3; opacity: .5; }
@@ -1016,51 +1021,94 @@ function removeAgent(key) {
   if (!$("pane-patterns").hidden) renderPatterns();
   $("addSub").focus();
 }
-// ---- Patterns: four small diagrams. The pattern this page uses now (centralized, or hierarchical when a subagent
-// reports to another one) is drawn with the real agents of the page; a subagent that is off is dashed.
+// ---- Patterns: four small diagrams, and a table. The two patterns this page can run (centralized, hierarchical) are
+// drawn with the real agents: the card of the current setup shows the agents as they are; the other card shows what
+// its Apply button makes of them, with the list of changes. A subagent that is off is dashed.
+// The hierarchical template is the tested example: a Research agent over the Web agent and the Finance agent.
+const RESEARCH = { id: "research", remote: false, name: "Research agent", tool: "ask_research_agent", on: true, tools: [], system: "", cardUrl: "", token: "", parent: "orch",
+  description: "Ask the research agent for live data: the weather in a city now, the price of a cryptocurrency now, or a currency conversion. Send one question. It returns the values with their units." };
+const TEMPLATE_KIDS = ["web", "finance"];
+const isHier = () => kidsOf("orch").some(s => kidsOf(s.id).length);
+// What each template does to the agents now: the tree it makes, its changes (text), and why it cannot run (or "").
+function centralizedPlan() {
+  const subs = A.subs.filter(s => !s.fresh), tpl = subs.find(s => s.id === RESEARCH.id);
+  const moved = subs.filter(s => parentOf(s) !== "orch" && s !== tpl);
+  return { tree: subs.filter(s => s !== tpl).map(s => ({ name: s.name, on: s.on, kids: [] })),
+    changes: [...(moved.length ? [`${moved.map(s => s.name).join(", ")} → report to Orchestrator`] : []), ...(tpl ? [`− ${tpl.name} (removed)`] : [])], why: "" };
+}
+function hierarchicalPlan() {
+  const subs = A.subs.filter(s => !s.fresh), kids = TEMPLATE_KIDS.map(id => subs.find(s => s.id === id));
+  if (kids.some(k => !k)) return { tree: [], changes: [], why: "Needs the Web agent and the Finance agent. Reset agents on the Agents tab brings them back." };
+  const tpl = subs.find(s => s.id === RESEARCH.id);
+  if (!tpl && subs.some(s => s.name.toLowerCase() === RESEARCH.name.toLowerCase())) return { tree: [], changes: [], why: `Another subagent is called ${RESEARCH.name}. Rename it on the Agents tab.` };
+  const rest = subs.filter(s => s !== tpl && !kids.includes(s)).map(s => ({ name: s.name, on: s.on, kids: [] }));
+  const changes = [tpl ? (tpl.on ? "" : `${tpl.name} → On`) : `+ ${RESEARCH.name} (new)`,
+    `${kids.map(k => k.name).join(", ")} → report to ${RESEARCH.name}`,
+    ...kids.filter(k => !k.on).map(k => `${k.name} → On`)].filter(Boolean);
+  return { tree: [...rest, { name: RESEARCH.name, on: true, kids: kids.map(k => ({ name: k.name, on: true })) }], changes, why: "" };
+}
+function applyPattern(kind) {
+  if (busy) return;
+  if (kind === "cen") {
+    A.subs = A.subs.filter(s => s.id !== RESEARCH.id);
+    for (const s of A.subs) s.parent = "orch";
+  } else {
+    if (hierarchicalPlan().why) return;
+    let tpl = A.subs.find(s => s.id === RESEARCH.id);
+    if (!tpl) { tpl = { ...copy(RESEARCH), tool: toolNameOf(RESEARCH.name, RESEARCH.id) }; A.subs.push(tpl); }
+    Object.assign(tpl, { on: true, parent: "orch" });
+    for (const id of TEMPLATE_KIDS) Object.assign(A.subs.find(s => s.id === id), { on: true, parent: RESEARCH.id });
+  }
+  edit = null; addOpen = false; keepAgents(); renderSettings(); renderPatterns();
+}
 function renderPatterns() {
   const box = (x, y, w, label, cls = "") => `<rect class="n ${cls}" x="${x - w / 2}" y="${y - 13}" width="${w}" height="26" rx="5"/><text x="${x}" y="${y}">${esc(label)}</text>`;
   const ln = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
   const svg = (h, body, label, w = 300) => `<svg viewBox="0 0 ${w} ${h}" style="max-width: ${Math.round(w * 320 / 300)}px" role="img" aria-label="${esc(label)}">${body}</svg>`;
-  // The agents of this page, as a tree: the orchestrator, its subagents, and the subagents under them (Reports to).
-  // Each box is as wide as its label; a manager's slot is as wide as its row of subagents. The drawing gets wider when needed.
-  const bw = s => Math.max(50, s.name.length * 6.4 + 16), G = 8;
-  const top = kidsOf("orch"), hier = top.some(s => kidsOf(s.id).length);
-  const kidRow = s => kidsOf(s.id).reduce((a, k, j) => a + bw(k) + (j ? G : 0), 0);
-  const slot = s => Math.max(bw(s), kidRow(s));
-  const row = top.reduce((a, s, j) => a + slot(s) + (j ? G * 2 : 0), 0), cw = Math.max(300, row + 20), mid = cw / 2;
-  let at = mid - row / 2, real = "";
-  for (const s of top) {
-    const w = slot(s), x = at + w / 2, kids = kidsOf(s.id);
-    real += ln(mid, 43, x, 107);
-    let kx = x - kidRow(s) / 2;
-    for (const k of kids) { const c = kx + bw(k) / 2; real += ln(x, 133, c, 177) + box(c, 190, bw(k), k.name, k.on ? "" : "off"); kx += bw(k) + G; }
-    real += box(x, 120, bw(s), s.name, s.on ? "" : "off");
-    at += w + G * 2;
-  }
-  real += box(mid, 30, 120, "Orchestrator", "lead");
-  const realSvg = label => svg(hier ? 210 : 140, real, label, cw);
-  // Centralized, when the page is hierarchical: the general drawing.
-  const CX = [45, 115, 185, 255];
-  const cen = CX.map(x => ln(150, 43, x, 107)).join("") + box(150, 30, 120, "Orchestrator", "lead") + CX.map((x, i) => box(x, 120, 60, `Agent ${"ABCD"[i]}`)).join("");
+  // A tree of agents: [{ name, on, kids: [{ name, on }] }] under the orchestrator. Each box is as wide as its label;
+  // a manager's slot is as wide as its row of subagents. The drawing gets wider when needed.
+  const bw = n => Math.max(50, n.name.length * 6.4 + 16), G = 8;
+  const drawTree = (top, label) => {
+    const kidRow = n => n.kids.reduce((a, k, j) => a + bw(k) + (j ? G : 0), 0), slot = n => Math.max(bw(n), kidRow(n));
+    const row = top.reduce((a, n, j) => a + slot(n) + (j ? G * 2 : 0), 0), cw = Math.max(300, row + 20), mid = cw / 2, deep = top.some(n => n.kids.length);
+    let at = mid - row / 2, out = "";
+    for (const n of top) {
+      const x = at + slot(n) / 2;
+      out += ln(mid, 43, x, 107);
+      let kx = x - kidRow(n) / 2;
+      for (const k of n.kids) { const c = kx + bw(k) / 2; out += ln(x, 133, c, 177) + box(c, 190, bw(k), k.name, k.on ? "" : "off"); kx += bw(k) + G; }
+      out += box(x, 120, bw(n), n.name, n.on ? "" : "off");
+      at += slot(n) + G * 2;
+    }
+    return svg(!top.length ? 60 : deep ? 210 : 140, out + box(mid, 30, 120, "Orchestrator", "lead"), label, cw);
+  };
+  const now = kidsOf("orch").map(s => ({ name: s.name, on: s.on, kids: kidsOf(s.id).map(k => ({ name: k.name, on: k.on })) }));
+  const hier = isHier();
+  // A card of a pattern this page can run: the current setup, or the preview of Apply with its changes.
+  const runnable = (kind, title, plan) => {
+    const cur = (kind === "hie") === hier, dis = busy ? " disabled" : "";
+    if (cur) return `<div class="pat"><h3>${title}<span class="cur">Current setup</span></h3>${drawTree(now, `${title}: the agents as they are now`)}`
+      + (now.length ? "" : `<p class="note">No subagents. Add one on the Agents tab: Local or Remote.</p>`) + `</div>`;
+    if (plan.why) return `<div class="pat"><h3>${title}</h3>${drawTree([], title)}<div class="foot"><p class="note">${esc(plan.why)}</p><button type="button" class="btn ghost small" disabled>Apply</button></div></div>`;
+    return `<div class="pat"><h3>${title}</h3>${drawTree(plan.tree, `${title}: the agents after Apply`)}<div class="foot"><div class="chg"><span>Apply changes:</span>${plan.changes.map(c => `<span>${esc(c)}</span>`).join("")}</div>`
+      + `<button type="button" class="btn ghost small" data-apply="${kind}" title="Change the agents on the Agents tab as listed. You can change them back."${dis}>Apply</button></div></div>`;
+  };
   // Decentralized: four agents, each linked to several others; no leader.
   const P4 = [[85, 35], [215, 35], [85, 125], [215, 125]];
   const dec = [[0, 1], [0, 2], [1, 3], [2, 3], [0, 3]].map(([a, b]) => ln(...P4[a], ...P4[b])).join("") + P4.map((p, i) => box(p[0], p[1], 74, `Agent ${"ABCD"[i]}`)).join("");
-  // Hierarchical: a lead, two managers, four workers.
-  const hie = ln(150, 25, 70, 80) + ln(150, 25, 230, 80) + [[70, 35], [70, 105], [230, 195], [230, 265]].map(([px, x]) => ln(px, 80, x, 135)).join("")
-    + box(150, 25, 80, "Lead", "lead") + box(70, 80, 80, "Manager") + box(230, 80, 80, "Manager") + [35, 105, 195, 265].map((x, i) => box(x, 135, 60, `Agent ${"ABCD"[i]}`)).join("");
   // Federated: two organizations; only a summary goes between them.
   const org = (x, name) => `<rect class="org" x="${x}" y="22" width="100" height="128" rx="8"/><text class="s" x="${x + 50}" y="12">${name}</text>`
     + ln(x + 50, 58, x + 50, 112) + box(x + 50, 58, 76, "Agent") + box(x + 50, 112, 76, "Agent");
   const fed = org(10, "Organization A") + org(190, "Organization B") + ln(110, 86, 190, 86) + `<text class="s" x="150" y="76">summary</text>`;
-  const card = (title, body) => `<div class="pat"><h3>${title}</h3>${body}</div>`;
-  $("pats").innerHTML = card("Centralized", hier ? svg(140, cen, "Centralized: an orchestrator over four agents") : realSvg("Centralized: the orchestrator of this page over its subagents"))
-    + card("Decentralized", svg(150, dec, "Decentralized: four agents linked to each other"))
-    + card("Hierarchical", hier ? realSvg("Hierarchical: the orchestrator of this page, its subagents, and the subagents under them") : svg(152, hie, "Hierarchical: a lead, two managers, four agents"))
-    + card("Federated", svg(155, fed, "Federated: two organizations that share only a summary"));
-  $("patNow").textContent = `How agents can be organized. This page uses ${hier ? "hierarchical: a subagent reports to another subagent" : "centralized. Set Reports to on a subagent to make it hierarchical"}.`;
-  document.querySelectorAll("[data-here]").forEach(el => el.textContent = el.dataset.here === (hier ? "hie" : "cen") ? (hier ? "This page" : " · this page") : "");
+  const general = (title, body, note) => `<div class="pat"><h3>${title}</h3>${body}<p class="note">${note}</p></div>`;
+  $("pats").innerHTML = runnable("cen", "Centralized", hier ? centralizedPlan() : null)
+    + general("Decentralized", svg(150, dec, "Decentralized: four agents linked to each other"), "Not built: it needs a run loop with no orchestrator.")
+    + runnable("hie", "Hierarchical", hier ? null : hierarchicalPlan())
+    + general("Federated", svg(155, fed, "Federated: two organizations that share only a summary"), "Not built: it needs a second group of agents with its own orchestrator.");
+  $("patNow").textContent = `How agents can be organized. Current setup: ${hier ? "hierarchical" : "centralized"}.`;
+  document.querySelectorAll("[data-here]").forEach(el => el.textContent = el.dataset.here === (hier ? "hie" : "cen") ? (hier ? "Current setup" : " · Current setup") : "");
 }
+$("pats").addEventListener("click", e => { const b = e.target.closest("[data-apply]"); if (b && !b.disabled) applyPattern(b.dataset.apply); });
 const fit = el => { el.style.height = "auto"; el.style.height = el.scrollHeight + 2 + "px"; };
 // While a message runs, the Agents tab is read-only: the agents read their settings during the run.
 const renderAll = () => { renderSettings(); renderLog(); if (!$("pane-agents").hidden) renderAgents(); };
