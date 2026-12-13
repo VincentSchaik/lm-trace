@@ -220,7 +220,8 @@
   .acards { display: grid; gap: 10px; padding: 14px 18px 18px; }
   /* One card per agent, as the tool cards of the Tools page: a header (switch, name, Edit), then read-only rows;
      Edit turns the body into a form with Cancel and Done. */
-  .acard { border: 1px solid var(--line); border-radius: 8px; background: var(--field); }   /* no overflow: hidden, so the + Add tool menu can reach past the card */
+  .acard { border: 1px solid var(--line); border-radius: 8px; background: var(--field); }
+  .acard.kid { margin-left: 28px; }   /* reports to the subagent card above it */   /* no overflow: hidden, so the + Add tool menu can reach past the card */
   .acard.off .a-bd { opacity: .6; }
   .a-hd { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; padding: 8px 12px; background: var(--paper); border-bottom: 1px solid var(--line); border-radius: 8px 8px 0 0; min-height: 46px; }
   .a-hd .nm { font: 600 14px var(--sans); color: var(--ink); }
@@ -366,7 +367,7 @@
           <li>The orchestrator continues, and can ask another subagent, until it gives the final answer.</li>
         </ol>
         <p>Why do this: each subagent has a few tools for one job, so no agent must choose from dozens of tools. The cost: more model calls and tokens, more layers, and more places for an error. The orchestrator can skip a subagent, ask the wrong one, or ask two at the same time when the second needs the answer of the first. Each message starts a new run: the agents do not remember earlier messages. For one agent with the same tools, use the Planning page.</p>
-        <p>On the <b>Agents</b> tab, you change the system prompt, the description and the tools of each agent. The tools are the built-in tools, or the tools of the Tools page. The orchestrator reads only the descriptions to choose a subagent. It has no system prompt by default: run an example, then edit it, use the example prompt, and compare. The <b>Patterns</b> tab shows four ways to organize agents, and where this page fits.</p>
+        <p>On the <b>Agents</b> tab, you change the system prompt, the description and the tools of each agent. The tools are the built-in tools, or the tools of the Tools page. The orchestrator reads only the descriptions to choose a subagent. It has no system prompt by default: run an example, then edit it, use the example prompt, and compare. A subagent can also report to another subagent (<b>Reports to</b>): then only that subagent gets it as a tool, and the system becomes <b>hierarchical</b>. The <b>Patterns</b> tab shows four ways to organize agents, and where this page fits.</p>
         <p>A subagent can also be <b>remote</b>: an agent on another server, that the orchestrator calls with the <b>A2A</b> protocol (Agent2Agent). The page knows only its <b>agent card</b>: a public file at <code>/.well-known/agent-card.json</code> with its name, description, skills, address and how to authenticate. The page reads the card, sends the question with <code>SendMessage</code> and a token, then asks <code>GetTask</code> once a second until the task is done. The model, tools and tokens of the remote agent stay hidden: the trace shows only the HTTP requests. LM Trace runs one remote agent, the <b>Finance agent</b>, on port 8766. Its owner view, and its token, are in Settings › A2A server. MCP connects an agent to tools; A2A connects an agent to another agent.</p>
       </details></div>
   </section>
@@ -444,14 +445,14 @@
 
   <div class="tabpane" id="pane-patterns" role="tabpanel" hidden>
   <section class="panel" aria-label="Patterns">
-    <div class="panel-head"><h2>Patterns</h2><span class="sub">How agents can be organized. This page uses centralized.</span></div>
+    <div class="panel-head"><h2>Patterns</h2><span class="sub" id="patNow">How agents can be organized.</span></div>
     <div class="pats" id="pats"></div>
     <div class="pat-tbl"><table class="res">
       <thead><tr><th class="task">Pattern</th><th class="task">Who directs the work</th><th class="task">Good</th><th class="task">Bad</th></tr></thead>
       <tbody>
-        <tr><td class="task"><b>Centralized</b><span>Orchestrator-worker · this page</span></td><td class="task">One orchestrator gives the tasks to the other agents.</td><td class="task">Easy to build and to manage. The pattern that is used most.</td><td class="task">When the orchestrator fails, the whole system fails: it decides what each subagent gets.</td></tr>
+        <tr><td class="task"><b>Centralized</b><span>Orchestrator-worker<span data-here="cen"></span></span></td><td class="task">One orchestrator gives the tasks to the other agents.</td><td class="task">Easy to build and to manage. The pattern that is used most.</td><td class="task">When the orchestrator fails, the whole system fails: it decides what each subagent gets.</td></tr>
         <tr><td class="task"><b>Decentralized</b></td><td class="task">No leader: the agents share the work and talk to each other.</td><td class="task">Stable: the system keeps working when one agent fails. To scale, add agents.</td><td class="task">Needs many capable agents and much communication, so it costs more.</td></tr>
-        <tr><td class="task"><b>Hierarchical</b></td><td class="task">Layers: each level directs the level below it, as in a company.</td><td class="task">Clear, specialized roles; the work is spread over the levels.</td><td class="task">Complex, and it needs the most communication.</td></tr>
+        <tr><td class="task"><b>Hierarchical</b><span><span data-here="hie"></span></span></td><td class="task">Layers: each level directs the level below it, as in a company.</td><td class="task">Clear, specialized roles; the work is spread over the levels.</td><td class="task">Complex, and it needs the most communication.</td></tr>
         <tr><td class="task"><b>Federated</b></td><td class="task">Groups of agents in separate organizations share only their results, not their data.</td><td class="task">Keeps the data of each organization private; each group can follow its own rules.</td><td class="task">Needs shared standards, which are often not there yet.</td></tr>
       </tbody></table></div>
     <p class="hint-s pat-note">A remote agent (A2A) does not change the pattern: the orchestrator calls it as one more tool.</p>
@@ -912,13 +913,15 @@ function renderAgents() {
   const kidsRow = s => kidsOf(s.id).length ? row("Subagents", `<span class="sigs">${kidsOf(s.id).map(k => `<span class="sig${k.on ? "" : " off"}"${k.on ? "" : ` title="Off: ${esc(s.name)} does not get it"`}>${esc(k.tool)}(question)</span>`).join("")}</span>`, KIDS_TIP) : "";
   const lbl = (t, tip) => `<span class="lbl">${t}${tip ? `<span class="info sm" tabindex="0" data-tip-title="${t}" data-tip="${tip}">i</span>` : ""}</span>`;
   // The subagents: what the orchestrator sees (Function), their tools and their system prompt.
-  h += A.subs.map((s, i) => {
+  // In tree order: each subagent of the orchestrator, then the subagents under it (indented); a new card last.
+  const tree = kidsOf("orch").flatMap(s => [s, ...kidsOf(s.id)]), order = tree.concat(A.subs.filter(s => !tree.includes(s)));
+  h += order.map(s => { const i = A.subs.indexOf(s), kid = parentOf(s) !== "orch" ? " kid" : "";
     const key = `sub.${i}`, e = edit?.key === key ? edit.draft : null;
     const remote = e ? e.type === "remote" : s.remote;
     const name = s.fresh ? "New subagent" : s.name;
     const runs = s.fresh && e ? lbl("Runs", RUNS_TIP) + `<span class="tabs seg" role="group" aria-label="Where the subagent runs">`
       + ["local", "remote"].map(t => `<button type="button" data-type="${t}" aria-selected="${e.type === t}" aria-pressed="${e.type === t}">${t === "local" ? "Local" : "Remote"}</button>`).join("") + `</span>` : "";
-    if (remote) return `<div class="acard${s.on ? "" : " off"}">${head(key, name, { ...s, remote: true })}<div class="a-bd">${remoteBody(s, e, row, subActions(s), runs, e ? bossPick(s, e) : bossRow(s))}</div></div>`;
+    if (remote) return `<div class="acard${kid}${s.on ? "" : " off"}">${head(key, name, { ...s, remote: true })}<div class="a-bd">${remoteBody(s, e, row, subActions(s), runs, e ? bossPick(s, e) : bossRow(s))}</div></div>`;
     const tool = e?.name.trim() ? `Tool: ${toolNameOf(e.name, s.id)}(question)` : "The orchestrator calls it as a tool: ask_<name>(question)";
     const body = e
       ? `<div class="edit">${runs}`
@@ -933,7 +936,7 @@ function renderAgents() {
         + row("Tools", s.tools.length ? `<span class="tchips">${s.tools.map(n => chip(n, false)).join("")}</span>` : `<span class="none">No tools</span>`)
         + kidsRow(s)
         + row("System prompt", sysView(s.system, key));
-    return `<div class="acard${s.on ? "" : " off"}">${head(key, name, { ...s, remote: false })}<div class="a-bd">${body}</div></div>`;
+    return `<div class="acard${kid}${s.on ? "" : " off"}">${head(key, name, { ...s, remote: false })}<div class="a-bd">${body}</div></div>`;
   }).join("");
   $("acards").innerHTML = h;
   $("acards").querySelectorAll("textarea").forEach(fit);
@@ -1011,17 +1014,33 @@ function removeAgent(key) {
   if (!$("pane-patterns").hidden) renderPatterns();
   $("addSub").focus();
 }
-// ---- Patterns: four small diagrams. Centralized uses the agents of this page; a subagent that is off is dashed.
+// ---- Patterns: four small diagrams. The pattern this page uses now (centralized, or hierarchical when a subagent
+// reports to another one) is drawn with the real agents of the page; a subagent that is off is dashed.
 function renderPatterns() {
   const box = (x, y, w, label, cls = "") => `<rect class="n ${cls}" x="${x - w / 2}" y="${y - 13}" width="${w}" height="26" rx="5"/><text x="${x}" y="${y}">${esc(label)}</text>`;
   const ln = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
   const svg = (h, body, label, w = 300) => `<svg viewBox="0 0 ${w} ${h}" style="max-width: ${Math.round(w * 320 / 300)}px" role="img" aria-label="${esc(label)}">${body}</svg>`;
-  // Centralized: the orchestrator over its subagents (the real ones of this page).
-  // Each box is as wide as its label, with a gap of 8 between boxes; the drawing gets wider when the labels need more room.
-  const subs = A.subs.filter(s => !s.fresh), ws = subs.map(s => Math.max(50, s.name.length * 6.4 + 16));
-  const row = ws.reduce((a, w) => a + w, 0) + 8 * Math.max(0, ws.length - 1), cw = Math.max(300, row + 20), mid = cw / 2;
-  let at = mid - row / 2; const xs = ws.map(w => { const x = at + w / 2; at += w + 8; return x; });
-  const cen = xs.map(x => ln(mid, 43, x, 107)).join("") + box(mid, 30, 120, "Orchestrator", "lead") + subs.map((s, i) => box(xs[i], 120, ws[i], s.name, s.on ? "" : "off")).join("");
+  // The agents of this page, as a tree: the orchestrator, its subagents, and the subagents under them (Reports to).
+  // Each box is as wide as its label; a manager's slot is as wide as its row of subagents. The drawing gets wider when needed.
+  const bw = s => Math.max(50, s.name.length * 6.4 + 16), G = 8;
+  const top = kidsOf("orch"), hier = top.some(s => kidsOf(s.id).length);
+  const kidRow = s => kidsOf(s.id).reduce((a, k, j) => a + bw(k) + (j ? G : 0), 0);
+  const slot = s => Math.max(bw(s), kidRow(s));
+  const row = top.reduce((a, s, j) => a + slot(s) + (j ? G * 2 : 0), 0), cw = Math.max(300, row + 20), mid = cw / 2;
+  let at = mid - row / 2, real = "";
+  for (const s of top) {
+    const w = slot(s), x = at + w / 2, kids = kidsOf(s.id);
+    real += ln(mid, 43, x, 107);
+    let kx = x - kidRow(s) / 2;
+    for (const k of kids) { const c = kx + bw(k) / 2; real += ln(x, 133, c, 177) + box(c, 190, bw(k), k.name, k.on ? "" : "off"); kx += bw(k) + G; }
+    real += box(x, 120, bw(s), s.name, s.on ? "" : "off");
+    at += w + G * 2;
+  }
+  real += box(mid, 30, 120, "Orchestrator", "lead");
+  const realSvg = label => svg(hier ? 210 : 140, real, label, cw);
+  // Centralized, when the page is hierarchical: the general drawing.
+  const CX = [45, 115, 185, 255];
+  const cen = CX.map(x => ln(150, 43, x, 107)).join("") + box(150, 30, 120, "Orchestrator", "lead") + CX.map((x, i) => box(x, 120, 60, `Agent ${"ABCD"[i]}`)).join("");
   // Decentralized: four agents, each linked to several others; no leader.
   const P4 = [[85, 35], [215, 35], [85, 125], [215, 125]];
   const dec = [[0, 1], [0, 2], [1, 3], [2, 3], [0, 3]].map(([a, b]) => ln(...P4[a], ...P4[b])).join("") + P4.map((p, i) => box(p[0], p[1], 74, `Agent ${"ABCD"[i]}`)).join("");
@@ -1033,10 +1052,12 @@ function renderPatterns() {
     + ln(x + 50, 58, x + 50, 112) + box(x + 50, 58, 76, "Agent") + box(x + 50, 112, 76, "Agent");
   const fed = org(10, "Organization A") + org(190, "Organization B") + ln(110, 86, 190, 86) + `<text class="s" x="150" y="76">summary</text>`;
   const card = (title, body) => `<div class="pat"><h3>${title}</h3>${body}</div>`;
-  $("pats").innerHTML = card("Centralized", svg(140, cen, "Centralized: an orchestrator over its subagents", cw))
+  $("pats").innerHTML = card("Centralized", hier ? svg(140, cen, "Centralized: an orchestrator over four agents") : realSvg("Centralized: the orchestrator of this page over its subagents"))
     + card("Decentralized", svg(150, dec, "Decentralized: four agents linked to each other"))
-    + card("Hierarchical", svg(152, hie, "Hierarchical: a lead, two managers, four agents"))
+    + card("Hierarchical", hier ? realSvg("Hierarchical: the orchestrator of this page, its subagents, and the subagents under them") : svg(152, hie, "Hierarchical: a lead, two managers, four agents"))
     + card("Federated", svg(155, fed, "Federated: two organizations that share only a summary"));
+  $("patNow").textContent = `How agents can be organized. This page uses ${hier ? "hierarchical: a subagent reports to another subagent" : "centralized. Set Reports to on a subagent to make it hierarchical"}.`;
+  document.querySelectorAll("[data-here]").forEach(el => el.textContent = el.dataset.here === (hier ? "hie" : "cen") ? (hier ? "This page" : " · this page") : "");
 }
 const fit = el => { el.style.height = "auto"; el.style.height = el.scrollHeight + 2 + "px"; };
 // While a message runs, the Agents tab is read-only: the agents read their settings during the run.
