@@ -282,6 +282,20 @@
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .empty { padding: 14px 16px; color: var(--ink-3); font-size: 13px; }
   .panel > .explain { margin: 12px 16px 4px; }
+  .fmt.a2a td:first-child { white-space: nowrap; width: 1%; padding-right: 24px; color: var(--ink-3); font-size: 13px; vertical-align: top; padding-top: 10px; }
+  .fmt.a2a td:last-child { width: auto; font-size: 13.5px; padding-top: 8px; padding-bottom: 8px; }
+  .fmt.a2a select.field { width: 340px; max-width: 100%; font: 13.5px var(--sans); }
+  .fmt.a2a .prompt { color: var(--ink-2); line-height: 1.5; }
+  .fmt.a2a .tool { display: block; } .fmt.a2a .tool + .tool { margin-top: 4px; }
+  .fmt.a2a .tool code { color: var(--ink); } .fmt.a2a .tool span { color: var(--ink-3); }
+  #a2a [hidden] { display: none !important; }
+  .newtok { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+  .newtok .add-row { padding: 0; border: 0; }
+  .newtok .field { width: 460px; max-width: 100%; }
+  .runs td { font-size: 13px; vertical-align: top; }
+  .runs td.when, .runs td.state { white-space: nowrap; width: 1%; color: var(--ink-3); }
+  .runs .calls { font: 12px var(--mono); color: var(--ink-3); }
+  .runs .calls div + div { margin-top: 2px; }
   @media (max-width: 700px) {
     .fmt thead { display: none; }
     .fmt tr { display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; padding: 10px 16px; border-top: 1px solid var(--paper-2); }
@@ -290,7 +304,13 @@
     .fmt td:first-child { grid-column: 1; } .fmt td:last-child { grid-column: 2; grid-row: 1; width: auto; }
     .fmt td.in { grid-column: 1 / -1; }
     .fmt td.in::before { content: attr(data-label); display: block; font-size: 12px; color: var(--ink-3); margin-bottom: 2px; }
+    .fmt.a2a tr { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+    .fmt.a2a td, .fmt.a2a td:last-child { grid-column: 1; grid-row: auto; width: auto; white-space: normal; }
+    .fmt.runs tr { grid-template-columns: minmax(0, 1fr) auto; }
+    .fmt.runs td.when { grid-column: 1; grid-row: 1; } .fmt.runs td.state { grid-column: 2; grid-row: 1; }
+    .fmt.runs td:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
   }
+  .fmt.a2a td, .runs .calls { overflow-wrap: anywhere; }
 </style>
 <link rel="stylesheet" href="/theme.css">
 <script>
@@ -331,7 +351,7 @@
   </header>
 
   <section class="composer lede" aria-label="About the settings">
-    <p>Each model has its own format. These values tell the pages the format of a model, so they work for any model. The server saves them, so every page reads the same values. The LM Studio panel shows how LM Studio loads the models.</p>
+    <p>Each model has its own format. These values tell the pages the format of a model, so they work for any model. The server saves them, so every page reads the same values. The LM Studio panel shows how LM Studio loads the models. The A2A server panel is the owner view of the remote agent that the Multi-agent page calls.</p>
   </section>
 
   <section class="panel" aria-labelledby="fmtTitle">
@@ -374,6 +394,28 @@
       <p class="explain">The MCP page uses the servers of LM Studio's mcp.json through the API. For that, LM Studio asks for a token: in LM Studio, open Developer › Server Settings, turn on <b>Require Authentication</b> and <b>Allow calling servers from mcp.json</b>, then create a token. Paste it here. The LM Trace server keeps it in the file <code>lmstudio-token</code> (not in Git) and adds it to each request to LM Studio. The pages never get it.</p>
       <form class="add-row" id="tokForm"><input type="password" id="tokIn" class="field" autocomplete="off" placeholder="Paste the API token of LM Studio" aria-label="API token of LM Studio"><button class="btn sm" type="submit">Save token</button><button class="btn sm quiet" type="button" id="tokDel">Remove</button><span class="status" id="tokStatus" role="status"></span></form>
     </div>
+  </section>
+
+  <section class="panel" aria-labelledby="a2aTitle" id="a2a">
+    <div class="panel-head"><h2 id="a2aTitle">A2A server</h2><span class="sub">The remote agent that LM Trace runs for the Multi-agent page · owner view</span><span class="right status" id="a2aStatus" role="status"></span></div>
+    <p class="explain">LM Trace runs this agent on its own port. The Multi-agent page calls it over A2A, the same way it would call an agent on another computer: it reads the public agent card, then sends each task with a token. Here you see the inside of the agent, as its owner. The Multi-agent page sees only the card.</p>
+    <table class="fmt a2a">
+      <tbody id="a2aRows"><tr><td colspan="2" class="sub">Reading…</td></tr></tbody>
+    </table>
+    <div class="tok-row">
+      <div class="tok-lbl"><b>Token</b><span class="sub" id="a2aTokState">Reading…</span></div>
+      <p class="explain">The agent accepts a task only with this token, in the header <code>Authorization: Bearer</code>. LM Trace keeps only a hash of it, so this page shows a new token once. Copy it, then paste it on the Multi-agent page: Agents tab, the remote agent. A new token stops the old one at once. Revoke stops all calls.</p>
+      <div class="add-row"><button class="btn sm" type="button" id="a2aGen">Generate new token</button><button class="btn sm quiet" type="button" id="a2aRevoke">Revoke</button><span class="status" id="a2aTokStatus" role="status"></span></div>
+      <div class="newtok" id="a2aNew" hidden>
+        <div class="add-row"><input class="field" id="a2aNewTok" readonly aria-label="The new token"><button class="btn sm" type="button" id="a2aCopy">Copy</button></div>
+        <span class="status">Copy it now. You will not see it again.</span>
+      </div>
+    </div>
+    <div class="panel-head" style="border-top:1px solid var(--line)"><h2>Recent tasks</h2><span class="sub">What the agent did inside: only the owner sees this</span><button class="btn sm quiet right" type="button" id="a2aRefresh">Refresh</button></div>
+    <table class="fmt runs">
+      <thead><tr><th scope="col">Time</th><th scope="col">Task</th><th scope="col">State</th></tr></thead>
+      <tbody id="a2aRuns"></tbody>
+    </table>
   </section>
 </div>
 <div id="tip" role="tooltip"></div>
@@ -464,12 +506,72 @@ async function saveTok(token) {
 }
 $("tokForm").onsubmit = e => { e.preventDefault(); const v = $("tokIn").value.trim(); if (v) saveTok(v); };
 $("tokDel").onclick = () => saveTok("");
+// ---- A2A server: the owner view of the remote agent (a2a_lab.py). The token is shown once, after Generate.
+const a2aTime = t => t ? new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+let a2a = null;
+function renderA2a() {
+  const j = a2a, rows = [];
+  if (!j) { $("a2aRows").innerHTML = `<tr><td colspan="2" class="sub">The LM Trace server does not answer.</td></tr>`; return; }
+  rows.push(["Server", j.running ? `Running · <code>${esc(j.url)}</code>` : `Not running: ${esc(j.error || "unknown")}`]);
+  rows.push(["Agent card", `<a href="${esc(j.card)}" target="_blank" rel="noopener"><code>${esc(j.card.replace(/^https?:\/\//, ""))}</code></a> <span class="sub">· public, no token</span>`]);
+  const llms = models.filter(m => m.type === "llm"), keys = llms.map(m => m.key);
+  const missing = !llms.length ? "" : " (not on this computer)";  // no list when LM Studio does not answer
+  const opts = (keys.includes(j.model) ? [] : [`<option value="${esc(j.model)}">${esc(j.model)}${missing}</option>`])
+    .concat(llms.map(m => `<option value="${esc(m.key)}"${m.key === j.model ? " selected" : ""}>${esc(m.key)}${m.loaded ? " · loaded" : ""}</option>`));
+  rows.push(["Model", `<select class="field" id="a2aModel" aria-label="Model of the agent">${opts.join("")}</select>`]);
+  rows.push(["Tools", j.tools.map(t => `<span class="tool"><code>${esc(t.name)}</code> <span>· ${esc(t.source)}: ${esc(t.description)}</span></span>`).join("")]);
+  rows.push(["System prompt", `<span class="prompt">${esc(j.system)}</span>`]);
+  const L = j.limits;
+  rows.push(["Limits", `<span class="prompt">${L.steps} model calls per task · ${L.maxTokens.toLocaleString()} tokens per call · ${L.modelTimeout} s per model call · ${L.toolTimeout} s per tool request, 3 tries · ${L.budget} s per task</span>`]);
+  $("a2aRows").innerHTML = rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v}</td></tr>`).join("");
+  $("a2aModel").onchange = async e => {
+    $("a2aStatus").textContent = "Saving…";
+    try {
+      const r = await fetch("/a2a-model", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model: e.target.value }) });
+      if (!r.ok) throw new Error(r.status);
+      $("a2aStatus").textContent = "Saved. The next task uses this model."; a2a.model = e.target.value;
+    } catch (err) { $("a2aStatus").textContent = `Not saved: ${err.message}`; }
+  };
+  const t = j.token;
+  $("a2aTokState").textContent = t.set ? `Set · made ${a2aTime(t.created)} · ends in …${t.hint}` : "Not set: the agent accepts no tasks";
+  $("a2aRevoke").hidden = !t.set;
+}
+async function loadA2a() {
+  try { a2a = await (await fetch("/a2a-server")).json(); } catch { a2a = null; }
+  renderA2a();
+}
+async function loadRuns() {
+  let list = []; try { list = await (await fetch("/a2a-runs")).json(); } catch {}
+  $("a2aRuns").innerHTML = list.length ? list.map(r => {
+    const calls = (r.steps || []).map(c => `<div>${esc(c.tool)}(${esc(c.arguments)}) → ${esc(JSON.stringify(c.result))}</div>`).join("");
+    return `<tr><td class="when">${esc(a2aTime(r.time))}</td><td>${esc(r.question)}<div class="calls">${r.model ? `<div>${esc(r.model)}</div>` : ""}${calls}</div></td><td class="state">${esc((r.state || "").replace("TASK_STATE_", "").toLowerCase())}</td></tr>`;
+  }).join("") : `<tr><td colspan="3" class="sub">No tasks since the server started.</td></tr>`;
+}
+$("a2aGen").onclick = async () => {
+  try {
+    const r = await fetch("/a2a-token", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    const j = await r.json(); if (!r.ok) throw new Error(r.status);
+    $("a2aNewTok").value = j.token; $("a2aNew").hidden = false; $("a2aTokStatus").textContent = "";
+  } catch (e) { $("a2aTokStatus").textContent = `Not made: ${e.message}`; }
+  loadA2a();
+};
+$("a2aCopy").onclick = async () => {
+  try { await navigator.clipboard.writeText($("a2aNewTok").value); $("a2aTokStatus").textContent = "Copied"; }
+  catch { $("a2aNewTok").select(); $("a2aTokStatus").textContent = "Select the token and copy it"; }
+};
+$("a2aRevoke").onclick = async () => {
+  try { await fetch("/a2a-token", { method: "DELETE", headers: { "Content-Type": "application/json" } }); $("a2aTokStatus").textContent = "Revoked"; }
+  catch (e) { $("a2aTokStatus").textContent = `Not revoked: ${e.message}`; }
+  $("a2aNew").hidden = true; $("a2aNewTok").value = ""; loadA2a();
+};
+$("a2aRefresh").onclick = loadRuns;
 async function load() {
-  loadLms(); loadTok();
+  loadLms(); loadTok(); loadRuns();
   try {
     const j = await (await fetch("/api/v1/models")).json();
     models = (j.models || []).map(m => ({ key: m.key, type: m.type, loaded: !!m.loaded_instances?.length }));
   } catch {}
+  loadA2a();  // after the models: the Model menu lists them
   await Promise.all(LISTS_UI.map(l => l.load()));
   LISTS_UI.forEach(l => l.render());
 }

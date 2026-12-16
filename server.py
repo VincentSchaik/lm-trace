@@ -23,6 +23,7 @@ Self-Reflection model, in reflexion-memory/lessons.md (GET the text, PUT the who
 import atexit, datetime, decimal, glob, http.server, json, math, os, re, shutil, signal, socket, struct, subprocess, sys, threading, time, urllib.parse, urllib.request, urllib.error
 import mcp_lab  # the MCP page: mcp.json, the Inspect client, and the MCP server of LM Trace
 import skills_lab  # the Skills page: the skill folders, the three skill tools, import from GitHub
+import a2a_lab  # the Multi-agent page: a remote agent (A2A) on its own port
 
 LMS = os.environ.get("LMS_URL", "http://localhost:1234")
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -1129,6 +1130,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self._json(200, {"available": log_ok, "entry": hit})
         if self.path == "/lmstudio-settings":
             return self._json(200, lmstudio_settings())
+        if self.path == "/a2a-runs":  # the Settings page, owner view: the inside of the last runs (model, tool calls)
+            return self._json(200, a2a_lab.recent_runs())
+        if self.path == "/a2a-server":  # the Settings page: is the A2A agent running, and is a token set (never the token)
+            return self._json(200, a2a_lab.owner_view())
         if self.path == "/lmstudio-token":  # only whether a token is set, never the token
             return self._json(200, {"set": bool(TOKEN), "source": "env" if TOKEN_ENV else "file" if TOKEN else None})
         if self.path == "/mcp-config":  # plus what the suggested servers need: the sample folder, npx, this server's URL
@@ -1173,6 +1178,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_PUT(self):
         if self._blocked(write=True):
             return
+        if self.path == "/a2a-model":  # Settings > A2A server > Model
+            try:
+                a2a_lab.set_model(json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0)))).get("model"))
+            except (ValueError, AttributeError):
+                return self._json(400, {"error": {"message": 'expected {"model": str}'}})
+            return self._json(200, {"model": a2a_lab.MODEL})
         if self.path == "/reflexion-lessons":
             try:
                 text = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0)))).get("text")
@@ -1254,6 +1265,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_DELETE(self):
         if self._blocked(write=True):
             return
+        if self.path == "/a2a-token":  # Settings > A2A server > Revoke: the next call to the agent gets 401
+            a2a_lab.revoke_token()
+            return self._json(200, a2a_lab.token_state())
         f = eval_path(self.path) if self.path.startswith("/eval-runs/") else chat_path(self.path)
         if not f:
             return self.send_error(404)
@@ -1268,6 +1282,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return
         if self.path.startswith("/v1/") or self.path in ("/api/v1/models/unload", "/api/v1/models/load", "/api/v1/chat"):  # unload: Eject; load: Context length; chat: the MCP page
             return self._proxy("POST")
+        if self.path == "/a2a-token":  # Settings > A2A server > Generate new token: the only answer that holds the token
+            token = a2a_lab.generate_token()
+            return self._json(200, {"token": token, **a2a_lab.token_state()})
         if self.path == "/lms-server":  # the Status control: {"on": true} starts the LM Studio server, false stops it
             try:
                 on = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))["on"]
@@ -1467,6 +1484,7 @@ if __name__ == "__main__":
     atexit.register(stop_log)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     threading.Thread(target=tail_model_log, daemon=True).start()
+    a2a_lab.start(ORIGINS, LMS, lms_headers)  # its own port; if the port is busy, LM Trace still runs
     print(f"LM Trace: http://localhost:{PORT}  (proxying {LMS})")
     try:
         server.serve_forever()

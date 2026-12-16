@@ -117,6 +117,7 @@
   .st .w { font: 500 10.5px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
   .st .v { white-space: pre-wrap; word-break: break-word; color: var(--ink); font-family: var(--mono); font-size: 12px; }
   .st .v.trap { color: var(--danger); }
+  .st .bad-t { color: var(--danger); }
   .st .v.prose { font-family: var(--sans); font-size: 12.5px; }
   details.x > summary { list-style: none; cursor: pointer; color: var(--ink-2); font-size: 12.5px; }
   details.x > summary::-webkit-details-marker { display: none; }
@@ -153,7 +154,7 @@
   .sysrow:first-of-type { border-top: 1px solid var(--paper-2); }
   .sub-list { display: grid; gap: 8px; padding: 2px 0 14px 26px; }
   /* Orchestrator row: what is set now, as label and value lines (as on the Agents tab); a grey hint where it is set */
-  .orch-kv { display: grid; grid-template-columns: 110px auto minmax(0, 1fr); gap: 6px 14px; align-items: baseline; padding: 2px 18px 14px 26px; font-size: 13px; }
+  .orch-kv { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 6px 14px; align-items: baseline; padding: 2px 18px 14px 26px; font-size: 13px; }
   .orch-kv .k { color: var(--ink-3); font-size: 12.5px; }
   .orch-kv .v { color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
   .orch-kv .v code { display: inline-block; font-size: 12.5px; overflow-wrap: normal; }   /* a tool name wraps as a whole */
@@ -165,7 +166,8 @@
   .stats-row .stats > span + span { margin-left: 0; }
   .sub-line { display: flex; align-items: center; gap: 10px; font-size: 13.5px; }
   .sub-line b { font-weight: 600; color: var(--ink); }
-  .sub-line .k { color: var(--ink-3); font-size: 12.5px; }
+  .sub-line.kid { padding-left: 24px; }   /* reports to the subagent above it */
+  .sub-note { margin: 2px 0 0; font-size: 12.5px; color: var(--ink-3); }
   .sub-pick { display: flex; align-items: center; gap: 12px; padding: 2px 0 14px 26px; }
   /* The chat: each message, then the trace of the agents that answered it */
   .log { display: grid; gap: 14px; padding: 16px 18px; min-height: 120px; }
@@ -188,7 +190,7 @@
   .agent.sub > summary { background: transparent; }
   /* A narrow window: the header wraps, as on the Evaluation page */
   @media (max-width: 860px) { .top { flex-wrap: wrap; height: auto; padding: 12px 0; } }
-  @media (max-width: 640px) { .orch-kv { grid-template-columns: minmax(0, 1fr); gap: 2px; padding-right: 0; } .orch-kv > .h:empty { display: none; } .orch-kv > .k:not(:first-child) { margin-top: 8px; }
+  @media (max-width: 640px) { .orch-kv { grid-template-columns: minmax(0, 1fr); gap: 2px; padding-right: 0; } .orch-kv > .k:not(:first-child) { margin-top: 8px; }
     .agent.sub { margin-left: 12px; } .st { grid-template-columns: 54px 70px minmax(0, 1fr); } .sub-line { flex-wrap: wrap; row-gap: 2px; } }
   /* The message box: the shared box of composer.css, in its own card, as on the Planning page */
   .sendbar { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
@@ -218,7 +220,8 @@
   .acards { display: grid; gap: 10px; padding: 14px 18px 18px; }
   /* One card per agent, as the tool cards of the Tools page: a header (switch, name, Edit), then read-only rows;
      Edit turns the body into a form with Cancel and Done. */
-  .acard { border: 1px solid var(--line); border-radius: 8px; background: var(--field); }   /* no overflow: hidden, so the + Add tool menu can reach past the card */
+  .acard { border: 1px solid var(--line); border-radius: 8px; background: var(--field); }
+  .acard.kid { margin-left: 28px; }   /* reports to the subagent card above it */   /* no overflow: hidden, so the + Add tool menu can reach past the card */
   .acard.off .a-bd { opacity: .6; }
   .a-hd { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; padding: 8px 12px; background: var(--paper); border-bottom: 1px solid var(--line); border-radius: 8px 8px 0 0; min-height: 46px; }
   .a-hd .nm { font: 600 14px var(--sans); color: var(--ink); }
@@ -243,14 +246,31 @@
   .tv-val .txt { white-space: pre-wrap; word-break: break-word; color: var(--ink); }
   .tv-val .none { color: var(--ink-3); }
   .tv-val .sigs { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  .tv-val .sig.off { opacity: .5; }   /* a subagent under this one that is off */
+  .boss { display: grid; gap: 4px; justify-items: start; }
   .edit { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 10px 12px; align-items: start; }
   .edit > span.lbl { font-size: 12.5px; font-weight: 500; color: var(--ink-2); padding-top: 8px; }
   .edit textarea.field { width: 100%; min-width: 0; min-height: 56px; padding: 7px 10px; resize: vertical; font: 13.5px/1.45 var(--sans); }
   .edit .tchips { padding-top: 3px; }
   .edit .ex-btn { justify-self: start; }
+  .edit input.field { width: 100%; min-width: 0; height: 34px; padding: 0 10px; font: 13px var(--mono); }
+  .edit .hint-f { grid-column: 2; margin-top: -4px; font-size: 12px; color: var(--ink-3); }
+  .edit .hint-f.bad { color: var(--danger); }
+  .edit .tabs.seg { height: 30px; padding: 2px; }
+  .edit .tabs.seg button { font-size: 13px; padding: 0 14px; }
+  .edit input.field.name { font: 13.5px var(--sans); }
+  .edit > span.lbl .info { margin-left: 4px; }
+  .tv-val .skills { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tv-val .skill { font: 12px/20px var(--sans); padding: 0 8px; border-radius: 10px; background: var(--paper-2); color: var(--ink-2); cursor: help; }
+  .tv-val .url { font: 12.5px var(--mono); color: var(--ink); overflow-wrap: anywhere; }
+  .tv-val .bad { color: var(--danger); }
   .edit-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding-top: 12px; }
   .edit-actions .hint-s { margin-right: auto; }
-  @media (max-width: 640px) { .tv-row, .edit { grid-template-columns: minmax(0, 1fr); gap: 6px; } .edit > span.lbl { padding-top: 4px; } .a-bd { padding: 12px; } }   /* after the rules above, so it wins */
+  .edit-actions .danger { margin-right: auto; }
+  .edit-actions .danger ~ .hint-s { margin-right: 0; }
+  .btn.ghost.danger { color: var(--danger); }
+  .btn.ghost.danger:hover { border-color: var(--danger); }
+  @media (max-width: 640px) { .tv-row, .edit { grid-template-columns: minmax(0, 1fr); gap: 6px; } .edit > span.lbl { padding-top: 4px; } .edit .hint-f { grid-column: 1; margin-top: 0; } .a-bd { padding: 12px; } }   /* after the rules above, so it wins */
   /* Tools: only the tools of the agent, as chips (× removes); + Add tool opens a menu of the other tools */
   .tchips { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }   /* the + Add tool menu opens under the row */
   .tchip { display: inline-flex; align-items: center; gap: 2px; height: 26px; padding: 0 4px 0 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper-2); }
@@ -273,10 +293,13 @@
   .pats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 14px 18px 4px; }
   @media (max-width: 760px) { .pats { grid-template-columns: minmax(0, 1fr); } }
   .pat { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: grid; gap: 6px; justify-items: center; }
-  .pat.here { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
   .pat h3 { margin: 0; font: 600 14px var(--sans); justify-self: start; display: flex; gap: 8px; align-items: center; }
-  .pat p { margin: 0; font-size: 12.5px; color: var(--ink-3); justify-self: start; }
   .pat svg { width: 100%; max-width: 320px; height: auto; display: block; }
+  .pat h3 .cur { font: 400 12px var(--sans); color: var(--ink-3); }   /* plain text, not a badge: the card is not a control */
+  .pat .note { margin: 0; font-size: 12.5px; color: var(--ink-3); justify-self: start; }
+  .pat .foot { justify-self: stretch; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+  .pat .chg { display: grid; gap: 2px; font-size: 12.5px; color: var(--ink-2, var(--ink)); }
+  .pat .chg span:first-child { color: var(--ink-3); }
   .pat svg rect.n { fill: var(--field); stroke: var(--ink-3); stroke-width: 1.2; }
   .pat svg rect.n.lead { stroke: var(--primary); stroke-width: 1.6; }
   .pat svg rect.n.off { stroke-dasharray: 3 3; opacity: .5; }
@@ -349,7 +372,8 @@
           <li>The orchestrator continues, and can ask another subagent, until it gives the final answer.</li>
         </ol>
         <p>Why do this: each subagent has a few tools for one job, so no agent must choose from dozens of tools. The cost: more model calls and tokens, more layers, and more places for an error. The orchestrator can skip a subagent, ask the wrong one, or ask two at the same time when the second needs the answer of the first. Each message starts a new run: the agents do not remember earlier messages. For one agent with the same tools, use the Planning page.</p>
-        <p>On the <b>Agents</b> tab, you change the system prompt, the description and the tools of each agent. The tools are the built-in tools, or the tools of the Tools page. The orchestrator reads only the descriptions to choose a subagent. It has no system prompt by default: run an example, then edit it, use the example prompt, and compare. The <b>Patterns</b> tab shows four ways to organize agents, and where this page fits.</p>
+        <p>On the <b>Agents</b> tab, you change the system prompt, the description and the tools of each agent. The tools are the built-in tools, or the tools of the Tools page. The orchestrator reads only the descriptions to choose a subagent. It has no system prompt by default: run an example, then edit it, use the example prompt, and compare. A subagent can also report to another subagent (<b>Reports to</b>): then only that subagent gets it as a tool, and the system becomes <b>hierarchical</b>. The <b>Patterns</b> tab shows four ways to organize agents, and where this page fits.</p>
+        <p>A subagent can also be <b>remote</b>: an agent on another server, that the orchestrator calls with the <b>A2A</b> protocol (Agent2Agent). The page knows only its <b>agent card</b>: a public file at <code>/.well-known/agent-card.json</code> with its name, description, skills, address and how to authenticate. The page reads the card, sends the question with <code>SendMessage</code> and a token, then asks <code>GetTask</code> once a second until the task is done. The model, tools and tokens of the remote agent stay hidden: the trace shows only the HTTP requests. LM Trace runs one remote agent, the <b>Finance agent</b>, on port 8766. Its owner view, and its token, are in Settings › A2A server. MCP connects an agent to tools; A2A connects an agent to another agent.</p>
       </details></div>
   </section>
 
@@ -362,15 +386,16 @@
 
   <div class="tabpane" id="pane-chat" role="tabpanel">
   <section class="panel" aria-label="Chat">
+    <div class="panel-head"><button type="button" id="newChat" class="btn ghost" title="Start a new chat: clear the conversation. The settings and the agents stay.">New</button></div>
     <div class="opts sysrow">
       <details class="opt">
-        <summary><span class="chev"></span><span class="opt-title">Orchestrator</span><span class="opt-state" id="stOrch"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Orchestrator" data-tip="The agent that gets your question. Its tools are the subagents that are on: one tool for each. Edit its system prompt on the Agents tab.">i</span></span></summary>
+        <summary><span class="chev"></span><span class="opt-title">Orchestrator</span><span class="opt-state" id="stOrch"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Orchestrator" data-tip="The agent that gets your question. Its tools are the subagents that are on: one tool for each. Select its model in the message box. Edit its system prompt on the Agents tab.">i</span></span></summary>
         <div class="orch-kv" id="orchKv"></div>
       </details>
     </div>
     <div class="opts sysrow">
       <details class="opt">
-        <summary><span class="chev"></span><span class="opt-title">Subagents</span><span class="opt-state" id="stSubs"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Subagents" data-tip="The agents that the orchestrator can ask. Each one has its own tools, and the same agent loop as the orchestrator. A subagent that is off is not a tool of the orchestrator.">i</span></span></summary>
+        <summary><span class="chev"></span><span class="opt-title">Subagents</span><span class="opt-state" id="stSubs"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Subagents" data-tip="The agents that the orchestrator can ask. Each one has its own tools, and the same agent loop as the orchestrator. A subagent that is off is not a tool of the orchestrator. See and edit their tools on the Agents tab.">i</span></span></summary>
         <div class="sampling"><div class="ctl ctl-model"><div class="ctl-label"><span>Model of the subagents</span></div><div class="ctl-row"><div id="subPick"></div></div></div></div>
         <div class="sub-list" id="subList"></div>
       </details>
@@ -419,24 +444,24 @@
 
   <div class="tabpane" id="pane-agents" role="tabpanel" hidden>
   <section class="panel" aria-label="Agents">
-    <div class="panel-head"><h2>Agents</h2><span class="sub">The changes are saved in this browser.</span><span class="right"><button type="button" class="btn ghost small" id="resetAgents">Reset agents</button></span></div>
+    <div class="panel-head"><h2>Agents</h2><span class="sub">The changes are saved in this browser.</span><span class="right"><button type="button" class="btn ghost small" id="addSub" title="Add a subagent: local (runs in this page) or remote (runs on another server, A2A)">+ Add subagent</button><button type="button" class="btn ghost small" id="resetAgents">Reset agents</button></span></div>
     <div class="acards" id="acards"></div>
   </section>
   </div>
 
   <div class="tabpane" id="pane-patterns" role="tabpanel" hidden>
   <section class="panel" aria-label="Patterns">
-    <div class="panel-head"><h2>Patterns</h2><span class="sub">How agents can be organized. This page uses the first one: centralized, also called orchestrator-worker.</span></div>
+    <div class="panel-head"><h2>Patterns</h2><span class="sub" id="patNow">How agents can be organized.</span></div>
     <div class="pats" id="pats"></div>
     <div class="pat-tbl"><table class="res">
       <thead><tr><th class="task">Pattern</th><th class="task">Who directs the work</th><th class="task">Good</th><th class="task">Bad</th></tr></thead>
       <tbody>
-        <tr><td class="task"><b>Centralized</b><span>Orchestrator-worker · this page</span></td><td class="task">One orchestrator gives the tasks to the other agents.</td><td class="task">Easy to build and to manage. The pattern that is used most.</td><td class="task">When the orchestrator fails, the whole system fails: it decides what each subagent gets.</td></tr>
+        <tr><td class="task"><b>Centralized</b><span>Orchestrator-worker<span data-here="cen"></span></span></td><td class="task">One orchestrator gives the tasks to the other agents.</td><td class="task">Easy to build and to manage. The pattern that is used most.</td><td class="task">When the orchestrator fails, the whole system fails: it decides what each subagent gets.</td></tr>
         <tr><td class="task"><b>Decentralized</b></td><td class="task">No leader: the agents share the work and talk to each other.</td><td class="task">Stable: the system keeps working when one agent fails. To scale, add agents.</td><td class="task">Needs many capable agents and much communication, so it costs more.</td></tr>
-        <tr><td class="task"><b>Hierarchical</b></td><td class="task">Layers: each level directs the level below it, as in a company.</td><td class="task">Clear, specialized roles; the work is spread over the levels.</td><td class="task">Complex, and it needs the most communication.</td></tr>
+        <tr><td class="task"><b>Hierarchical</b><span><span data-here="hie"></span></span></td><td class="task">Layers: each level directs the level below it, as in a company.</td><td class="task">Clear, specialized roles; the work is spread over the levels.</td><td class="task">Complex, and it needs the most communication.</td></tr>
         <tr><td class="task"><b>Federated</b></td><td class="task">Groups of agents in separate organizations share only their results, not their data.</td><td class="task">Keeps the data of each organization private; each group can follow its own rules.</td><td class="task">Needs shared standards, which are often not there yet.</td></tr>
       </tbody></table></div>
-    <p class="hint-s pat-note">In code, a subagent can have its own subagents as tools: then the system is hierarchical, and each level calls the agents below it as tools. This page has one level: the subagents get only normal tools.</p>
+    <p class="hint-s pat-note">A remote agent (A2A) does not change the pattern: the orchestrator calls it as one more tool.</p>
   </section>
   </div>
   </div>
@@ -492,10 +517,14 @@ const AGENTS_DEFAULT = {
     { id: "date", name: "Date agent", tool: "ask_date_agent", on: true, tools: ["today", "days_between"],
       description: "Ask the date agent for today's date or the number of days between two dates. It knows today's date. Send one question, for example: How many days are there from today until 2027-03-01? It returns a date as YYYY-MM-DD or a number of days.",
       system: "You are a date agent. You do not know today's date: get it with the today tool every time you need it. Count days with the days_between tool. Write dates as YYYY-MM-DD. If the question gives a date with no year, use the next time that date comes after today. Answer with the date or the number of days, and the dates that you used." },
-    // Tools of the Tools page: live data from the web.
-    { id: "web", name: "Web agent", tool: "ask_web_agent", on: true, tools: ["get_weather", "exchange_rate", "crypto_price"],
-      description: "Ask the web agent for live data: the weather in a city now, a currency exchange rate, or the price of a cryptocurrency now. Send one question with the city, the currencies or the coin, for example: What is the price of Ether in US dollars now? It returns the value with its unit. It does no math.",
-      system: "You are a web agent. Get live data with your tools: never answer from memory. Use the exact input format that each tool asks for, for example BTC-CAD for a coin price and 3-letter codes like USD for a currency. Answer with the value from the tool, its unit, and its date if the tool gives one. Do no math: if the question needs a calculation, give the raw value and say which calculation is still needed." },
+    // Tools of the Tools page: live data from the web. Prices and currencies are the job of the remote Finance agent.
+    { id: "web", name: "Web agent", tool: "ask_web_agent", on: true, tools: ["get_weather"],
+      description: "Ask the web agent for the weather in a city now. Send one question with the city, for example: What is the weather in Toronto now? It returns the conditions, the temperature and the wind.",
+      system: "You are a web agent. Get live data with your tools: never answer from memory. Answer with the values from the tool and their units." },
+    // A remote agent (A2A): the page knows only its agent card. Its name and description come from the card; its model,
+    // tools and system prompt stay on its own server. LM Trace runs one on port 8766 (Settings > A2A server).
+    { id: "finance", remote: true, name: "Finance agent", tool: "ask_finance_agent", on: false, tools: [], system: "", description: "",
+      cardUrl: "http://localhost:8766/.well-known/agent-card.json", token: "" },
   ],
 };
 // The orchestrator has no system prompt by default: a run shows how it orchestrates with only the tool descriptions.
@@ -525,17 +554,132 @@ const OLD_DEFAULTS = {
   date: { description: "Ask queries to a sub-agent that handles ISO dates.", system: "" },
   web: { description: "Ask a web specialist for live data: the weather, currency exchange rates and cryptocurrency prices.", system: "" },
 };
+// The Web agent before the Finance agent (A2A) took over prices and currencies: if it is unchanged, it gets the new default.
+const WEB_V2 = { tools: ["get_weather", "exchange_rate", "crypto_price"], description: "Ask the web agent for live data: the weather in a city now, a currency exchange rate, or the price of a cryptocurrency now. Send one question with the city, the currencies or the coin, for example: What is the price of Ether in US dollars now? It returns the value with its unit. It does no math.",
+  system: "You are a web agent. Get live data with your tools: never answer from memory. Use the exact input format that each tool asks for, for example BTC-CAD for a coin price and 3-letter codes like USD for a currency. Answer with the value from the tool, its unit, and its date if the tool gives one. Do no math: if the question needs a calculation, give the raw value and say which calculation is still needed." };
 let A = copy(AGENTS_DEFAULT);
 try { const v = JSON.parse(localStorage.getItem("maAgents") || "null"); if (v?.orchestrator && Array.isArray(v.subs)) A = v; } catch {}
 // A default subagent that is new since the agents were saved (the Web agent) is added at the end.
 for (const d of AGENTS_DEFAULT.subs) if (!A.subs.some(s => s.id === d.id)) A.subs.push(copy(d));
 for (const s of A.subs) { const o = OLD_DEFAULTS[s.id], d = AGENTS_DEFAULT.subs.find(x => x.id === s.id);
-  if (o && d) for (const f of ["description", "system"]) if (s[f] === o[f]) s[f] = d[f]; }
-const keepAgents = () => { try { localStorage.setItem("maAgents", JSON.stringify(A)); } catch {} };
+  if (o && d) for (const f of ["description", "system"]) if (s[f] === o[f]) s[f] = d[f];
+  if (s.id === "web" && d && s.tools.join() === WEB_V2.tools.join() && (s.description === WEB_V2.description || s.description === d.description))
+    Object.assign(s, { tools: [...d.tools], description: d.description, ...(s.system === WEB_V2.system ? { system: d.system } : {}) }); }
+const keepAgents = () => { try { localStorage.setItem("maAgents", JSON.stringify({ ...A, subs: A.subs.filter(s => !s.fresh) })); } catch {} };
 const QUESTION = [P("question", "string", "The question for the subagent")];
-const onSubs = () => A.subs.filter(s => s.on);
-const orchTools = () => onSubs().map(s => ({ name: s.tool, kind: "agent", params: QUESTION, description: s.description }));
-const subTools = s => TOOLS.filter(t => s.tools.includes(t.name));
+const onSubs = () => A.subs.filter(s => s.on && !s.fresh);   // a new remote agent counts after Done
+// Reports to: who can ask a subagent. "orch" (the default, also for agents saved before this field) or the id of a local
+// subagent that reports to the orchestrator. One level of managers: a manager does not report to another subagent.
+const parentOf = s => { const p = s.parent && A.subs.find(x => x.id === s.parent && !x.fresh && !x.remote); return p ? p.id : "orch"; };
+const kidsOf = id => A.subs.filter(x => !x.fresh && parentOf(x) === id);
+const bossName = s => parentOf(s) === "orch" ? "the orchestrator" : A.subs.find(x => x.id === parentOf(s)).name;
+// Each agent gets one tool for each agent that reports to it and is on (a remote one once its card is read).
+const agentTools = id => kidsOf(id).filter(s => s.on && (!s.remote || CARDS[s.id]?.card)).map(s => ({ name: s.tool, kind: "agent", params: QUESTION, description: s.description }));
+const orchTools = () => agentTools("orch");
+const subTools = s => TOOLS.filter(t => s.tools.includes(t.name)).concat(agentTools(s.id));
+
+// ---- Remote agents (A2A). Discovery: the page reads the agent card from its URL each time the page opens.
+// The card gives the name, the description (what the orchestrator sees), the skills and the address of the agent.
+const CARDS = {};   // id -> { loading } | { card, url, version } | { error }
+const toolNameOf = (name, id) => { const n = "ask_" + String(name).toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 50);
+  return A.subs.some(x => x.id !== id && x.tool === n) ? n + "_remote" : n; };
+async function readCard(s) {
+  CARDS[s.id] = { loading: true }; renderCards();
+  try {
+    const r = await fetch(s.cardUrl, { signal: AbortSignal.timeout(5000) });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const card = await r.json().catch(() => { throw new Error("not JSON"); });
+    const jr = Array.isArray(card?.supportedInterfaces) && card.supportedInterfaces.find(i => i.protocolBinding === "JSONRPC");
+    if (!card?.name || !jr?.url) throw new Error("not an A2A agent card with a JSON-RPC interface");
+    CARDS[s.id] = { card, url: jr.url, version: jr.protocolVersion };
+    Object.assign(s, { name: String(card.name), description: String(card.description || ""), tool: toolNameOf(card.name, s.id) });
+    keepAgents();
+  } catch (e) {
+    CARDS[s.id] = { error: e.name === "TimeoutError" ? "no answer in 5 s" : e.message === "Failed to fetch" ? "the agent does not answer, or it does not allow calls from this page (CORS)" : e.message };
+  }
+  renderCards();
+}
+const renderCards = () => { renderSettings(); if (!$("pane-agents").hidden) renderAgents(); if (!$("pane-patterns")?.hidden) renderPatterns(); };
+const readCards = () => A.subs.filter(s => s.remote).forEach(readCard);
+
+// ---- The A2A client: one call of the orchestrator to a remote agent. Each HTTP request is a step of the trace:
+// 1 Discover (GET the card), 2 SendMessage (returnImmediately: the agent answers at once with the task),
+// 3 GetTask once a second until the task is in a final state, 4 the answer (the artifact) goes back to the orchestrator.
+// Limits: 10 s per request, and a deadline for the whole task; after it (or on Stop) the page sends CancelTask.
+const A2A_DEADLINE = 300000, A2A_POLL = 1000;
+const mask = t => t ? `Bearer ${t.slice(0, 4)}…${t.slice(-4)}` : "(none)";
+const FINAL_STATES = ["TASK_STATE_COMPLETED", "TASK_STATE_FAILED", "TASK_STATE_CANCELED", "TASK_STATE_REJECTED", "TASK_STATE_INPUT_REQUIRED", "TASK_STATE_AUTH_REQUIRED"];
+const stateName = st => String(st || "").replace("TASK_STATE_", "").toLowerCase().replace("_", " ");
+async function a2aCall(s, question, run, draw, signal) {
+  const step = x => { run.steps.push({ kind: "a2a", ...x }); draw(); return x; };
+  const http = async (method, url, body, headers = {}) => {
+    const t0 = Date.now(), sig = AbortSignal.any([signal, AbortSignal.timeout(10000)]);
+    const r = await fetch(url, { method, headers, body: body && JSON.stringify(body), signal: sig });
+    const text = await r.text(); let json = null; try { json = JSON.parse(text); } catch {}
+    return { status: r.status, json, text, ms: Date.now() - t0 };
+  };
+  const fail = msg => ({ ok: false, result: `Error: ${msg}` });
+  // 1 Discover: the card says where to send the task, and how to authenticate.
+  let card;
+  try {
+    const r = await http("GET", s.cardUrl);
+    step({ what: "Discover", req: { method: "GET", url: s.cardUrl }, res: r.json ?? r.text, status: r.status, ms: r.ms });
+    if (r.status !== 200 || !r.json) return fail(`the card of ${s.name} cannot be read (HTTP ${r.status}).`);
+    card = r.json;
+  } catch (e) { if (e.name === "AbortError") throw e; step({ what: "Discover", req: { method: "GET", url: s.cardUrl }, err: e.message }); return fail(`${s.name} does not answer.`); }
+  const url = card.supportedInterfaces?.find(i => i.protocolBinding === "JSONRPC")?.url;
+  if (!url) return fail(`the card of ${s.name} has no JSON-RPC address.`);
+  const headers = { "Content-Type": "application/json", "A2A-Version": "1.0", ...(s.token ? { Authorization: `Bearer ${s.token}` } : {}) };
+  const shown = { ...headers, ...(s.token ? { Authorization: mask(s.token) } : {}) };
+  let id = 0;
+  const rpc = async (what, method, params) => {
+    const body = { jsonrpc: "2.0", id: ++id, method, params };
+    const r = await http("POST", url, body, headers);
+    return { r, x: { what, req: { method: "POST", url, headers: shown, body }, res: r.json ?? r.text, status: r.status, ms: r.ms } };
+  };
+  const problem = r => r.status === 401 ? `${s.name} refused the call (401): ${String(r.json?.error?.message || "no valid token").replace(/\.$/, "")}`
+    : r.json?.error ? `${s.name} answered with error ${r.json.error.code}: ${r.json.error.message}` : r.status !== 200 ? `${s.name} answered HTTP ${r.status}` : null;
+  // 2 SendMessage
+  let task;
+  try {
+    const { r, x } = await rpc("SendMessage", "SendMessage", { message: { messageId: crypto.randomUUID(), role: "ROLE_USER", parts: [{ text: question }] }, configuration: { returnImmediately: true } });
+    step(x);
+    const p = problem(r); if (p) return fail(p + ".");
+    task = r.json.result?.task;
+    if (!task?.id) return fail(`${s.name} sent no task.`);
+  } catch (e) { if (e.name === "AbortError" && signal.aborted) throw e; step({ what: "SendMessage", err: e.message }); return fail(`${s.name} does not answer.`); }
+  // 3 GetTask until a final state. One step per change of state; the polls in between are counted.
+  const end = Date.now() + A2A_DEADLINE;
+  let last = task.status?.state, polls = 0;
+  try {
+    while (!FINAL_STATES.includes(task.status?.state)) {
+      if (Date.now() > end) {
+        const { x } = await rpc("CancelTask", "CancelTask", { id: task.id }); step(x);
+        return fail(`${s.name} took more than ${A2A_DEADLINE / 1000} s: the task was canceled.`);
+      }
+      await new Promise((ok, no) => { const t = setTimeout(ok, A2A_POLL); signal.addEventListener("abort", () => { clearTimeout(t); no(new DOMException("Stopped", "AbortError")); }, { once: true }); });
+      const { r, x } = await rpc("GetTask", "GetTask", { id: task.id, historyLength: 0 }); polls++;
+      const p = problem(r); if (p) { step(x); return fail(p + "."); }
+      task = r.json.result;
+      const msg = task.status?.message?.parts?.[0]?.text || "";
+      if (task.status?.state + msg !== last) { step({ ...x, polls }); last = task.status?.state + msg; polls = 0; }
+      else run.polls = (run.polls || 0) + 1;
+    }
+  } catch (e) {
+    if (e.name === "AbortError" && signal.aborted) {   // Stop: tell the agent, so it stops its work too
+      try { const b = { jsonrpc: "2.0", id: ++id, method: "CancelTask", params: { id: task.id } };
+        fetch(url, { method: "POST", headers, body: JSON.stringify(b) }); step({ what: "CancelTask", req: { method: "POST", url, headers: shown, body: b } }); } catch {}
+      throw e;
+    }
+    step({ what: "GetTask", err: e.message }); return fail(`${s.name} does not answer.`);
+  }
+  // 4 The answer: the text of the artifacts, or why the task ended.
+  run.state = task.status.state;
+  const answer = (task.artifacts || []).flatMap(a => a.parts || []).map(p => p.text).filter(Boolean).join("\n").trim();
+  if (task.status.state === "TASK_STATE_COMPLETED" && answer) return { ok: true, result: answer };
+  const why = task.status?.message?.parts?.[0]?.text || stateName(task.status.state);
+  return fail(`the task of ${s.name} ended as ${stateName(task.status.state)}: ${why}`);
+}
 
 // ---- Models: one for the orchestrator, one for the subagents (the same one by default).
 async function loadModels() {
@@ -599,26 +743,38 @@ async function send(text) {
   const om = $("orchModel").value, sm = $("subModel").value;
   $("error").textContent = "";
   if (!om || !sm) { $("error").textContent = "Select a model."; return; }
-  if (!onSubs().length) { $("error").textContent = "Turn on a subagent: the orchestrator has no tools."; return; }
+  if (!onSubs().some(s => parentOf(s) === "orch")) { $("error").textContent = "Turn on a subagent that reports to the orchestrator: the orchestrator has no tools."; return; }
+  const unread = onSubs().find(s => s.remote && !CARDS[s.id]?.card);
+  if (unread) { $("error").textContent = `${unread.name} is on, but its agent card cannot be read. Turn it off, or check its card on the Agents tab.`; return; }
   $("msg").value = ""; growMsg();
   const turn = { q, at: Date.now(), orch: { agent: "Orchestrator", model: om, steps: [] }, live: null };
   turns.push(turn); busy = true; ctrl = new AbortController(); renderAll();
   const base = { planner: "native", temperature: S.temp, maxTokens: S.maxTokens, maxCalls: S.maxCalls, chat: body => chat(body, ctrl.signal) };
   const draw = () => renderLog();
-  const tool = async (t, args) => {
+  // The tools of one agent run (parent). A subagent call runs the subagent; parent.live shows it while it works.
+  const toolFor = parent => async (t, args) => {
     if (t.kind !== "agent") return post("/tool-run", { tool: t, args }, ctrl.signal);
     const s = A.subs.find(x => x.tool === t.name);
-    const run = turn.live = { agent: s.name, model: sm, task: String(args.question ?? ""), steps: [], t0: Date.now() };
+    if (s.remote) {   // a remote agent: the page sees only the HTTP requests, never its model calls or tools
+      const run = parent.live = { agent: s.name, model: "Remote · A2A", remote: true, task: String(args.question ?? ""), steps: [], t0: Date.now() };
+      draw();
+      try {
+        const r = await a2aCall(s, run.task, run, draw, ctrl.signal);
+        Object.assign(run, { answer: r.ok ? r.result : null, error: r.ok ? null : r.result, ms: Date.now() - run.t0 });
+        return { ...r, sub: run };
+      } finally { parent.live = null; }
+    }
+    const run = parent.live = { agent: s.name, model: sm, task: String(args.question ?? ""), steps: [], t0: Date.now() };
     draw();
     try {
-      const r = await Evaluate.run({ ...base, model: sm, extra: Composer.reasoningFields(sm), system: s.system.trim(), tools: subTools(s), task: String(args.question ?? ""), steps: run.steps, onStep: draw, tool });
+      const r = await Evaluate.run({ ...base, model: sm, extra: Composer.reasoningFields(sm), system: s.system.trim(), tools: subTools(s), task: String(args.question ?? ""), steps: run.steps, onStep: draw, tool: toolFor(run) });
       const answer = String(r.answer ?? "").trim() ? r.answer : null;   // a reply with only thinking is no answer
       Object.assign(run, { answer, usage: r.usage, ms: Date.now() - run.t0 });
       return { ok: answer != null, result: answer ?? "Error: the subagent gave no answer.", sub: run };
-    } finally { turn.live = null; }
+    } finally { parent.live = null; }
   };
   try {
-    const r = await Evaluate.run({ ...base, model: om, extra: Composer.reasoningFields(om), system: A.orchestrator.system.trim(), tools: orchTools(), task: q, steps: turn.orch.steps, onStep: draw, tool });
+    const r = await Evaluate.run({ ...base, model: om, extra: Composer.reasoningFields(om), system: A.orchestrator.system.trim(), tools: orchTools(), task: q, steps: turn.orch.steps, onStep: draw, tool: toolFor(turn.orch) });
     Object.assign(turn.orch, { answer: r.answer, usage: r.usage });
   } catch (e) { turn.error = e.name === "AbortError" ? "Stopped." : e.message; }
   turn.ms = Date.now() - turn.at;
@@ -628,6 +784,7 @@ async function send(text) {
 // ---- Draw the chat. Each agent run is a card that can close; the cards keep their state when the log is drawn again.
 const closed = new Set();
 const runsOf = run => [run, ...run.steps.filter(s => s.sub).flatMap(s => runsOf(s.sub))];
+const liveRuns = run => run.live ? [run.live, ...liveRuns(run.live)] : [];   // the runs that work now, one per level
 function stepHtml(s) {
   const row = (w, v, cls = "") => `<div class="st"><span class="c">Call ${s.call}</span><span class="w">${w}</span><span class="v ${cls}">${v}</span></div>`;
   if (s.kind === "reply") {
@@ -635,15 +792,25 @@ function stepHtml(s) {
     const fin = s.finish === "length" ? " (cut at Max tokens)" : s.finish === "loop" ? " (stopped by the loop guard)" : "";
     return row("Model", `${s.text ? fmt(s.text) : s.think ? "" : "(no text)"}${esc(fin)}${think}`, "prose");
   }
-  if (s.kind === "tool" && s.sub) return row("Subagent", `${esc(s.name)}(${esc(Evaluate.argText(s.args))})`);   // its run and its result follow
+  if (s.kind === "a2a") {   // one HTTP request of the A2A client: what it sent and what came back
+    const st = s.res?.result?.task?.status || s.res?.result?.status, msg = st?.message?.parts?.[0]?.text;
+    const sum = s.err ? `<span class="bad-t">${esc(s.err)}</span>`
+      : s.what === "Discover" ? `GET ${esc(s.req.url)} → ${s.status}${s.res?.name ? ` · ${esc(s.res.name)}` : ""}`
+      : s.res?.error ? `${s.status} · <span class="bad-t">${esc(s.res.error.message || s.res.error.code)}</span>`
+      : `${s.status}${st ? ` · ${esc(st.state)}` : ""}${msg ? ` · ${esc(msg)}` : ""}${s.polls > 1 ? ` · ${s.polls} polls` : ""}`;
+    const raw = s.req ? `<details class="x"><summary>JSON</summary><pre class="pre">${esc(JSON.stringify({ request: s.req, response: s.res ?? null }, null, 2))}</pre></details>` : "";
+    return `<div class="st"><span class="c">${s.ms != null ? `${s.ms} ms` : ""}</span><span class="w">${esc(s.what)}</span><span class="v">${sum}${raw}</span></div>`;
+  }
+  if (s.kind === "tool" && s.sub) return row(s.sub.remote ? "Remote agent" : "Subagent", `${esc(s.name)}(${esc(Evaluate.argText(s.args))})`);   // its run and its result follow
   if (s.kind === "tool") return row("Tool", `${esc(s.name)}(${esc(Evaluate.argText(s.args))}) → ${esc(String(s.result).slice(0, 600))}`);
   if (s.kind === "nudge") return row("Harness", esc(s.text), "prose");
   return `<div class="st"><span class="c"></span><span class="w">Harness</span><span class="v prose">${esc(s.text)}</span></div>`;
 }
 function agentHtml(run, key, sub, live) {
   // A subagent call is counted apart from a tool call, as in the totals under the answer.
-  const calls = run.steps.filter(s => s.kind === "reply").length, subs = run.steps.filter(s => s.sub).length, tools = run.steps.filter(s => s.kind === "tool" && !s.sub).length;
-  const right = live ? `<span class="busy-dot" aria-label="Working"></span>` : `${plural(calls, "model call")}${subs ? ` · ${plural(subs, "subagent call")}` : ""}${tools || !subs ? ` · ${plural(tools, "tool call")}` : ""}${run.usage ? ` · ${run.usage.tokens.toLocaleString()} tokens` : ""}`;
+  const calls = run.steps.filter(s => s.kind === "reply").length, subs = run.steps.filter(s => s.sub && !s.sub.remote).length, rems = run.steps.filter(s => s.sub?.remote).length, tools = run.steps.filter(s => s.kind === "tool" && !s.sub).length;
+  const reqs = run.steps.filter(s => s.kind === "a2a").length;
+  const right = live ? `<span class="busy-dot" aria-label="Working"></span>` : run.remote ? `${plural(reqs + (run.polls || 0), "HTTP request")}${run.state ? ` · ${esc(stateName(run.state))}` : ""}${run.ms ? ` · ${dur(run.ms)}` : ""}` : `${plural(calls, "model call")}${subs ? ` · ${plural(subs, "subagent call")}` : ""}${rems ? ` · ${plural(rems, "remote call")}` : ""}${tools || !(subs || rems) ? ` · ${plural(tools, "tool call")}` : ""}${run.usage ? ` · ${run.usage.tokens.toLocaleString()} tokens` : ""}`;
   // A subagent run starts with its task: the question of the orchestrator (shown at once, also while it works).
   let body = run.task != null ? `<div class="st"><span class="c"></span><span class="w">Task</span><span class="v prose">${esc(run.task)}</span></div>` : "", n = 0;
   for (const s of run.steps) {
@@ -653,31 +820,31 @@ function agentHtml(run, key, sub, live) {
   }
   if (run.live) body += agentHtml(run.live, `${key}.${n}`, true, true);
   return `<details class="agent${sub ? " sub" : ""}" data-key="${key}"${closed.has(key) ? "" : " open"}><summary><span class="chev"></span><b>${esc(run.agent)}</b><span class="m">${esc(run.model)}</span><span class="r">${right}</span></summary>`
-    + `<div class="body">${body}${live && !run.steps.length ? `<span class="hint-s">Waiting for the model…</span>` : ""}${!live && !body ? `<span class="hint-s">No steps.</span>` : ""}</div></details>`;
+    + `<div class="body">${body}${live && !run.steps.length ? `<span class="hint-s">${run.remote ? "Reading the agent card…" : "Waiting for the model…"}</span>` : ""}${!live && !body ? `<span class="hint-s">No steps.</span>` : ""}</div></details>`;
 }
 function turnHtml(t, i) {
   const all = runsOf(t.orch), live = busy && i === turns.length - 1;
-  const calls = all.reduce((a, r) => a + r.steps.filter(s => s.kind === "reply").length, 0) + (t.live ? t.live.steps.filter(s => s.kind === "reply").length : 0);
+  const calls = all.concat(liveRuns(t.orch).flatMap(runsOf)).reduce((a, r) => a + r.steps.filter(s => s.kind === "reply").length, 0);
   const tools = all.reduce((a, r) => a + r.steps.filter(s => s.kind === "tool" && !s.sub).length, 0);
-  const tokens = all.reduce((a, r) => a + (r.usage?.tokens || 0), 0);
-  const orch = { ...t.orch, live: t.live };
+  const tokens = all.reduce((a, r) => a + (r.usage?.tokens || 0), 0), remote = all.filter(r => r.remote).length;
   const ans = t.error ? `<div class="error">${esc(t.error)}</div>` : t.orch.answer != null ? `<div class="ans"><span class="who">Orchestrator · final answer</span>${fmt(t.orch.answer)}</div>` : live ? "" : `<div class="ans"><span class="who">Orchestrator</span>No final answer.</div>`;
-  return `<div class="turn"><div class="you">${esc(t.q)}</div>${agentHtml(orch, String(i), false, live && !t.live && t.orch.answer == null)}${ans}`
-    + (live ? "" : `<div class="tstats">${plural(all.length, "agent run")} · ${plural(calls, "model call")} (orchestrator ${t.orch.steps.filter(s => s.kind === "reply").length}) · ${plural(tools, "tool call")} · ${tokens.toLocaleString()} tokens${t.ms ? ` · ${dur(t.ms)}` : ""}</div>`) + `</div>`;
+  return `<div class="turn"><div class="you">${esc(t.q)}</div>${agentHtml(t.orch, String(i), false, live && !t.orch.live && t.orch.answer == null)}${ans}`
+    + (live ? "" : `<div class="tstats">${plural(all.length, "agent run")} · ${plural(calls, "model call")} (orchestrator ${t.orch.steps.filter(s => s.kind === "reply").length}) · ${plural(tools, "tool call")}${remote ? ` · ${plural(remote, "remote call")}` : ""} · ${tokens.toLocaleString()} tokens${t.ms ? ` · ${dur(t.ms)}` : ""}</div>`) + `</div>`;
 }
 // The stats of the whole chat, at the bottom of the chat card, as on the Planning page.
 function renderStats() {
-  const runs = turns.flatMap(t => runsOf(t.orch).concat(t.live ? [t.live] : []));
+  const runs = turns.flatMap(t => [t.orch, ...liveRuns(t.orch)].flatMap(runsOf));
   const n = f => runs.reduce((a, r) => a + r.steps.filter(f).length, 0);
   const tokens = runs.reduce((a, r) => a + (r.usage?.tokens || 0), 0);
   $("stats").innerHTML = `<span title="The agent runs of this chat: the orchestrator once for each message, and each subagent each time it is asked">Agent runs <b>${runs.length}</b></span>`
     + `<span title="The model calls of all agents in this chat">Model calls <b>${n(s => s.kind === "reply")}</b></span>`
     + `<span title="The calls of the built-in tools (not the subagent calls): the harness ran each one">Tool calls <b>${n(s => s.kind === "tool" && !s.sub)}</b></span>`
+    + `<span title="The calls to remote agents (A2A). Their model calls, tool calls and tokens stay on the server of the agent: they are not in these totals">Remote calls <b>${runs.filter(r => r.remote).length}</b></span>`
     + `<span title="The tokens of all finished agent runs in this chat: prompt and reply">Tokens <b>${tokens.toLocaleString()}</b></span>`;
 }
 function renderLog() {
   renderStats();
-  $("log").innerHTML = turns.length ? turns.map(turnHtml).join("") : `<p class="none">Ask the orchestrator a question. Its trace shows each subagent that it asks, and what that subagent does.</p>`;
+  $("log").innerHTML = turns.length ? turns.map(turnHtml).join("") : "";
 }
 $("log").addEventListener("toggle", e => { const d = e.target; if (d.matches?.("details.agent")) { if (d.open) closed.delete(d.dataset.key); else closed.add(d.dataset.key); } }, true);
 
@@ -688,17 +855,20 @@ function renderSettings() {
   const ti = Math.max(0, TOK_STEPS.indexOf(S.maxTokens)); sl("maxTok", ti, 0, TOK_STEPS.length - 1, TOK_STEPS[ti].toLocaleString());
   sl("maxCalls", S.maxCalls, 1, 20);
   const subs = onSubs();
-  $("stOrch").textContent = `${modelText($("orchModel").value)} · tools: ${subs.map(s => s.tool).join(", ") || "none"}`;
+  $("stOrch").textContent = "";   // the rows below and the message box show it; no summary
   const line = A.orchestrator.system.trim().split("\n")[0], sys = line.length > 80 ? line.slice(0, 79) + "…" : line;   // its first line, short
-  const kv = (k, v, h = "") => `<span class="k">${k}</span><span class="v">${v}</span><span class="h">${h}</span>`;
-  $("orchKv").innerHTML = kv("Model", esc(modelText($("orchModel").value)), "Select it in the message box.")
-    + kv("Tools", subs.map(s => `<code>${esc(s.tool)}(question)</code>`).join("") || "None: turn on a subagent.")
-    + kv("System prompt", sys ? esc(sys) : `<span class="h">No system prompt</span>`, "Edit it on the Agents tab.");
-  $("stSubs").textContent = (A.subs.map(s => `${s.name} (${s.on ? s.tools.join(", ") || "no tools" : "off"})`).join(" · ")) + ` · ${modelText($("subModel").value)}`;
+  const kv = (k, v) => `<span class="k">${k}</span><span class="v">${v}</span>`;
+  $("orchKv").innerHTML = kv("Model", esc(modelText($("orchModel").value)))
+    + kv("Tools", orchTools().map(t => `<code>${esc(t.name)}</code>`).join("") || `<span class="h">None</span>`)
+    + kv("System prompt", sys ? esc(sys) : `<span class="h">None</span>`);
+  $("stSubs").textContent = `${subs.length} of ${A.subs.filter(s => !s.fresh).length} on`;
   $("stInf").textContent = `Temperature ${(+S.temp).toFixed(1)} · Max tokens ${S.maxTokens.toLocaleString()}`;
   $("stHarness").textContent = `Max model calls ${S.maxCalls} per agent`;
-  $("subList").innerHTML = A.subs.map(s => `<label class="sub-line"><input type="checkbox" data-on="${s.id}"${s.on ? " checked" : ""}${busy ? " disabled" : ""}><b>${esc(s.name)}</b><code>${esc(s.tool)}</code><span class="k">tools: ${esc(s.tools.join(", ") || "none")}</span></label>`).join("");
+  const subLine = (s, kid) => `<label class="sub-line${kid ? " kid" : ""}"${kid ? ` title="Reports to ${esc(bossName(s))}"` : ""}><input type="checkbox" data-on="${s.id}"${s.on ? " checked" : ""}${busy ? " disabled" : ""}><b>${esc(s.name)}</b></label>`;
+  $("subList").innerHTML = kidsOf("orch").map(s => subLine(s) + kidsOf(s.id).map(k => subLine(k, true)).join("")).join("")
+    + (subs.some(s => s.remote) ? `<p class="sub-note">Remote agents use their own model: their owner sets it.</p>` : "");
   Composer.setSend($("sendBtn"), busy, { key: "Enter", stop: "Stop the run" });
+  $("newChat").disabled = busy;
   document.querySelectorAll(".starter").forEach(b => b.disabled = busy);
 }
 // ---- Agents tab: one card per agent, as the tool cards of the Tools page. The header has the On switch (subagents),
@@ -710,14 +880,14 @@ const agentOf = key => key === "orch" ? A.orchestrator : A.subs[+key.split(".")[
 const ICON_EDIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
 const FN_TIP = "What the orchestrator sees of this subagent: a tool with this name, and this description. It decides from them when to ask this subagent.";
 function renderAgents() {
-  $("resetAgents").disabled = busy;
+  $("resetAgents").disabled = busy; $("addSub").disabled = busy || !!edit;
   const dis = busy ? " disabled" : "";
   const sysView = (v, key) => v.trim() ? `<span class="txt">${esc(v)}</span>`
     : `<span class="none">${key === "orch" ? "No system prompt. Run an example first, then edit and compare." : "No system prompt"}</span>`;
   const row = (label, val, tip) => `<div class="tv-row"><span class="tv-lbl">${label}${tip ? `<span class="info sm" tabindex="0" data-tip-title="${label}" data-tip="${tip}">i</span>` : ""}</span><div class="tv-val">${val}</div></div>`;
   const head = (key, name, sub) => `<div class="a-hd">`
-    + (sub ? `<label class="on" title="${sub.on ? "On: the orchestrator can ask this subagent" : "Off: the orchestrator does not get this subagent"}"><input type="checkbox" role="switch" data-on="${sub.id}"${sub.on ? " checked" : ""}${dis} aria-label="${esc(name)}"><span class="sw"></span></label>` : "")
-    + `<span class="nm">${esc(name)}</span><span class="badge">${sub ? "Subagent" : "Lead agent"}</span>`
+    + (sub ? `<label class="on" title="${sub.on ? `On: ${esc(bossName(sub))} can ask this subagent` : `Off: ${esc(bossName(sub))} does not get this subagent`}"><input type="checkbox" role="switch" data-on="${sub.id}"${sub.on ? " checked" : ""}${dis} aria-label="${esc(name)}"><span class="sw"></span></label>` : "")
+    + `<span class="nm">${esc(name)}</span><span class="badge">${!sub ? "Lead agent" : sub.remote ? "Remote · A2A" : "Subagent"}</span>`
     + `<span class="right">${edit?.key === key ? "" : `<button type="button" class="copy" data-edit="${key}" title="Edit" aria-label="Edit ${esc(name)}"${dis || (edit ? " disabled" : "")}>${ICON_EDIT}</button>`}</span></div>`;
   const chip = (name, x) => { const ok = TOOLS.some(t => t.name === name);
     return `<span class="tchip${ok ? "" : " missing"}"${ok ? "" : ` title="Not on the Tools page any more: the agent does not get it"`}><code>${esc(name)}</code>${x ? `<button type="button" data-rm="${esc(name)}" aria-label="Remove ${esc(name)}">×</button>` : ""}</span>`; };
@@ -733,63 +903,212 @@ function renderAgents() {
   let h = `<div class="acard">${head("orch", "Orchestrator")}<div class="a-bd">` + (oEdit
     ? `<div class="edit"><span class="lbl">System prompt</span><span class="tv-val"><textarea class="field" rows="4" data-draft="system" aria-label="System prompt of the orchestrator" placeholder="Empty: the orchestrator works from the tool descriptions only.">${esc(edit.draft.system)}</textarea>`
       + `<button type="button" class="btn ghost small ex-btn" data-example="1" title="Put a prompt with one worked example of the steps in the box. Run an example message with and without it, and compare the traces.">Use example prompt</button></span></div>${actions}`
-    : row("Tools", onSubs().length ? `<span class="sigs">${onSubs().map(s => `<span class="sig">${esc(s.tool)}(question)</span>`).join("")}</span>` : `<span class="none">None: turn on a subagent.</span>`)
+    : row("Tools", orchTools().length ? `<span class="sigs">${orchTools().map(t => `<span class="sig">${esc(t.name)}(question)</span>`).join("")}</span>` : `<span class="none">None: turn on a subagent that reports to the orchestrator.</span>`)
       + row("System prompt", sysView(o.system, "orch"))) + `</div></div>`;
   // The subagents: what the orchestrator sees (Function), their tools and their system prompt.
-  h += A.subs.map((s, i) => {
+  // Edit: Remove agent (not on a new card), then Cancel and Done.
+  const subActions = s => `<div class="edit-actions">${s.fresh ? "" : `<button type="button" class="btn ghost small danger" data-remove="1" title="Remove this subagent from the page. Reset agents brings back the default agents.">Remove agent</button>`}`
+    + `<span class="hint-s">Esc cancels</span><button type="button" class="btn ghost small" data-cancel="1" title="Drop the changes (Esc)">Cancel</button><button type="button" class="btn small" data-done="1">Done</button></div>`;
+  // Reports to: in edit mode the choices (the orchestrator, or a local subagent that reports to it); else the name.
+  // An agent with subagents under it reports to the orchestrator: one level of managers.
+  const bossPick = (s, e) => { const kids = kidsOf(s.id).length;
+    const opts = [["orch", "Orchestrator"], ...(kids ? [] : A.subs.filter(x => x !== s && !x.fresh && !x.remote && parentOf(x) === "orch").map(x => [x.id, x.name]))];
+    return lbl("Reports to", BOSS_TIP) + `<span class="boss"><span class="tabs seg" role="group" aria-label="Reports to">`
+      + opts.map(([id, nm]) => `<button type="button" data-boss="${id}" aria-selected="${e.parent === id}" aria-pressed="${e.parent === id}">${esc(nm)}</button>`).join("") + `</span>`
+      + (kids ? `<span class="hint-f">It has subagents under it, so it reports to the orchestrator.</span>` : "") + `</span>`; };
+  const bossRow = s => row("Reports to", parentOf(s) === "orch" ? "Orchestrator" : esc(bossName(s)), BOSS_TIP);
+  const kidsRow = s => kidsOf(s.id).length ? row("Subagents", `<span class="sigs">${kidsOf(s.id).map(k => `<span class="sig${k.on ? "" : " off"}"${k.on ? "" : ` title="Off: ${esc(s.name)} does not get it"`}>${esc(k.tool)}(question)</span>`).join("")}</span>`, KIDS_TIP) : "";
+  const lbl = (t, tip) => `<span class="lbl">${t}${tip ? `<span class="info sm" tabindex="0" data-tip-title="${t}" data-tip="${tip}">i</span>` : ""}</span>`;
+  // The subagents: what the orchestrator sees (Function), their tools and their system prompt.
+  // In tree order: each subagent of the orchestrator, then the subagents under it (indented); a new card last.
+  const tree = kidsOf("orch").flatMap(s => [s, ...kidsOf(s.id)]), order = tree.concat(A.subs.filter(s => !tree.includes(s)));
+  h += order.map(s => { const i = A.subs.indexOf(s), kid = parentOf(s) !== "orch" ? " kid" : "";
     const key = `sub.${i}`, e = edit?.key === key ? edit.draft : null;
+    const remote = e ? e.type === "remote" : s.remote;
+    const name = s.fresh ? "New subagent" : s.name;
+    const runs = s.fresh && e ? lbl("Runs", RUNS_TIP) + `<span class="tabs seg" role="group" aria-label="Where the subagent runs">`
+      + ["local", "remote"].map(t => `<button type="button" data-type="${t}" aria-selected="${e.type === t}" aria-pressed="${e.type === t}">${t === "local" ? "Local" : "Remote"}</button>`).join("") + `</span>` : "";
+    if (remote) return `<div class="acard${kid}${s.on ? "" : " off"}">${head(key, name, { ...s, remote: true })}<div class="a-bd">${remoteBody(s, e, row, subActions(s), runs, e ? bossPick(s, e) : bossRow(s))}</div></div>`;
+    const tool = e?.name.trim() ? `Tool: ${toolNameOf(e.name, s.id)}(question)` : "The orchestrator calls it as a tool: ask_<name>(question)";
     const body = e
-      ? `<div class="edit"><span class="lbl">Description</span><textarea class="field" rows="2" data-draft="description" aria-label="Description of ${esc(s.name)}" placeholder="What this subagent does, what to send it, and what it returns. The orchestrator reads this.">${esc(e.description)}</textarea>`
-        + `<span class="lbl">Tools</span><span class="tchips">${e.tools.map(n => chip(n, true)).join("")}<span class="add-wrap"><button type="button" class="btn ghost" data-add="1" aria-haspopup="menu" aria-expanded="${addOpen}">+ Add tool</button></span>${addOpen ? menu(e) : ""}</span>`
-        + `<span class="lbl">System prompt</span><textarea class="field" rows="3" data-draft="system" aria-label="System prompt of ${esc(s.name)}" placeholder="Empty: the subagent works from its tool descriptions only.">${esc(e.system)}</textarea></div>${actions}`
-      : row("Function", `<span class="sig">${esc(s.tool)}(question: string)</span><span>${esc(s.description)}</span>`, FN_TIP)
+      ? `<div class="edit">${runs}`
+        + bossPick(s, e)
+        + lbl("Name") + `<input class="field name" data-draft="name" value="${esc(e.name)}" aria-label="Name of the subagent" placeholder="For example: Weather agent" spellcheck="false">`
+        + `<span class="hint-f${e.errName ? " bad" : ""}" id="toolPrev" role="status">${esc(e.errName || tool)}</span>`
+        + lbl("Description") + `<textarea class="field" rows="2" data-draft="description" aria-label="Description of ${esc(name)}" placeholder="What this subagent does, what to send it, and what it returns. The orchestrator reads this.">${esc(e.description)}</textarea>`
+        + (e.errDesc ? `<span class="hint-f bad" role="status">${esc(e.errDesc)}</span>` : "")
+        + lbl("Tools") + `<span class="tchips">${e.tools.map(n => chip(n, true)).join("")}<span class="add-wrap"><button type="button" class="btn ghost" data-add="1" aria-haspopup="menu" aria-expanded="${addOpen}">+ Add tool</button></span>${addOpen ? menu(e) : ""}</span>`
+        + lbl("System prompt") + `<textarea class="field" rows="3" data-draft="system" aria-label="System prompt of ${esc(name)}" placeholder="Empty: the subagent works from its tool descriptions only.">${esc(e.system)}</textarea></div>${subActions(s)}`
+      : bossRow(s) + row("Function", `<span class="sig">${esc(s.tool)}(question: string)</span><span>${esc(s.description)}</span>`, FN_TIP)
         + row("Tools", s.tools.length ? `<span class="tchips">${s.tools.map(n => chip(n, false)).join("")}</span>` : `<span class="none">No tools</span>`)
+        + kidsRow(s)
         + row("System prompt", sysView(s.system, key));
-    return `<div class="acard${s.on ? "" : " off"}">${head(key, s.name, s)}<div class="a-bd">${body}</div></div>`;
+    return `<div class="acard${kid}${s.on ? "" : " off"}">${head(key, name, { ...s, remote: false })}<div class="a-bd">${body}</div></div>`;
   }).join("");
   $("acards").innerHTML = h;
   $("acards").querySelectorAll("textarea").forEach(fit);
 }
+// A remote agent: only what its card says, plus where the card is and the token. Edit changes those two.
+const CARD_TIP = "The public card of the remote agent: its name, what it does, its skills, its address, and how to authenticate. The page reads it each time it opens. The model, tools and system prompt of the agent stay hidden: they belong to its owner.";
+const RUNS_TIP = "Local: the subagent runs in this page, with the tools and the system prompt that you set. Remote: it runs on another server, and its owner sets everything. You give the URL of its agent card and a token (A2A).";
+const FN_TIP_REMOTE = "What the orchestrator sees of this agent: a tool with this name, and the description from the agent card. The owner of the agent writes the card, so you cannot edit it here.";
+const SKILLS_TIP = "From the agent card: what the agent says it can do. Hover a skill for its description. The orchestrator reads only the description above, not the skills.";
+const BOSS_TIP = "Who can ask this subagent: the orchestrator, or a subagent under it. That agent gets it as a tool, ask_<name>(question); the orchestrator then no longer does. This makes the system hierarchical.";
+const KIDS_TIP = "The subagents that report to this one. It gets each one as a tool, and calls it like a normal tool.";
+const TOKEN_TIP = "The agent accepts a task only with this token (Authorization: Bearer). Its owner makes it: for the agent of LM Trace, Settings > A2A server. This browser keeps it for this page.";
+function remoteBody(s, e, row, actions, runs = "", boss = "") {
+  if (e) return `<div class="edit">${runs}${boss}<span class="lbl">Agent card</span><input class="field" data-draft="cardUrl" value="${esc(e.cardUrl)}" aria-label="URL of the agent card" spellcheck="false">`
+    + `<span class="hint-f${e.err ? " bad" : ""}" role="status">${esc(e.err || "The URL of the card, usually https://host/.well-known/agent-card.json")}</span>`
+    + `<span class="lbl">Token</span><input class="field" type="password" data-draft="token" value="${esc(e.token)}" autocomplete="off" aria-label="Token of the remote agent" placeholder="${s.token ? `Set · ends in …${esc(s.token.slice(-4))}. Paste a new one to replace it` : "Paste the token"}">`
+    + `<span class="hint-f">From the owner of the agent. For the Finance agent of LM Trace: <a href="/settings.html#a2a">Settings › A2A server</a>.${s.token ? " Empty keeps the token that is set." : ""}</span></div>${actions}`;
+  const c = CARDS[s.id] || {};
+  const status = c.loading ? `<span class="none">Reading…</span>` : c.error ? `<span class="bad">Cannot read the card: ${esc(c.error)}</span>` : c.card ? `<span class="none">A2A ${esc(c.version || "")} · version ${esc(c.card.version || "")}</span>` : "";
+  const skills = c.card?.skills?.length ? `<span class="skills">${c.card.skills.map(k => `<span class="skill" title="${esc(k.description || "")}">${esc(k.name)}</span>`).join("")}</span>` : `<span class="none">None</span>`;
+  return boss + row("Agent card", `<span class="url">${esc(s.cardUrl)}</span>${status}`, CARD_TIP)
+    + row("Function", c.card ? `<span class="sig">${esc(s.tool)}(question: string)</span><span>${esc(s.description)}</span>` : `<span class="none">Unknown until the card is read</span>`, FN_TIP_REMOTE)
+    + (c.card ? row("Skills", skills, SKILLS_TIP) : "")
+    + row("Token", s.token ? `<span>Set · ends in …${esc(s.token.slice(-4))}</span>` : `<span class="none">Not set: the agent accepts no task. Edit to paste one.</span>`, TOKEN_TIP);
+}
 function openEdit(key) {
   const a = agentOf(key);
-  edit = { key, draft: { system: a.system, ...(key === "orch" ? {} : { description: a.description, tools: [...a.tools] }) } };
+  edit = { key, draft: key === "orch" ? { system: a.system }
+    : a.fresh ? { type: "local", parent: "orch", name: "", description: "", tools: [], system: "", cardUrl: "", token: "" }
+    : a.remote ? { type: "remote", parent: parentOf(a), cardUrl: a.cardUrl, token: "" }
+    : { type: "local", parent: parentOf(a), name: a.name, description: a.description, tools: [...a.tools], system: a.system } };
   addOpen = false; renderAgents();
-  $("acards").querySelector("textarea")?.focus();
+  $("acards").querySelector("textarea, input.field")?.focus();
 }
 function closeEdit(save) {
   if (!edit) return;
-  if (save) { const a = agentOf(edit.key), d = edit.draft;
+  if (save && edit.draft.type === "remote") {   // a remote agent: a new card URL is read at once
+    const a = agentOf(edit.key), d = edit.draft, u = d.cardUrl.trim();
+    let ok = false; try { ok = /^https?:$/.test(new URL(u).protocol); } catch {}
+    if (!ok) { d.err = u ? "The agent card needs an http or https URL." : "Paste the URL of the agent card."; renderAgents(); $("acards").querySelector('[data-draft="cardUrl"]')?.focus(); return; }
+    if (d.token.trim()) a.token = d.token.trim();
+    const changed = a.cardUrl !== u || a.fresh;
+    if (a.fresh) Object.assign(a, { remote: true, name: "Remote agent", tool: toolNameOf("Remote agent", a.id) });
+    a.cardUrl = u; a.parent = d.parent; delete a.fresh; keepAgents();
+    if (changed || !CARDS[a.id]?.card) readCard(a);
+  } else if (save && edit.draft.type === "local") {   // a local subagent: a name (its tool name) and a description are needed
+    const a = agentOf(edit.key), d = edit.draft, nm = d.name.trim();
+    d.errName = !nm ? "Give the subagent a name." : !/[a-z0-9]/i.test(nm) ? "Use letters or numbers in the name."
+      : A.subs.some(x => x !== a && !x.fresh && x.name.toLowerCase() === nm.toLowerCase()) ? "Another subagent has this name." : "";
+    d.errDesc = d.description.trim() ? "" : "Write what the subagent does: the orchestrator reads only this.";
+    if (d.errName || d.errDesc) { renderAgents(); $("acards").querySelector(d.errName ? '[data-draft="name"]' : '[data-draft="description"]')?.focus(); return; }
+    Object.assign(a, { remote: false, parent: d.parent, name: nm, tool: toolNameOf(nm, a.id), description: d.description, tools: d.tools, system: d.system.trim() ? d.system : "" });
+    delete a.fresh; keepAgents(); renderSettings();
+  } else if (save) { const a = agentOf(edit.key), d = edit.draft;   // the orchestrator
     a.system = d.system.trim() ? d.system : "";
-    if (d.description != null) { a.description = d.description; a.tools = d.tools; }
     keepAgents(); renderSettings(); }
+  if (!save && agentOf(edit.key)?.fresh) { removeAgent(edit.key); return; }   // Cancel on a new agent: it was never added
   const key = edit.key; edit = null; addOpen = false; renderAgents();
   $("acards").querySelector(`[data-edit="${key}"]`)?.focus();
 }
-// ---- Patterns: four small diagrams. Centralized uses the agents of this page; a subagent that is off is dashed.
+// + Add subagent: a new card in edit mode at the end, Local or Remote. Done saves it (a remote one reads its card); Cancel drops it.
+function addSub() {
+  if (busy || edit) return;
+  const id = "a" + Date.now().toString(36);
+  A.subs.push({ id, remote: false, fresh: true, name: "", tool: "", on: true, tools: [], system: "", description: "", cardUrl: "", token: "" });
+  openEdit(`sub.${A.subs.length - 1}`);
+  $("acards").querySelector(".acard:last-child")?.scrollIntoView({ block: "nearest" });
+}
+function removeAgent(key) {
+  const i = +key.split(".")[1], s = A.subs[i];
+  if (!s) return;
+  A.subs.splice(i, 1); delete CARDS[s.id];
+  for (const k of A.subs) if (k.parent === s.id) k.parent = "orch";   // its subagents report to the orchestrator again
+  edit = null; addOpen = false; keepAgents(); renderSettings(); renderAgents();
+  if (!$("pane-patterns").hidden) renderPatterns();
+  $("addSub").focus();
+}
+// ---- Patterns: four small diagrams, and a table. The two patterns this page can run (centralized, hierarchical) are
+// drawn with the real agents: the card of the current setup shows the agents as they are; the other card shows what
+// its Apply button makes of them, with the list of changes. A subagent that is off is dashed.
+// The hierarchical template is the tested example: a Research agent over the Web agent and the Finance agent.
+const RESEARCH = { id: "research", remote: false, name: "Research agent", tool: "ask_research_agent", on: true, tools: [], system: "", cardUrl: "", token: "", parent: "orch",
+  description: "Ask the research agent for live data: the weather in a city now, the price of a cryptocurrency now, or a currency conversion. Send one question. It returns the values with their units." };
+const TEMPLATE_KIDS = ["web", "finance"];
+const isHier = () => kidsOf("orch").some(s => kidsOf(s.id).length);
+// What each template does to the agents now: the tree it makes, its changes (text), and why it cannot run (or "").
+function centralizedPlan() {
+  const subs = A.subs.filter(s => !s.fresh), tpl = subs.find(s => s.id === RESEARCH.id);
+  const moved = subs.filter(s => parentOf(s) !== "orch" && s !== tpl);
+  return { tree: subs.filter(s => s !== tpl).map(s => ({ name: s.name, on: s.on, kids: [] })),
+    changes: [...(moved.length ? [`${moved.map(s => s.name).join(", ")} → report to Orchestrator`] : []), ...(tpl ? [`− ${tpl.name} (removed)`] : [])], why: "" };
+}
+function hierarchicalPlan() {
+  const subs = A.subs.filter(s => !s.fresh), kids = TEMPLATE_KIDS.map(id => subs.find(s => s.id === id));
+  if (kids.some(k => !k)) return { tree: [], changes: [], why: "Needs the Web agent and the Finance agent. Reset agents on the Agents tab brings them back." };
+  const tpl = subs.find(s => s.id === RESEARCH.id);
+  if (!tpl && subs.some(s => s.name.toLowerCase() === RESEARCH.name.toLowerCase())) return { tree: [], changes: [], why: `Another subagent is called ${RESEARCH.name}. Rename it on the Agents tab.` };
+  const rest = subs.filter(s => s !== tpl && !kids.includes(s)).map(s => ({ name: s.name, on: s.on, kids: [] }));
+  const changes = [tpl ? (tpl.on ? "" : `${tpl.name} → On`) : `+ ${RESEARCH.name} (new)`,
+    `${kids.map(k => k.name).join(", ")} → report to ${RESEARCH.name}`,
+    ...kids.filter(k => !k.on).map(k => `${k.name} → On`)].filter(Boolean);
+  return { tree: [...rest, { name: RESEARCH.name, on: true, kids: kids.map(k => ({ name: k.name, on: true })) }], changes, why: "" };
+}
+function applyPattern(kind) {
+  if (busy) return;
+  if (kind === "cen") {
+    A.subs = A.subs.filter(s => s.id !== RESEARCH.id);
+    for (const s of A.subs) s.parent = "orch";
+  } else {
+    if (hierarchicalPlan().why) return;
+    let tpl = A.subs.find(s => s.id === RESEARCH.id);
+    if (!tpl) { tpl = { ...copy(RESEARCH), tool: toolNameOf(RESEARCH.name, RESEARCH.id) }; A.subs.push(tpl); }
+    Object.assign(tpl, { on: true, parent: "orch" });
+    for (const id of TEMPLATE_KIDS) Object.assign(A.subs.find(s => s.id === id), { on: true, parent: RESEARCH.id });
+  }
+  edit = null; addOpen = false; keepAgents(); renderSettings(); renderPatterns();
+}
 function renderPatterns() {
   const box = (x, y, w, label, cls = "") => `<rect class="n ${cls}" x="${x - w / 2}" y="${y - 13}" width="${w}" height="26" rx="5"/><text x="${x}" y="${y}">${esc(label)}</text>`;
   const ln = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
-  const svg = (h, body, label) => `<svg viewBox="0 0 300 ${h}" role="img" aria-label="${esc(label)}">${body}</svg>`;
-  // Centralized: the orchestrator over its subagents (the real ones of this page).
-  const subs = A.subs, n = subs.length, xs = subs.map((_, i) => n > 1 ? 60 + 180 * i / (n - 1) : 150);   // spread, with a gap between the boxes
-  const bw = n > 1 ? Math.min(100, 180 / (n - 1) - 12) : 100;   // narrower boxes for more subagents, with a gap between them
-  const cen = xs.map(x => ln(150, 43, x, 107)).join("") + box(150, 30, 120, "Orchestrator", "lead") + subs.map((s, i) => box(xs[i], 120, bw, s.name, s.on ? "" : "off")).join("");
+  const svg = (h, body, label, w = 300) => `<svg viewBox="0 0 ${w} ${h}" style="max-width: ${Math.round(w * 320 / 300)}px" role="img" aria-label="${esc(label)}">${body}</svg>`;
+  // A tree of agents: [{ name, on, kids: [{ name, on }] }] under the orchestrator. Each box is as wide as its label;
+  // a manager's slot is as wide as its row of subagents. The drawing gets wider when needed.
+  const bw = n => Math.max(50, n.name.length * 6.4 + 16), G = 8;
+  const drawTree = (top, label) => {
+    const kidRow = n => n.kids.reduce((a, k, j) => a + bw(k) + (j ? G : 0), 0), slot = n => Math.max(bw(n), kidRow(n));
+    const row = top.reduce((a, n, j) => a + slot(n) + (j ? G * 2 : 0), 0), cw = Math.max(300, row + 20), mid = cw / 2, deep = top.some(n => n.kids.length);
+    let at = mid - row / 2, out = "";
+    for (const n of top) {
+      const x = at + slot(n) / 2;
+      out += ln(mid, 43, x, 107);
+      let kx = x - kidRow(n) / 2;
+      for (const k of n.kids) { const c = kx + bw(k) / 2; out += ln(x, 133, c, 177) + box(c, 190, bw(k), k.name, k.on ? "" : "off"); kx += bw(k) + G; }
+      out += box(x, 120, bw(n), n.name, n.on ? "" : "off");
+      at += slot(n) + G * 2;
+    }
+    return svg(!top.length ? 60 : deep ? 210 : 140, out + box(mid, 30, 120, "Orchestrator", "lead"), label, cw);
+  };
+  const now = kidsOf("orch").map(s => ({ name: s.name, on: s.on, kids: kidsOf(s.id).map(k => ({ name: k.name, on: k.on })) }));
+  const hier = isHier();
+  // A card of a pattern this page can run: the current setup, or the preview of Apply with its changes.
+  const runnable = (kind, title, plan) => {
+    const cur = (kind === "hie") === hier, dis = busy ? " disabled" : "";
+    if (cur) return `<div class="pat"><h3>${title}<span class="cur">Current setup</span></h3>${drawTree(now, `${title}: the agents as they are now`)}`
+      + (now.length ? "" : `<p class="note">No subagents. Add one on the Agents tab: Local or Remote.</p>`) + `</div>`;
+    if (plan.why) return `<div class="pat"><h3>${title}</h3>${drawTree([], title)}<div class="foot"><p class="note">${esc(plan.why)}</p><button type="button" class="btn ghost small" disabled>Apply</button></div></div>`;
+    return `<div class="pat"><h3>${title}</h3>${drawTree(plan.tree, `${title}: the agents after Apply`)}<div class="foot"><div class="chg"><span>Apply changes:</span>${plan.changes.map(c => `<span>${esc(c)}</span>`).join("")}</div>`
+      + `<button type="button" class="btn ghost small" data-apply="${kind}" title="Change the agents on the Agents tab as listed. You can change them back."${dis}>Apply</button></div></div>`;
+  };
   // Decentralized: four agents, each linked to several others; no leader.
   const P4 = [[85, 35], [215, 35], [85, 125], [215, 125]];
   const dec = [[0, 1], [0, 2], [1, 3], [2, 3], [0, 3]].map(([a, b]) => ln(...P4[a], ...P4[b])).join("") + P4.map((p, i) => box(p[0], p[1], 74, `Agent ${"ABCD"[i]}`)).join("");
-  // Hierarchical: a lead, two managers, four workers.
-  const hie = ln(150, 25, 70, 80) + ln(150, 25, 230, 80) + [[70, 35], [70, 105], [230, 195], [230, 265]].map(([px, x]) => ln(px, 80, x, 135)).join("")
-    + box(150, 25, 80, "Lead", "lead") + box(70, 80, 80, "Manager") + box(230, 80, 80, "Manager") + [35, 105, 195, 265].map((x, i) => box(x, 135, 60, `Agent ${"ABCD"[i]}`)).join("");
   // Federated: two organizations; only a summary goes between them.
   const org = (x, name) => `<rect class="org" x="${x}" y="22" width="100" height="128" rx="8"/><text class="s" x="${x + 50}" y="12">${name}</text>`
     + ln(x + 50, 58, x + 50, 112) + box(x + 50, 58, 76, "Agent") + box(x + 50, 112, 76, "Agent");
   const fed = org(10, "Organization A") + org(190, "Organization B") + ln(110, 86, 190, 86) + `<text class="s" x="150" y="76">summary</text>`;
-  const card = (title, sub, body, here) => `<div class="pat${here ? " here" : ""}"><h3>${title}${here ? `<span class="badge blue">Chat and Agents tabs</span>` : ""}</h3>${body}<p>${sub}</p></div>`;
-  $("pats").innerHTML = card("Centralized · orchestrator-worker", "One agent directs the others.", svg(140, cen, "Centralized: an orchestrator over its subagents"), true)
-    + card("Decentralized", "No leader: the agents share the work.", svg(150, dec, "Decentralized: four agents linked to each other"))
-    + card("Hierarchical", "Layers: each level directs the one below.", svg(152, hie, "Hierarchical: a lead, two managers, four agents"))
-    + card("Federated", "Groups share their results, not their data.", svg(155, fed, "Federated: two organizations that share only a summary"));
+  const general = (title, body, note) => `<div class="pat"><h3>${title}</h3>${body}<p class="note">${note}</p></div>`;
+  $("pats").innerHTML = runnable("cen", "Centralized", hier ? centralizedPlan() : null)
+    + general("Decentralized", svg(150, dec, "Decentralized: four agents linked to each other"), "Not built: it needs a run loop with no orchestrator.")
+    + runnable("hie", "Hierarchical", hier ? null : hierarchicalPlan())
+    + general("Federated", svg(155, fed, "Federated: two organizations that share only a summary"), "Not built: it needs a second group of agents with its own orchestrator.");
+  $("patNow").textContent = `How agents can be organized. Current setup: ${hier ? "hierarchical" : "centralized"}.`;
+  document.querySelectorAll("[data-here]").forEach(el => el.textContent = el.dataset.here === (hier ? "hie" : "cen") ? (hier ? "Current setup" : " · Current setup") : "");
 }
+$("pats").addEventListener("click", e => { const b = e.target.closest("[data-apply]"); if (b && !b.disabled) applyPattern(b.dataset.apply); });
 const fit = el => { el.style.height = "auto"; el.style.height = el.scrollHeight + 2 + "px"; };
 // While a message runs, the Agents tab is read-only: the agents read their settings during the run.
 const renderAll = () => { renderSettings(); renderLog(); if (!$("pane-agents").hidden) renderAgents(); };
@@ -798,7 +1117,10 @@ const renderAll = () => { renderSettings(); renderLog(); if (!$("pane-agents").h
 const slider = (id, key, map = Number) => $(id).oninput = () => { S[key] = map($(id).value); keep(); renderSettings(); };
 slider("temp", "temp"); slider("maxTok", "maxTokens", v => TOK_STEPS[+v]); slider("maxCalls", "maxCalls");
 $("subList").onchange = e => { const s = A.subs.find(x => x.id === e.target.dataset.on); if (s) { s.on = e.target.checked; keepAgents(); renderSettings(); renderAgents(); } };
-$("acards").addEventListener("input", e => { const f = e.target.dataset?.draft; if (f && edit) { edit.draft[f] = e.target.value; fit(e.target); } });
+$("acards").addEventListener("input", e => { const f = e.target.dataset?.draft; if (f && edit) { edit.draft[f] = e.target.value; if (e.target.tagName === "TEXTAREA") fit(e.target);
+  if (f === "name" && $("toolPrev")) { const a = agentOf(edit.key), n = e.target.value.trim(); $("toolPrev").classList.remove("bad");
+    $("toolPrev").textContent = n ? `Tool: ${toolNameOf(n, a.id)}(question)` : "The orchestrator calls it as a tool: ask_<name>(question)"; } } });
+$("acards").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches?.("input.field") && edit) { e.preventDefault(); closeEdit(true); } });
 $("acards").addEventListener("change", e => {
   const id = e.target.dataset?.on; if (!id || busy) return;
   const s = A.subs.find(x => x.id === id); if (s) { s.on = e.target.checked; keepAgents(); renderSettings(); renderAgents(); }
@@ -810,6 +1132,9 @@ $("acards").addEventListener("click", e => {
   if (!edit) return;
   if (d.done) return closeEdit(true);
   if (d.cancel) return closeEdit(false);
+  if (d.remove) return removeAgent(edit.key);
+  if (d.boss) { edit.draft.parent = d.boss; renderAgents(); $("acards").querySelector(`[data-boss="${d.boss}"]`)?.focus(); return; }
+  if (d.type) { edit.draft.type = d.type; addOpen = false; renderAgents(); $("acards").querySelector(`[data-type="${d.type}"]`)?.focus(); return; }
   if (d.example) { const t = $("acards").querySelector('[data-draft="system"]'); edit.draft.system = orchExample(); if (t) { t.value = edit.draft.system; fit(t); t.focus(); } return; }
   if (d.add) { addOpen = !addOpen; renderAgents(); $("acards").querySelector(".tmenu button")?.focus(); return; }
   if (d.rm || d.pick) {
@@ -826,8 +1151,13 @@ document.addEventListener("keydown", e => {
   if (addOpen) { addOpen = false; renderAgents(); $("acards").querySelector("[data-add]")?.focus(); } else closeEdit(false);
 });
 document.addEventListener("click", e => { if (addOpen && !e.target.closest(".tmenu, [data-add]")) { addOpen = false; renderAgents(); } });
-$("resetAgents").onclick = () => { if (busy) return; A = copy(AGENTS_DEFAULT); edit = null; addOpen = false; keepAgents(); renderSettings(); renderAgents(); };
+$("addSub").onclick = addSub;
+$("resetAgents").onclick = () => { if (busy) return;
+  const tokens = Object.fromEntries(A.subs.filter(s => s.remote && s.token).map(s => [s.id, s.token]));   // a default remote agent keeps its token
+  A = copy(AGENTS_DEFAULT); for (const s of A.subs) if (tokens[s.id]) s.token = tokens[s.id]; edit = null; addOpen = false; keepAgents(); renderSettings(); renderAgents(); readCards(); };
 $("sendBtn").onclick = () => busy ? ctrl?.abort() : send();
+// New: clear the conversation on the screen. Each message is sent alone (no earlier turns), so the settings and the agents stay.
+$("newChat").onclick = () => { if (busy) return; turns = []; closed.clear(); $("error").textContent = ""; renderAll(); $("msg").focus(); };
 $("msg").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
 const growMsg = Composer.autoGrow($("msg"));
 // Examples: a short name; the tooltip shows the whole message. A click puts the message in the box; you send it.
@@ -835,7 +1165,7 @@ const EXAMPLES = [
   { name: "Save €4 a day", msg: "If I save €4 per day until 2030, how much will I have?", tip: "Needs two subagents: the date agent for the days, the math agent for the money." },
   { name: "Two math steps", msg: "What is (4.6 + 6.685) x 4, and then subtract 3.14 from the result?", tip: "Needs only the math agent, with three tool calls in order." },
   { name: "Days to New Year", msg: "How many days are left until New Year's Day?", tip: "Needs only the date agent: today, then days_between." },
-  { name: "0.5 BTC in CAD", msg: "What is 0.5 Bitcoin worth in Canadian dollars today?", tip: "The web agent gets the price (crypto_price). Does the orchestrator also ask the math agent for 0.5 × the price, or does an agent do that math itself?" },
+  { name: "0.5 BTC in CAD", msg: "What is 0.5 Bitcoin worth in Canadian dollars today?", tip: "Needs the remote Finance agent (A2A): turn it on, and paste its token on the Agents tab. The trace shows the HTTP requests, not the inside of the agent." },
 ];
 $("starters").replaceChildren(...EXAMPLES.map(x => {
   const b = Object.assign(document.createElement("button"), { type: "button", className: "starter", textContent: x.name, title: `${x.msg}\n\n${x.tip}` });
@@ -895,6 +1225,7 @@ $("theme").onclick = () => { const v = document.documentElement.dataset.theme ==
 renderAll();
 loadModels();
 loadJsonTools();
+readCards();
 </script>
 <script src="/lms-status.js"></script>
 </body>

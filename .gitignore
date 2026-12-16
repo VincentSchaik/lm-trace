@@ -47,3 +47,8 @@ reflexion-memory/
 eval-benchmarks/
 eval-runs/
 
+
+# The A2A token of the Multi-agent page: only its hash (Settings page). Never push.
+a2a-token.json
+# The settings of that agent (Settings page): its model.
+a2a-agent.json
