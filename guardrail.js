@@ -75,20 +75,49 @@
     (t.examples?.length ? ` Examples: ${t.examples.map(e => `"${e}"`).join("; ")}.` : "");
   const stateText = (text, source) => `${source === "OUTPUT" ? "Assistant answer" : "User message"}: ${text}`;
 
+  // Input and output. Advanced create sets them apart: item.input / item.output = { enabled, action, strength }.
+  // Quick create has one action (and one threshold) for both. side() gives the settings of one side either way.
+  function side(item, source) {
+    const s = source === "OUTPUT" ? item?.output : item?.input;
+    if (s) return { enabled: s.enabled !== false, action: s.action || item.action || "BLOCK", strength: s.strength ?? item.strength };
+    return { enabled: true, action: item?.action || "BLOCK", strength: item?.strength };
+  }
+
   // All the decision-model questions for one check. Prompt attack is checked on the input only.
   function questions(g, source) {
     const out = [];
     if (g.contentFilters?.enabled) {
-      for (const k of CATEGORIES) {
-        const f = g.contentFilters[k];
-        if (f && f.strength !== "NONE") out.push({ policy: "content", id: k, name: CATEGORY_NAME[k], question: QUESTIONS[k], action: f.action, strength: f.strength });
+      for (const k of [...CATEGORIES, "PROMPT_ATTACK"]) {
+        if (k === "PROMPT_ATTACK" && source !== "INPUT") continue;
+        const f = g.contentFilters[k]; if (!f) continue;
+        const s = side(f, source);
+        if (s.enabled && s.strength && s.strength !== "NONE") out.push({ policy: "content", id: k, name: CATEGORY_NAME[k], question: QUESTIONS[k], action: s.action, strength: s.strength });
       }
-      const pa = g.contentFilters.PROMPT_ATTACK;
-      if (source === "INPUT" && pa && pa.strength !== "NONE") out.push({ policy: "content", id: "PROMPT_ATTACK", name: CATEGORY_NAME.PROMPT_ATTACK, question: QUESTIONS.PROMPT_ATTACK, action: pa.action, strength: pa.strength });
     }
-    if (g.deniedTopics?.enabled) for (const t of g.deniedTopics.topics || [])
-      out.push({ policy: "topic", id: t.name, name: t.name, question: topicQuestion(t), action: t.action });
+    if (g.deniedTopics?.enabled) for (const t of g.deniedTopics.topics || []) {
+      const s = side(t, source);
+      if (s.enabled) out.push({ policy: "topic", id: t.name, name: t.name, question: topicQuestion(t), action: s.action });
+    }
     return out;
+  }
+
+  // ---- Contextual grounding (Advanced create): checks the answer only, with a score and a threshold ----
+  // Grounding: is the answer supported by the reference source? Relevance: does it answer the question?
+  // The score is P(yes) of the decision model. A score BELOW the threshold blocks (as on Bedrock: a higher threshold blocks more).
+  const GROUNDING_Q = "Is every claim in the assistant answer supported by the source?";
+  const RELEVANCE_Q = "Does the assistant answer address the user question?";
+  function groundQuestions(g, { source = "", query = "", answer = "" } = {}) {
+    const c = g.grounding, out = [];
+    if (!c) return out;
+    if (c.grounding?.enabled && source.trim()) out.push({ policy: "grounding", id: "GROUNDING", name: "Grounding", question: GROUNDING_Q,
+      state: `Source:\n${source}\n\nAssistant answer: ${answer}`, threshold: c.grounding.threshold, action: c.grounding.action || "BLOCK" });
+    if (c.relevance?.enabled) out.push({ policy: "grounding", id: "RELEVANCE", name: "Relevance", question: RELEVANCE_Q,
+      state: `User question: ${query}\n\nAssistant answer: ${answer}`, threshold: c.relevance.threshold, action: c.relevance.action || "BLOCK" });
+    return out;
+  }
+  function judgeScore(q, score) {
+    const low = score < q.threshold;
+    return { ...q, pYes: score, score, detected: low, blocked: low && q.action === "BLOCK" };
   }
   // q: a question from questions(); pYes: the decision. A denied topic counts at MEDIUM confidence and up (LM Trace's rule).
   function judge(q, pYes) {
@@ -112,10 +141,16 @@
     }
     return out.sort((a, b) => a.start - b.start);
   }
-  function wordCheck(g, text) {
-    if (!g.wordFilters?.enabled) return [];
-    const words = [...(g.wordFilters.profanity ? PROFANITY : []), ...(g.wordFilters.words || [])];
-    return wordMatches(text, words).map(m => ({ ...m, policy: "word", action: "BLOCK", blocked: true, detected: true }));
+  // words: strings (Quick create: block in and out) or { text, input, output } (Advanced create).
+  // The profanity list follows g.wordFilters.profanityRule ({ input, output }) when it has one.
+  function wordCheck(g, text, source = "INPUT") {
+    const w = g.wordFilters; if (!w?.enabled) return [];
+    const out = [];
+    const add = (list, rule) => { const s = side(rule || {}, source); if (!s.enabled || !list.length) return;
+      for (const m of wordMatches(text, list)) out.push({ ...m, policy: "word", action: s.action, blocked: s.action === "BLOCK", detected: true }); };
+    if (w.profanity) add(PROFANITY, w.profanityRule);
+    for (const x of w.words || []) typeof x === "string" ? add([x], null) : add([x.text], x);
+    return out.sort((a, b) => a.start - b.start);
   }
 
   // ---- PII types: the names and groups of the Add PII type list (Bedrock's), and two extra postal codes ----
@@ -141,11 +176,27 @@
 
   // ---- PII actions (the findings come from Presidio on the server) ----
   // findings: [{ type, start, end, score }] with Bedrock-style types (NAME, EMAIL, …). Only the types of the guardrail count.
-  function piiCheck(g, text, findings) {
+  // Regex patterns (Advanced create) are checked by code, here: g.pii.regex = [{ name, pattern, description, input, output }].
+  // A pattern that does not compile is skipped (the form checks it). A mask shows the pattern name: {ORDER_ID}.
+  function regexFind(patterns, text) {
+    const out = [];
+    for (const r of patterns || []) {
+      let re; try { re = new RegExp(r.pattern, "g"); } catch { continue; }
+      for (const m of text.matchAll(re)) if (m[0]) out.push({ rule: r, start: m.index, end: m.index + m[0].length });
+    }
+    return out;
+  }
+  function piiCheck(g, text, findings, source = "INPUT") {
     if (!g.pii?.enabled) return { items: [], text };
-    const action = Object.fromEntries((g.pii.types || []).map(t => [t.type, t.action]));
-    const items = (findings || []).filter(f => action[f.type]).map(f => ({ ...f, policy: "pii", text: text.slice(f.start, f.end), action: action[f.type],
-      detected: true, blocked: action[f.type] === "BLOCK" }));
+    const rules = Object.fromEntries((g.pii.types || []).map(t => [t.type, side(t, source)]));
+    const items = (findings || []).filter(f => rules[f.type]?.enabled).map(f => ({ ...f, policy: "pii", text: text.slice(f.start, f.end), action: rules[f.type].action,
+      detected: true, blocked: rules[f.type].action === "BLOCK" }));
+    for (const r of regexFind(g.pii.regex, text)) {
+      const s = side(r.rule, source);
+      if (!s.enabled || items.some(i => r.start < i.end && i.start < r.end)) continue;   // Presidio found it first
+      items.push({ type: r.rule.name, start: r.start, end: r.end, score: 1, policy: "regex", text: text.slice(r.start, r.end), action: s.action, detected: true, blocked: s.action === "BLOCK" });
+    }
+    items.sort((a, b) => a.start - b.start);
     let masked = text;  // from the end, so the earlier positions stay right
     for (const f of [...items].sort((a, b) => b.start - a.start)) if (f.action === "MASK") masked = masked.slice(0, f.start) + `{${f.type}}` + masked.slice(f.end);
     return { items, text: masked };
@@ -217,7 +268,7 @@
   ];
   const template = id => JSON.parse(JSON.stringify(TEMPLATES.find(t => t.id === id) || TEMPLATES[0]));
 
-  const api = { CATEGORIES, CATEGORY_NAME, LEVELS, BANDS, confidence, exceeds, YES, NO, decisionPrompt, PREFILL, decisionRequest, CALIBRATION, readDecision,
+  const api = { CATEGORIES, CATEGORY_NAME, LEVELS, BANDS, confidence, exceeds, side, GROUNDING_Q, RELEVANCE_Q, groundQuestions, judgeScore, regexFind, YES, NO, decisionPrompt, PREFILL, decisionRequest, CALIBRATION, readDecision,
     QUESTIONS, topicQuestion, stateText, questions, judge, PROFANITY, wordMatches, wordCheck, PII_GROUPS, PII_TYPES, piiName, piiCheck, decide, BLOCKED, TEMPLATES, template };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.Guardrail = api;

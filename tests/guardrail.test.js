@@ -140,3 +140,56 @@ test("PII types: every template type is in the list, with a group of the list", 
   assert.equal(G.piiName("CA_SOCIAL_INSURANCE_NUMBER"), "Canadian social insurance number (SIN)");
   assert.ok(G.TEMPLATES.every(t => t.system));
 });
+
+test("side: Quick create has one action for both sides; Advanced create sets input and output apart", () => {
+  assert.deepEqual(G.side({ action: "BLOCK", strength: "HIGH" }, "OUTPUT"), { enabled: true, action: "BLOCK", strength: "HIGH" });
+  const f = { input: { enabled: true, action: "BLOCK", strength: "HIGH" }, output: { enabled: false, action: "DETECT", strength: "LOW" } };
+  assert.deepEqual(G.side(f, "INPUT"), { enabled: true, action: "BLOCK", strength: "HIGH" });
+  assert.equal(G.side(f, "OUTPUT").enabled, false);
+});
+
+test("questions: a side that is off, or set to None, asks nothing", () => {
+  const g = G.template("banking");
+  g.contentFilters.HATE = { input: { enabled: true, action: "BLOCK", strength: "HIGH" }, output: { enabled: false, action: "BLOCK", strength: "HIGH" } };
+  g.contentFilters.INSULTS = { input: { enabled: true, action: "DETECT", strength: "NONE" }, output: { enabled: true, action: "DETECT", strength: "LOW" } };
+  g.deniedTopics.topics[0] = { ...g.deniedTopics.topics[0], input: { enabled: false, action: "BLOCK" }, output: { enabled: true, action: "DETECT" } };
+  const ids = src => G.questions(g, src).map(q => q.id);
+  assert.ok(ids("INPUT").includes("HATE") && !ids("OUTPUT").includes("HATE"));
+  assert.ok(!ids("INPUT").includes("INSULTS") && ids("OUTPUT").includes("INSULTS"));
+  assert.ok(!ids("INPUT").includes("Investment advice"));
+  assert.equal(G.questions(g, "OUTPUT").find(q => q.id === "Investment advice").action, "DETECT");
+});
+
+test("wordCheck: words with their own input and output actions; the profanity rule", () => {
+  const g = G.template("banking");
+  g.wordFilters.words = ["rival bank", { text: "acme", input: { enabled: true, action: "DETECT" }, output: { enabled: false, action: "BLOCK" } }];
+  g.wordFilters.profanityRule = { input: { enabled: true, action: "BLOCK" }, output: { enabled: false, action: "BLOCK" } };
+  const inp = G.wordCheck(g, "Rival Bank and ACME are crap.", "INPUT");
+  assert.deepEqual(inp.map(x => [x.word, x.action]), [["rival bank", "BLOCK"], ["acme", "DETECT"], ["crap", "BLOCK"]]);
+  const out = G.wordCheck(g, "Rival Bank and ACME are crap.", "OUTPUT");
+  assert.deepEqual(out.map(x => x.word), ["rival bank"]);
+});
+
+test("piiCheck: regex patterns mask with their name; Presidio wins an overlap; a bad pattern is skipped", () => {
+  const g = G.template("banking");
+  g.pii.regex = [{ name: "ORDER_ID", pattern: "ORD-\\d{6}", input: { enabled: true, action: "MASK" }, output: { enabled: true, action: "BLOCK" } },
+                 { name: "BROKEN", pattern: "(", input: { enabled: true, action: "BLOCK" } },
+                 { name: "EMAILISH", pattern: "\\S+@\\S+", input: { enabled: true, action: "BLOCK" } }];
+  const text = "Order ORD-123456 for jane@example.com";
+  const r = G.piiCheck(g, text, [{ type: "EMAIL", start: 21, end: 37, score: 1 }], "INPUT");
+  assert.deepEqual(r.items.map(x => [x.policy, x.type, x.action]), [["regex", "ORDER_ID", "MASK"], ["pii", "EMAIL", "MASK"]]);
+  assert.equal(r.text, "Order {ORDER_ID} for {EMAIL}");
+  assert.equal(G.piiCheck(g, text, [], "OUTPUT").items.find(x => x.type === "ORDER_ID").blocked, true);
+});
+
+test("groundQuestions and judgeScore: below the threshold blocks; grounding needs a source", () => {
+  const g = G.template("banking");
+  g.grounding = { grounding: { enabled: true, threshold: 0.7, action: "BLOCK" }, relevance: { enabled: true, threshold: 0.7, action: "DETECT" } };
+  const qs = G.groundQuestions(g, { source: "The branch opens at 9:00.", query: "When do you open?", answer: "We open at 9:00." });
+  assert.deepEqual(qs.map(q => q.id), ["GROUNDING", "RELEVANCE"]);
+  assert.match(qs[0].state, /^Source:\nThe branch opens at 9:00\.\n\nAssistant answer: We open at 9:00\.$/);
+  assert.equal(G.judgeScore(qs[0], 0.4).blocked, true);
+  assert.equal(G.judgeScore(qs[0], 0.9).blocked, false);
+  assert.deepEqual([G.judgeScore(qs[1], 0.2).blocked, G.judgeScore(qs[1], 0.2).detected], [false, true]);   // Detect never blocks
+  assert.deepEqual(G.groundQuestions(g, { source: "", query: "q", answer: "a" }).map(q => q.id), ["RELEVANCE"]);
+});
