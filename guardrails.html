@@ -772,7 +772,28 @@
   .piirow { display: grid; grid-template-columns: minmax(0, 1fr) 140px 30px; gap: 6px; align-items: center; font-size: 14px; }
   .check { display: inline-flex; gap: 8px; align-items: center; font-size: 14px; color: var(--ink); }
   .check input { accent-color: var(--primary); width: 15px; height: 15px; margin: 0; }
-  #grHead[hidden], #grList[hidden], #grForm[hidden], #grFind[hidden] { display: none; }
+  #grHead[hidden], #grList[hidden], #grForm[hidden], #grFind[hidden], #grWiz[hidden] { display: none; }
+  .split { display: inline-flex; } .split .btn:first-child { border-radius: 8px 0 0 8px; } .split .caret { border-radius: 0 8px 8px 0; padding: 0 10px; border-left: 1px solid color-mix(in srgb, var(--field) 25%, var(--ink)); }
+  .wiz { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 24px; padding: 18px; }
+  .wsteps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; align-content: start; }
+  .wsteps li { position: relative; padding: 0 0 18px 26px; }
+  .wsteps li::before { content: ""; position: absolute; left: 6px; top: 22px; bottom: 0; width: 1px; background: var(--line); }
+  .wsteps li:last-child::before { display: none; }
+  .wsteps button { border: 0; background: none; padding: 0; text-align: left; cursor: pointer; font: inherit; color: var(--ink-2); display: grid; gap: 1px; }
+  .wsteps .n { font-size: 12px; color: var(--ink-3); } .wsteps .n i { font-style: italic; }
+  .wsteps .t { font-size: 13.5px; }
+  .wsteps .dot { position: absolute; left: 0; top: 16px; width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid var(--stone-2); background: var(--field); }
+  .wsteps li.done .dot { background: var(--ink-3); border-color: var(--ink-3); }
+  .wsteps li.cur .dot { border: 2px solid var(--primary); box-shadow: inset 0 0 0 2px var(--field); background: var(--primary); }
+  .wsteps li.cur .t { color: var(--primary); font-weight: 600; }
+  .wbody { display: grid; gap: 14px; min-width: 0; max-width: 900px; align-content: start; }
+  .wbody h3 { margin: 0; font: 600 20px var(--sans); color: var(--ink); } .wbody h3 i { font-weight: 400; }
+  .wbody .lede2 { margin: -8px 0 0; color: var(--ink-3); font-size: 13.5px; line-height: 1.5; }
+  .fcard h4 { margin: 0; font: 600 15px var(--sans); color: var(--ink); }
+  .fcard .sub2 { margin: -6px 0 0; color: var(--ink-3); font-size: 13px; line-height: 1.5; }
+  .wfoot { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; } .wfoot .btn { height: 36px; padding: 0 16px; font-size: 14px; } .wfoot .error { margin-right: auto; padding: 0; }
+  .soon { border: 1px dashed var(--line); border-radius: 10px; padding: 18px; color: var(--ink-3); font-size: 14px; }
+  @media (max-width: 900px) { .wiz { grid-template-columns: 1fr; } }
   .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
   table.res { border-collapse: collapse; width: 100%; font-size: 13px; }
   .res th, .res td { padding: 9px 12px; border-bottom: 1px solid var(--paper-2); text-align: left; white-space: nowrap; }
@@ -978,10 +999,12 @@
     <div class="panel-head" id="grHead"><h2 id="grCount">Guardrails</h2><span class="sub">The Chat tab uses the guardrail that is in use.</span>
       <div class="head-actions"><div class="act-wrap"><button type="button" class="btn ghost" id="actBtn" aria-haspopup="menu" aria-expanded="false" disabled>Actions <span aria-hidden="true">▾</span></button>
         <div class="perm-menu" id="actMenu" role="menu" aria-label="Actions" hidden></div></div>
-        <button type="button" class="btn dark" id="newBtn">Quick create guardrail</button></div></div>
+        <div class="split add-wrap"><button type="button" class="btn dark" id="newBtn">Quick create guardrail</button><button type="button" class="btn dark caret" id="newMore" aria-haspopup="menu" aria-expanded="false" aria-label="More ways to create a guardrail">▾</button>
+          <div class="perm-menu" id="newMenu" role="menu" aria-label="Create" hidden></div></div></div></div>
     <div class="find" id="grFind"><input class="field" id="grQ" type="search" placeholder="Find guardrail" aria-label="Find guardrail"></div>
     <div class="srv-list" id="grList"></div>
     <div id="grForm" hidden></div>
+    <div id="grWiz" hidden></div>
   </section>
   </div>
   </div>
@@ -1077,7 +1100,7 @@ $("decModel").onchange = e => { S.decisionModel = e.target.value; keep(); render
 Composer.setSend($("sendBtn"), false, { key: "Enter" });
 
 // ---- Details: New guardrail opens Quick create
-$("newBtn").onclick = () => openForm(fromTemplate("default"), null, "Quick create a guardrail");
+$("newBtn").onclick = () => { if (typeof wiz !== "undefined") wiz = null; openForm(fromTemplate("default"), null, "Quick create a guardrail"); };
 
 // ---- Details: the list of guardrails, one card each (as the tools on the Tools page)
 const ICON_DEL = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>';
@@ -1167,7 +1190,7 @@ function renderView() {
 }
 function renderForm() {
   if (!form.edit) return renderView();
-  const g = form.draft, c = g.contentFilters, same = !g.blockedOutput || g.blockedOutput === g.blockedInput, isNew = !form.uid;
+  const g = form.draft, c = g.contentFilters, same = g.blockedSame ?? (!g.blockedOutput || g.blockedOutput === g.blockedInput), isNew = !form.uid;
   const cat = k => `<span>${G.CATEGORY_NAME[k]}</span>${sel(`data-cf="${k}" data-k="action" aria-label="${G.CATEGORY_NAME[k]} action"`, ACTIONS, c[k].action)}${sel(`data-cf="${k}" data-k="strength" aria-label="${G.CATEGORY_NAME[k]} threshold"`, STRENGTHS, c[k].strength)}`;
   const can = new Set(PII.installed ? PII.types : G.PII_TYPES.map(t => t.type)), have = new Set(g.pii.types.map(x => x.type));
   const addPii = G.PII_GROUPS.map(gr => { const o = G.PII_TYPES.filter(t => t.group === gr && can.has(t.type) && !have.has(t.type));
@@ -1201,9 +1224,9 @@ function renderForm() {
   document.querySelectorAll("#grForm textarea.input").forEach(t => fit(t, 200));
 }
 function renderDetails() {
-  const f = !!form;
-  $("grHead").hidden = f; $("grList").hidden = f; $("grFind").hidden = f; $("grForm").hidden = !f;
-  if (f) renderForm(); else renderList();
+  const f = !!form, w = typeof wiz !== "undefined" && !!wiz;
+  $("grHead").hidden = f || w; $("grList").hidden = f || w; $("grFind").hidden = f || w; $("grForm").hidden = !f; $("grWiz").hidden = !w;
+  if (w) renderWizard(); else if (f) renderForm(); else renderList();
 }
 
 const when = t => t ? new Date(t).toLocaleString(undefined, { year: "numeric", month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—";
@@ -1260,7 +1283,7 @@ pane.addEventListener("change", e => {
   else if (t.dataset.pi != null) g.pii.types[+t.dataset.pi].action = t.value;
   else if (t.hasAttribute("data-add-pii") && t.value) { g.pii.types.push({ type: t.value, action: "MASK" }); renderForm(); }
   else if (t.hasAttribute("data-profanity")) g.wordFilters.profanity = t.checked;
-  else if (t.hasAttribute("data-blk-same")) { g.blockedOutput = t.checked ? "" : g.blockedInput; renderForm(); }
+  else if (t.hasAttribute("data-blk-same")) { g.blockedSame = t.checked; g.blockedOutput = t.checked ? "" : (g.blockedOutput || g.blockedInput); renderForm(); }
 });
 pane.addEventListener("click", e => {
   const hit = q => e.target.closest(q);
@@ -1664,6 +1687,86 @@ async function runAgain() {
   newChat(); renderChat();
   for (const m of msgs) if (!(await send(m))) break;
 }
+
+
+// ---- Advanced create: a wizard with 8 steps, as on Amazon Bedrock. Built step by step (A1: the frame and Step 1).
+const WSTEPS = [["Provide guardrail details", false], ["Configure content filters", true], ["Add denied topics", true], ["Add word filters", true],
+  ["Add sensitive information filters", true], ["Add contextual grounding check", true], ["Add Automated Reasoning check", true], ["Review and create", false]];
+let wiz = null;   // { step: 1..8, draft, error, seen: Set of the steps visited }
+function blankAdvanced() {
+  const g = fromTemplate("default");
+  g.name = ""; g.description = ""; g.tpl = ""; g.mode = "advanced";
+  g.blockedInput = "Sorry, the model cannot answer this question."; g.blockedOutput = "";
+  g.contentFilters.enabled = false; g.deniedTopics = { enabled: true, topics: [] };
+  g.wordFilters = { enabled: true, profanity: false, words: [] }; g.pii = { enabled: true, types: [], regex: [] };
+  g.grounding = { grounding: { enabled: false, threshold: 0.7, action: "BLOCK" }, relevance: { enabled: false, threshold: 0.7, action: "BLOCK" } };
+  return g;
+}
+function openWizard() { wiz = { step: 1, draft: blankAdvanced(), error: "", seen: new Set([1]) }; form = null; renderDetails(); scrollTo(0, 0); }
+function wizCheck(step) {   // what must be right before the next step
+  const d = wiz.draft;
+  if (step === 1) {
+    if (!d.name.trim()) return "Enter a name.";
+    if (!/^[A-Za-z0-9_-]{1,50}$/.test(d.name.trim())) return "The name can have a-z, A-Z, 0-9, _ and -, and up to 50 characters.";
+    if (GR.some(x => x.name === d.name.trim())) return `A guardrail with the name ${d.name.trim()} exists. Use another name.`;
+    if (!d.blockedInput.trim()) return "Enter a message for blocked prompts.";
+  }
+  return "";
+}
+function wizGo(step) {
+  if (step > wiz.step) for (let s = wiz.step; s < step; s++) { const e = wizCheck(s); if (e) { wiz.error = e; wiz.step = s; return renderWizard(); } }
+  wiz.step = step; wiz.error = ""; wiz.seen.add(step); renderWizard(); scrollTo(0, 0);
+}
+function wizCreate() {
+  const e = wizCheck(1); if (e) { wiz.error = e; wiz.step = 1; return renderWizard(); }
+  const d = wiz.draft; d.name = d.name.trim(); d.description = d.description.trim(); d.created = d.updated = Date.now();
+  GR.unshift(d); useGuardrail(d.uid); picked = d.uid; save(); wiz = null; renderDetails(); renderChatRows();
+}
+function wizStep1(d) {
+  const same = d.blockedSame ?? (!d.blockedOutput || d.blockedOutput === d.blockedInput);
+  return `<h3>Provide guardrail details</h3>
+    <div class="fcard"><h4>Guardrail details</h4>
+      <div class="frow2"><label for="wName">Name</label><input id="wName" class="field" data-w="name" value="${esc(d.name)}" maxlength="50" placeholder="Enter name" spellcheck="false" autocomplete="off">
+        <span class="hint-s">Valid characters are a-z, A-Z, 0-9, _ (underscore) and - (hyphen). The name can have up to 50 characters.</span></div>
+      <div class="frow2"><label for="wDesc">Description <span class="hint-s">· optional</span></label><textarea id="wDesc" class="input" rows="2" data-w="description" maxlength="200" placeholder="Enter description">${esc(d.description)}</textarea>
+        <span class="hint-s">The description can have up to 200 characters.</span></div>
+      <div class="frow2"><label for="wBlkIn">Messaging for blocked prompts</label><span class="hint-s">The message to show when the guardrail blocks your message.</span>
+        <textarea id="wBlkIn" class="input" rows="2" data-w="blockedInput" maxlength="500">${esc(d.blockedInput)}</textarea><span class="hint-s">The message can have up to 500 characters.</span>
+        <label class="check"><input type="checkbox" data-w-same${same ? " checked" : ""}> Apply the same blocked message for responses</label></div>
+      ${same ? "" : `<div class="frow2"><label for="wBlkOut">Messaging for blocked responses</label><span class="hint-s">The message to show when the guardrail blocks the chatbot's answer.</span>
+        <textarea id="wBlkOut" class="input" rows="2" data-w="blockedOutput" maxlength="500">${esc(d.blockedOutput)}</textarea></div>`}
+    </div>`;
+}
+function renderWizard() {
+  const d = wiz.draft, n = wiz.step;
+  const steps = WSTEPS.map(([t, opt], i) => { const k = i + 1;
+    return `<li class="${k === n ? "cur" : wiz.seen.has(k) ? "done" : ""}"><span class="dot"></span><button type="button" data-wstep="${k}"${k === n ? ' aria-current="step"' : ""}><span class="n">Step ${k}${opt ? " - <i>optional</i>" : ""}</span><span class="t">${t}</span></button></li>`; }).join("");
+  const body = n === 1 ? wizStep1(d)
+    : `<h3>${WSTEPS[n - 1][0]}${WSTEPS[n - 1][1] ? " - <i>optional</i>" : ""}</h3><div class="soon">This step comes in the next build step.</div>`;
+  $("grWiz").innerHTML = `<div class="wiz"><ol class="wsteps" aria-label="Steps">${steps}</ol><div class="wbody">${body}
+    <div class="wfoot"><span class="error">${esc(wiz.error)}</span><button type="button" class="btn ghost" data-wact="cancel">Cancel</button>
+      ${n > 1 && n < 8 ? '<button type="button" class="btn ghost" data-wact="skip">Skip to Review and create</button>' : ""}
+      ${n > 1 ? '<button type="button" class="btn ghost" data-wact="prev">Previous</button>' : ""}
+      ${n < 8 ? '<button type="button" class="btn" data-wact="next">Next</button>' : '<button type="button" class="btn" data-wact="create">Create guardrail</button>'}</div></div></div>`;
+  document.querySelectorAll("#grWiz textarea.input").forEach(t => fit(t, 200));
+}
+$("grWiz").addEventListener("input", e => { const t = e.target; if (!wiz || !t.dataset.w) return; wiz.draft[t.dataset.w] = t.value; if (t.tagName === "TEXTAREA") fit(t, 200); });
+$("grWiz").addEventListener("change", e => { const t = e.target; if (!wiz) return; if (t.hasAttribute("data-w-same")) { const d = wiz.draft; d.blockedSame = t.checked; d.blockedOutput = t.checked ? "" : (d.blockedOutput || d.blockedInput); renderWizard(); } });
+$("grWiz").addEventListener("click", e => {
+  if (!wiz) return;
+  const st = e.target.closest("[data-wstep]"), a = e.target.closest("[data-wact]")?.dataset.wact;
+  if (st) return wizGo(+st.dataset.wstep);
+  if (a === "cancel") { wiz = null; renderDetails(); }
+  else if (a === "next") wizGo(wiz.step + 1);
+  else if (a === "prev") wizGo(wiz.step - 1);
+  else if (a === "skip") wizGo(8);
+  else if (a === "create") wizCreate();
+});
+// The menu next to Quick create
+$("newMenu").innerHTML = `<button type="button" role="menuitem" data-adv>${ICON_SHIELD}<span>Advanced create</span><span></span><span class="d">Set up each policy step by step, with input and output apart.</span></button>`;
+$("newMore").onclick = e => { e.stopPropagation(); const o = $("newMenu").hidden; $("newMenu").hidden = !o; $("newMore").setAttribute("aria-expanded", o); };
+$("newMenu").onclick = e => { if (e.target.closest("[data-adv]")) { $("newMenu").hidden = true; openWizard(); } };
+document.addEventListener("click", e => { if (!$("newMenu").hidden && !e.target.closest(".split")) { $("newMenu").hidden = true; $("newMore").setAttribute("aria-expanded", false); } });
 
 function renderAll() { renderDetails(); renderChatRows(); }
 
