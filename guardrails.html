@@ -770,7 +770,22 @@
   .piirow { display: grid; grid-template-columns: minmax(0, 1fr) 140px 30px; gap: 6px; align-items: center; font-size: 14px; }
   .check { display: inline-flex; gap: 8px; align-items: center; font-size: 14px; color: var(--ink); }
   .check input { accent-color: var(--primary); width: 15px; height: 15px; margin: 0; }
-  #grHead[hidden], #grList[hidden], #grForm[hidden] { display: none; }
+  #grHead[hidden], #grList[hidden], #grForm[hidden], #grFind[hidden] { display: none; }
+  .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+  table.res { border-collapse: collapse; width: 100%; font-size: 13px; }
+  .res th, .res td { padding: 9px 12px; border-bottom: 1px solid var(--paper-2); text-align: left; white-space: nowrap; }
+  .res thead th { background: var(--paper); font: 500 12px var(--sans); color: var(--ink-3); border-bottom: 1px solid var(--line); }
+  .res tbody tr:last-child td { border-bottom: 0; }
+  .res tbody tr { cursor: pointer; } .res tbody tr:hover td, .res tbody tr.sel td { background: var(--paper); }
+  .res td.desc { white-space: normal; color: var(--ink-2); min-width: 220px; }
+  .res td.when { color: var(--ink-3); }
+  .res input[type=radio] { accent-color: var(--primary); width: 15px; height: 15px; margin: 0; cursor: pointer; }
+  .res .nm-link { border: 0; background: none; padding: 0; font: 500 13.5px var(--sans); color: var(--ink); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); }
+  .res .nm-link:hover { text-decoration-color: currentColor; }
+  .find { display: flex; align-items: center; gap: 8px; padding: 14px 18px 0; }
+  .find .field { width: 100%; max-width: 520px; height: 34px; font-size: 13.5px; }
+  .act-wrap { position: relative; }
+  .act-wrap .perm-menu { top: calc(100% + 6px); bottom: auto; left: auto; right: 0; width: 170px; z-index: 30; }
   #grForm select.field { min-width: 0; width: 100%; height: 34px; font-size: 13.5px; font-weight: 400; }
   .tpl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .tpl { text-align: left; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); padding: 10px 12px; cursor: pointer; font: inherit; display: grid; gap: 3px; }
@@ -947,8 +962,11 @@
 
   <div class="tabpane" id="pane-details" role="tabpanel" hidden>
   <section class="panel" aria-label="Guardrails">
-    <div class="panel-head" id="grHead"><h2>Guardrails</h2><span class="sub">Checks around the chat model. The guardrail that is on checks each message in the Chat tab.</span>
-      <div class="head-actions"><button type="button" class="btn dark" id="newBtn">New guardrail</button></div></div>
+    <div class="panel-head" id="grHead"><h2 id="grCount">Guardrails</h2><span class="sub">The Chat tab uses the guardrail that is in use.</span>
+      <div class="head-actions"><div class="act-wrap"><button type="button" class="btn ghost" id="actBtn" aria-haspopup="menu" aria-expanded="false" disabled>Actions <span aria-hidden="true">▾</span></button>
+        <div class="perm-menu" id="actMenu" role="menu" aria-label="Actions" hidden><button type="button" role="menuitem" data-act-use>Use in Chat</button><button type="button" role="menuitem" data-act-edit>Edit</button><button type="button" role="menuitem" data-act-dup>Duplicate</button><div class="sep"></div><button type="button" role="menuitem" class="danger-item" data-act-del>Delete</button></div></div>
+        <button type="button" class="btn dark" id="newBtn">Quick create guardrail</button></div></div>
+    <div class="find" id="grFind"><input class="field" id="grQ" type="search" placeholder="Find guardrail" aria-label="Find guardrail"></div>
     <div class="srv-list" id="grList"></div>
     <div id="grForm" hidden></div>
   </section>
@@ -977,8 +995,8 @@ delete S.g; delete S.tpl;  // from the first build of the page
 const keep = () => { try { localStorage.setItem("grPage", JSON.stringify(S)); } catch {} };
 
 let GR = [];          // the saved guardrails
-const opened = new Set();   // the rows that show their policies
-let moreOpen = null;  // the row whose ··· menu is open
+let picked = null;    // the uid of the selected row (the radio button): the Actions apply to it
+let moreOpen = null;  // not used: the Actions menu replaces the row menus
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const cur = () => GR.find(x => x.uid === S.inUse) || null;  // null: no guardrail, the messages go to the model unchecked
 const byUid = u => GR.find(x => x.uid === u);
@@ -990,7 +1008,7 @@ function uniqueName(base) {
 }
 function fromTemplate(id) {
   const t = G.template(id);
-  const g = { uid: newId(), tpl: id === "default" ? "" : id, name: uniqueName(id === "default" ? "my-guardrail" : t.name), system: t.system,
+  const g = { uid: newId(), tpl: id === "default" ? "" : id, name: uniqueName(id === "default" ? "my-guardrail" : t.name), description: id === "default" ? "" : t.summary, system: t.system,
     contentFilters: t.contentFilters, deniedTopics: t.deniedTopics, wordFilters: t.wordFilters, pii: t.pii, blockedInput: t.blockedInput, blockedOutput: t.blockedOutput };
   if (id === "default") g.deniedTopics = { enabled: true, topics: [] };
   return g;
@@ -1005,7 +1023,13 @@ function save() {
 }
 async function loadGuardrails() {
   try { const r = await fetch("/guardrails"); GR = (await r.json()).filter(x => x && x.uid && x.contentFilters); } catch { GR = []; }
-  if (!GR.length) { GR = [fromTemplate("banking")]; save(); }
+  if (!GR.length) { GR = [fromTemplate("banking")]; }
+  let fixed = false;   // guardrails from before the description and the times: fill them once
+  for (const g of GR) {
+    if (g.description == null) { g.description = tplOf(g)?.summary || ""; fixed = true; }
+    if (!g.created) { g.created = g.updated = Date.now(); fixed = true; }
+  }
+  if (fixed || !GR.length) save();
   if (S.inUse == null) { S.inUse = GR[0].uid; S.system = null; keep(); }   // the first visit
   else if (S.inUse && !byUid(S.inUse)) { S.inUse = ""; keep(); }
   if (S.system == null) S.system = cur()?.system || "";
@@ -1041,7 +1065,6 @@ Composer.setSend($("sendBtn"), false, { key: "Enter" });
 
 // ---- Details: New guardrail opens Quick create
 $("newBtn").onclick = () => openForm(fromTemplate("default"), null, "Quick create a guardrail");
-document.addEventListener("click", e => { if (moreOpen && !e.target.closest(".more-wrap")) { moreOpen = null; renderList(); } });
 
 // ---- Details: the list of guardrails, one card each (as the tools on the Tools page)
 const ICON_DEL = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>';
@@ -1080,10 +1103,6 @@ function summary(g, key) {
   return "";
 }
 const ROWS = [["contentFilters", "Content filters"], ["deniedTopics", "Denied topics"], ["wordFilters", "Word filters"], ["pii", "PII"]];
-function viewBody(g) {
-  return `<div class="ml-th">Policies</div>` + ROWS.map(([k, t]) => `<div class="pl${g[k].enabled ? "" : " off"}" title="${esc(summary(g, k))}">${sw(k, g[k].enabled, t)}<span class="pn">${t}</span><span class="ps">${esc(summary(g, k))}</span></div>`).join("")
-    + `<div class="ml-note"><b>Blocked message</b> · ${esc(g.blockedInput)}</div>`;
-}
 
 // ---- The form: New, Edit and Duplicate open it (as Add and Edit on the MCP page). Changes count only after Save.
 let form = null;   // { draft, uid: the guardrail it edits (null = new), title, error }
@@ -1094,10 +1113,10 @@ function saveForm() {
   const d = form.draft, name = (d.name || "").trim();
   if (!name) { form.error = "Give the guardrail a name."; return renderForm(); }
   if (GR.some(x => x.name === name && x.uid !== form.uid)) { form.error = `A guardrail with the name ${name} exists. Use another name.`; return renderForm(); }
-  d.name = name;
+  d.name = name; d.description = (d.description || "").trim(); d.updated = Date.now(); if (!d.created || !form.uid) d.created = d.updated;
   if (form.uid) GR[GR.findIndex(x => x.uid === form.uid)] = d;
   else { GR.unshift(d); useGuardrail(d.uid); }
-  opened.add(d.uid); save(); form = null; renderDetails(); renderChatRows();
+  picked = d.uid; save(); form = null; renderDetails(); renderChatRows();
 }
 function applyTpl(id) {   // a starter template fills the draft (Quick create)
   const keepUid = form.draft.uid; form.draft = fromTemplate(id); form.draft.uid = keepUid; form.tpl = id === "default" ? "" : id; form.error = ""; renderForm();
@@ -1122,6 +1141,7 @@ function renderForm() {
     <div class="fcard" style="gap:0">
       <div class="fhead"><span class="lb">Guardrail details${form.tpl ? `: ${esc(G.TEMPLATES.find(t => t.id === form.tpl).title)}` : ""}</span>${isNew ? '<button type="button" class="btn ghost" data-act="reset">Reset</button>' : ""}</div>
       <div class="frow2" style="padding:10px 0 12px"><label for="fName">Name</label><input id="fName" class="field" data-name value="${esc(g.name)}" maxlength="50" spellcheck="false" autocomplete="off"></div>
+      <div class="frow2" style="padding:0 0 12px"><label for="fDesc">Description <span class="hint-s">· optional</span></label><input id="fDesc" class="field" data-desc value="${esc(g.description || "")}" maxlength="200" autocomplete="off"></div>
       ${qrow("contentFilters", "Content filters", 6, c.enabled, `<div class="fgrid"><span class="th">Category</span><span class="th">Action</span><span class="th">Threshold</span>${[...G.CATEGORIES, "PROMPT_ATTACK"].map(cat).join("")}</div>`)}
       ${qrow("deniedTopics", "Denied topics", g.deniedTopics.topics.length, g.deniedTopics.enabled, g.deniedTopics.topics.map((x, i) => `<div class="topic"><div class="tf">
           <input class="field" data-tp="${i}" data-k="name" value="${esc(x.name)}" maxlength="100" placeholder="Topic name" aria-label="Topic name">
@@ -1144,27 +1164,38 @@ function renderForm() {
 }
 function renderDetails() {
   const f = !!form;
-  $("grHead").hidden = f; $("grList").hidden = f; $("grForm").hidden = !f;
+  $("grHead").hidden = f; $("grList").hidden = f; $("grFind").hidden = f; $("grForm").hidden = !f;
   if (f) renderForm(); else renderList();
 }
 
-function lineOf(g) {
-  const n = policiesOn(g), t = g.deniedTopics.enabled ? g.deniedTopics.topics.length : 0, p = g.pii.enabled ? g.pii.types.length : 0;
-  return [`${n} of 4 policies on`, t ? `${t} ${t === 1 ? "topic" : "topics"}` : "", p ? `${p} PII ${p === 1 ? "type" : "types"}` : ""].filter(Boolean).join(" · ");
-}
+const when = t => t ? new Date(t).toLocaleString(undefined, { year: "numeric", month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—";
 function renderList() {
-  $("grList").innerHTML = GR.map(g => {
-    const t = tplOf(g), open = opened.has(g.uid), on = S.inUse === g.uid;
-    return `<div class="srv${open ? " open" : ""}" data-card="${g.uid}"><div class="srv-hd">
-      <label class="on" title="${on ? "On: the Chat tab uses this guardrail" : "Off"}"><input type="checkbox" role="switch" data-use${on ? " checked" : ""} aria-label="Use ${esc(g.name)} in the Chat tab"><span class="sw"></span></label>
-      <button type="button" class="srv-open" data-open aria-expanded="${open}" title="${open ? "Hide" : "Show"} the policies"><span class="av">${ICON_SHIELD}</span>
-        <span class="nmw"><span class="nm">${esc(g.name)}${t ? ` <span class="badge">${esc(t.title.split(" ")[0])}</span>` : ""}</span><span class="ln">${esc(lineOf(g))}</span></span><span class="chev"></span></button>
-      <div class="right"><button type="button" class="btn ghost" data-edit>Edit</button>
-        <div class="more-wrap"><button type="button" class="more-btn" data-more aria-haspopup="menu" aria-expanded="${moreOpen === g.uid}" aria-label="More for ${esc(g.name)}">⋯</button>
-          ${moreOpen === g.uid ? `<div class="perm-menu more-menu" role="menu"><button type="button" role="menuitem" data-dup>Duplicate</button><div class="sep"></div><button type="button" role="menuitem" class="danger-item" data-del${GR.length < 2 ? ' aria-disabled="true"' : ""}>Delete</button></div>` : ""}</div></div></div>
-      ${open ? `<div class="srv-bd">${viewBody(g)}</div>` : ""}</div>`;
-  }).join("") || `<p class="hint">No guardrails yet. Click New to create one.</p>`;
+  const q = $("grQ").value.trim().toLowerCase();
+  const rows = GR.filter(g => !q || g.name.toLowerCase().includes(q) || (g.description || "").toLowerCase().includes(q));
+  if (!byUid(picked)) picked = null;
+  $("grCount").textContent = `Guardrails (${GR.length})`;
+  $("actBtn").disabled = !picked;
+  $("grList").innerHTML = rows.length ? `<div class="tbl-wrap"><table class="res"><thead><tr><th style="width:36px"><span class="sr">Select</span></th><th>Name</th><th>Status</th><th>Description</th><th>Creation time</th><th>Last edited</th></tr></thead><tbody>
+    ${rows.map(g => `<tr data-card="${g.uid}" class="${picked === g.uid ? "sel" : ""}"><td><input type="radio" name="grPick" data-pick${picked === g.uid ? " checked" : ""} aria-label="Select ${esc(g.name)}"></td>
+      <td><button type="button" class="nm-link" data-edit>${esc(g.name)}</button></td>
+      <td>${S.inUse === g.uid ? '<span class="badge blue">In use</span>' : '<span class="badge">Ready</span>'}</td>
+      <td class="desc">${esc(g.description || "—")}</td><td class="when">${when(g.created)}</td><td class="when">${when(g.updated)}</td></tr>`).join("")}
+    </tbody></table></div>` : `<p class="hint">${GR.length ? "No guardrail matches." : "No guardrails yet. Click Quick create guardrail."}</p>`;
 }
+$("grQ").oninput = () => renderList();
+function openAct(open) { $("actMenu").hidden = !open; $("actBtn").setAttribute("aria-expanded", open); }
+$("actBtn").onclick = e => { e.stopPropagation(); openAct($("actMenu").hidden); };
+document.addEventListener("click", e => { if (!$("actMenu").hidden && !e.target.closest(".act-wrap")) openAct(false); });
+$("actMenu").onclick = e => {
+  const g = byUid(picked); openAct(false); if (!g) return;
+  if (e.target.closest("[data-act-use]")) { useGuardrail(g.uid); renderList(); renderChatRows(); }
+  else if (e.target.closest("[data-act-edit]")) openForm(g, g.uid, `Edit ${g.name}`);
+  else if (e.target.closest("[data-act-dup]")) { const c = JSON.parse(JSON.stringify(g)); c.uid = newId(); c.name = uniqueName(`${g.name}-copy`); delete c.created; openForm(c, null, "Duplicate guardrail"); form.tpl = c.tpl || ""; renderForm(); }
+  else if (e.target.closest("[data-act-del]")) {
+    GR = GR.filter(x => x !== g); picked = null; if (S.inUse === g.uid) useGuardrail("");
+    save(); renderList(); renderChatRows();
+  }
+};
 
 // Edits in the form change the draft. Typing does not render again (the cursor stays); the rest does.
 const pane = $("pane-details");
@@ -1173,6 +1204,7 @@ pane.addEventListener("input", e => {
   const t = e.target, g = form.draft;
   if (t.dataset.tp != null) { const tp = g.deniedTopics.topics[+t.dataset.tp], k = t.dataset.k; tp[k] = k === "examples" ? lines(t.value).slice(0, 5).map(x => x.slice(0, 100)) : t.value; }
   else if (t.hasAttribute("data-name")) g.name = t.value;
+  else if (t.hasAttribute("data-desc")) g.description = t.value;
   else if (t.hasAttribute("data-words")) g.wordFilters.words = lines(t.value).filter(w => w.split(/\s+/).length <= 3);
   else if (t.dataset.blk === "in") g.blockedInput = t.value;
   else if (t.dataset.blk === "out") g.blockedOutput = t.value;
@@ -1180,7 +1212,6 @@ pane.addEventListener("input", e => {
 });
 pane.addEventListener("change", e => {
   const t = e.target;
-  if (t.hasAttribute("data-use")) { const g = byUid(t.closest("[data-card]").dataset.card); useGuardrail(t.checked ? g.uid : ""); renderList(); renderChatRows(); return; }
   const g = form ? form.draft : byUid(t.closest("[data-card]")?.dataset.card); if (!g) return;
   if (t.dataset.en) { g[t.dataset.en].enabled = t.checked; if (!form) { save(); renderList(); renderChatRows(); } return; }
   if (!form) return;
@@ -1207,17 +1238,8 @@ pane.addEventListener("click", e => {
     return;
   }
   const g = byUid(e.target.closest("[data-card]")?.dataset.card); if (!g) return;
-  if (hit("label.on")) return;   // a switch: the change event
-  if (hit("[data-open]")) opened.has(g.uid) ? opened.delete(g.uid) : opened.add(g.uid);
-  else if (hit("[data-edit]")) return openForm(g, g.uid, `Edit ${g.name}`);
-  else if (hit("[data-more]")) { e.stopPropagation(); moreOpen = moreOpen === g.uid ? null : g.uid; }
-  else if (hit("[data-dup]")) { const c = JSON.parse(JSON.stringify(g)); c.uid = newId(); c.name = uniqueName(`${g.name}-copy`); openForm(c, null, "Duplicate guardrail"); form.tpl = c.tpl || ""; return renderForm(); }
-  else if (hit("[data-del]")) {
-    moreOpen = null;
-    if (GR.length > 1) { GR = GR.filter(x => x !== g); opened.delete(g.uid); if (S.inUse === g.uid) useGuardrail(""); save(); }
-  }
-  else return;
-  renderList(); renderChatRows();
+  if (hit("[data-edit]")) return openForm(g, g.uid, `Edit ${g.name}`);
+  picked = g.uid; renderList();
 });
 
 // ---- Chat tab: the Guardrail row and the examples. The run (input check, model, output check) comes in the next step.
