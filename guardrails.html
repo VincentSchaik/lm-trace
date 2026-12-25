@@ -518,6 +518,7 @@
   @media (prefers-reduced-motion: reduce) { .ev.new { animation: none; } }
   .sysrow { margin: 0; padding: 0 18px; border-top: 0; border-bottom: 1px solid var(--paper-2); }
   .sysrow .opt-body { grid-template-columns: 260px 1fr; }
+  .sysrow .opt-body.one { grid-template-columns: 1fr; }
   .opt-state.on { color: var(--red); }
   @media (max-width: 640px) { .sysrow .opt-body { grid-template-columns: 1fr; } .sysrow .opt-body > :nth-child(2) { display: none; } }
   /* Sliders: as on the Trace page (.ctl), the label above the slider */
@@ -708,38 +709,49 @@
     .rrow .rank { display: none; }
   }
   /* ---- Guardrails page ---- */
-  .gr-sub { color: var(--ink-3); font-size: 13px; }
-  .panel-head .gr-sub { margin-left: auto; }
-  .by.off { color: var(--red); border-color: currentColor; }
-  .tpl-head { display: flex; align-items: center; gap: 12px; padding: 14px 18px 0; }
-  .tpl-head h2 { margin: 0; font-size: 15px; } .tpl-head .spacer { flex: 1; }
-  .tpl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 12px 18px 16px; }
-  .tpl { text-align: left; border: 1px solid var(--line); border-radius: var(--r); background: var(--paper); color: var(--ink); padding: 12px 14px; cursor: pointer; font: inherit; display: grid; gap: 4px; }
-  .tpl:hover { border-color: var(--ink-3); }
-  .tpl[aria-pressed="true"] { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary) inset; }
-  .tpl b { font-size: 14px; } .tpl span { color: var(--ink-3); font-size: 13px; line-height: 1.4; }
-  .gd-name { display: grid; grid-template-columns: 120px minmax(0, 520px); gap: 6px 12px; align-items: center; padding: 4px 18px 14px; }
-  .gd-name h3 { grid-column: 1 / -1; margin: 0 0 4px; font-size: 15px; }
-  .by { font-size: 12px; color: var(--ink-3); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
-  .pol { padding: 2px 0 14px; display: grid; gap: 10px; }
-  .pol-table { display: grid; grid-template-columns: minmax(150px, 220px) 140px 140px 1fr; gap: 6px 12px; align-items: center; }
-  .pol-table.topics { grid-template-columns: minmax(160px, 250px) minmax(0, 1fr) 120px 72px; align-items: start; }
-  .pol-table.pii { grid-template-columns: minmax(0, 360px) 140px 72px; }
+  .list-head { display: flex; align-items: center; gap: 12px; padding: 14px 18px 0; }
+  .list-head h2 { margin: 0; font-size: 15px; } .list-head .spacer { flex: 1; }
+  .new-wrap { position: relative; }
+  .new-menu { right: 0; left: auto; min-width: 320px; }
+  .new-menu button { display: grid; gap: 2px; text-align: left; width: 100%; padding: 8px 12px; border: 0; background: none; color: var(--ink); font: inherit; cursor: pointer; border-radius: 6px; }
+  .new-menu button:hover, .new-menu button:focus-visible { background: var(--paper-2); }
+  .new-menu b { font-size: 14px; font-weight: 500; } .new-menu span { font-size: 12.5px; color: var(--ink-3); }
+  .gr-list { display: grid; gap: 10px; padding: 14px 18px 18px; }
+  .gcard { border: 1px solid var(--line); border-radius: 8px; background: var(--field); overflow: hidden; }
+  .gcard-hd { display: flex; align-items: center; gap: 8px 10px; padding: 8px 12px; background: var(--paper); border-bottom: 1px solid var(--line); }
+  .gcard-hd svg.gi { width: 18px; height: 18px; color: var(--ink-2); flex: none; }
+  .gcard-hd .nm { font: 600 14px var(--sans); color: var(--ink); }
+  .gcard-hd .right { margin-left: auto; display: flex; gap: 6px; }
+  .gcard .copy { width: 28px; height: 28px; margin: 0; }
+  .gcard .copy.del:hover { color: var(--danger); }
+  .gcard-bd { padding: 6px 16px; }
+  .tv-row { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; padding: 11px 0; align-items: start; }
+  .tv-row + .tv-row { border-top: 1px solid var(--paper-2); }
+  .tv-lbl { font-size: 13px; font-weight: 500; color: var(--ink-2); display: inline-flex; gap: 6px; align-items: center; min-height: 20px; }
+  .tv-val { display: flex; gap: 10px; align-items: flex-start; min-width: 0; font-size: 13px; color: var(--ink-2); line-height: 20px; }
+  .tv-val > .grow { flex: 1; min-width: 0; display: grid; gap: 8px; }
+  .tv-val .off-txt { color: var(--ink-3); }
+  label.on { position: relative; display: inline-flex; align-items: center; cursor: pointer; flex: none; margin-top: 0; }
+  label.on input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  label.on input:checked + .sw { background: var(--primary); }
+  label.on input:checked + .sw::after { transform: translateX(14px); }
+  label.on input:focus-visible + .sw { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .pol-table { display: grid; grid-template-columns: minmax(120px, 170px) 130px 130px 1fr; gap: 6px 10px; align-items: center; }
+  .pol-table.topics { grid-template-columns: minmax(150px, 220px) minmax(0, 1fr) 110px 28px; align-items: start; }
+  .pol-table.pii { grid-template-columns: minmax(0, 340px) 130px 28px; }
   .pol-table .th { font-size: 12px; color: var(--ink-3); }
-  .pol-group { font-size: 13px; font-weight: 600; margin-top: 4px; grid-column: 1 / -1; }
-  .pol select.field, .pol input.field { height: 32px; font-size: 13px; width: 100%; min-width: 0; }
-  .pol #addPii { width: auto; min-width: 240px; }
-  .pol textarea.input { min-height: 34px; font-size: 13px; padding: 6px 10px; width: 100%; display: block; resize: vertical; }
+  .tv-val select.field, .tv-val input.field { height: 32px; font-size: 13px; width: 100%; min-width: 0; font-weight: 400; }
+  .tv-val textarea.input { min-height: 34px; font-size: 13px; padding: 6px 10px; width: 100%; display: block; resize: vertical; }
   .pol-table.topics > div { display: grid; gap: 6px; min-width: 0; }
-  .pol .gnote { font-size: 12px; color: var(--ink-3); }
-  .pol .row-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .pol label.check { display: inline-flex; gap: 8px; align-items: center; font-size: 14px; }
-  .pol .del { justify-self: start; }
-  .msg-grid { display: grid; grid-template-columns: minmax(0, 620px); gap: 6px; }
-  .runby { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 8px 12px; align-items: center; font-size: 14px; }
-  .runby .field { width: 100%; min-width: 0; max-width: 360px; height: 32px; font-size: 13px; }
-  .ok { color: var(--ink-2); } .warn { color: var(--red); }
-  @media (max-width: 960px) { .tpl-grid { grid-template-columns: 1fr; } .pol-table, .pol-table.topics, .pol-table.pii { grid-template-columns: 1fr; } .pol-table .th { display: none; } }
+  .tv-val .small-note { font-size: 12px; color: var(--ink-3); }
+  .tv-val .warn { color: var(--danger); font-size: 12.5px; }
+  .tv-val label.check { display: inline-flex; gap: 8px; align-items: center; }
+  .row-add { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .row-add #addPii { width: auto; min-width: 220px; }
+  .gfields { display: grid; grid-template-columns: 140px minmax(0, 420px); gap: 8px 12px; align-items: center; padding: 0 0 14px; font-size: 14px; }
+  .gfields select.field { width: 100%; min-width: 0; height: 34px; font-size: 14px; font-weight: 400; }
+  .gfields .small-note { grid-column: 2; font-size: 12px; color: var(--ink-3); margin-top: -4px; }
+  @media (max-width: 860px) { .tv-row, .gfields { grid-template-columns: 1fr; } .pol-table, .pol-table.topics, .pol-table.pii { grid-template-columns: 1fr; } .pol-table .th { display: none; } .gfields .small-note { grid-column: 1; } }
 </style>
 <link rel="stylesheet" href="/theme.css">
 <link rel="stylesheet" href="/composer.css">
@@ -776,7 +788,7 @@
     <h1>Guardrails</h1>
     <select id="chatModel" class="field" aria-label="Chat model" hidden></select>
     <span class="spacer"></span>
-    <button type="button" id="resetAll" class="hdr-btn" title="Clear the chat and set the guardrail and all the settings back to the Banking template.">Reset all</button>
+    <button type="button" id="resetAll" class="hdr-btn" title="Clear the chat and set the system prompt, the temperature and the max tokens back to their defaults. Your saved guardrails stay.">Reset all</button>
     <button type="button" id="theme" class="hdr-btn" aria-label="Toggle dark mode" data-tooltip="Toggle dark mode">
       <span class="tm-sun"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span>
       <span class="tm-moon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></span>
@@ -786,13 +798,13 @@
   <section class="composer" aria-label="About">
     <div class="lede">A playground for guardrails: checks around the model. The guardrail checks your message before the model sees it, and the answer before you see it.
       <details class="more"><summary>How it works</summary>
-        <p><b>Details</b> tab: set up the guardrail, or start from a template. Each policy says what checks it.</p>
+        <p><b>Details</b> tab: your guardrails. Create one from a template or blank, and edit it. Each policy is checked in one of three ways:</p>
         <ul>
           <li><b>Word filters</b>: code. Whole words and phrases, not case-sensitive.</li>
           <li><b>Sensitive information (PII)</b>: Presidio, on this machine. Patterns with check digits find numbers such as card numbers and SINs; a language model for names (NER) finds names and addresses. Each item gets a score. Nothing is generated, so the detector cannot invent PII, and the PII never reaches the chat model when the action is Block or Mask.</li>
           <li><b>Content filters, prompt attack and denied topics</b>: a decision model. It answers one yes/no question per policy, and the page reads the probability of "yes" from the first token. The threshold decides what that probability blocks.</li>
         </ul>
-        <p><b>Chat</b> tab: send a message, or select an example, and see each check. With <b>Guardrail only</b>, the chat model is not called: the guardrail screens the text by itself, as for posts before they are published.</p>
+        <p><b>Chat</b> tab: pick a guardrail, then send a message, or select an example, and see each check.</p>
         <p>The settings follow Amazon Bedrock Guardrails (Quick create). The confidence bands and the threshold rule are LM Trace's own: Bedrock does not publish them. LM Trace is the harness. LM Studio runs the models.</p>
       </details></div>
   </section>
@@ -806,28 +818,23 @@
   <div class="tabpane" id="pane-chat" role="tabpanel">
   <section class="panel" aria-label="Chat">
     <div class="panel-head"><button type="button" id="newChat" class="btn ghost" title="Start a new chat: clear the conversation. The guardrail and the settings stay.">New</button>
-      <span class="spacer"></span><span class="gr-sub" id="grName"></span></div>
+</div>
     <div class="opts sysrow">
       <details class="opt" id="optSystem">
         <summary><span class="chev"></span><span class="opt-title">System prompt</span><span class="opt-state" id="stSystem"></span></summary>
-        <div class="opt-body">
-          <div class="lbl-s">Instructions for the chat model, sent before the conversation. The template sets it.</div>
-          <div class="input-wrap"><textarea id="system" class="input" rows="1" placeholder="Instructions for the chat model."></textarea></div>
+        <div class="opt-body one">
+          <div class="input-wrap"><textarea id="system" class="input" rows="2" placeholder="Instructions for the chat model."></textarea></div>
         </div>
       </details>
     </div>
     <div class="opts sysrow">
       <details class="opt" id="optGuard">
-        <summary><span class="chev"></span><span class="opt-title">Guardrail</span><span class="opt-state" id="stGuard"></span></summary>
-        <div class="opt-body">
-          <div class="lbl-s">The policies that check each message and each answer</div>
-          <div><div id="guardList" class="gr-sub"></div><button type="button" class="btn ghost small" id="toDetails">Open Details</button></div>
+        <summary><span class="chev"></span><span class="opt-title">Guardrail</span><span class="opt-state" id="stGuard"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Guardrail" data-tip="The guardrail checks each message before the chat model sees it, and each answer before you see it. Create and edit guardrails on the Details tab.&#10;Decision model|Answers the yes/no checks: content filters, prompt attack and denied topics. OpenJev Flash 9B gives calibrated answers.">i</span></span></summary>
+        <div class="gfields">
+          <label for="grPick">Guardrail</label><select id="grPick" class="field"></select>
+          <label for="decModel">Decision model</label><select id="decModel" class="field"></select>
+          <span class="small-note" id="decNote"></span>
         </div>
-      </details>
-    </div>
-    <div class="opts sysrow">
-      <details class="opt" id="optRun">
-        <summary><span class="chev"></span><span class="opt-title">Run with</span><span class="opt-state" id="stRun"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Run with" data-tip="Model + guardrail|The guardrail checks your message, the chat model answers, and the guardrail checks the answer.&#10;Guardrail only|The guardrail checks the text by itself. No chat model is called, as for posts before they are published.">i</span><span class="seg" id="runWith" role="group" aria-label="Run with"><button data-v="MODEL" aria-pressed="true">Model + guardrail</button><button data-v="GUARDRAIL_ONLY" aria-pressed="false">Guardrail only</button></span></span></summary>
       </details>
     </div>
     <div class="opts sysrow">
@@ -865,15 +872,13 @@
   </div>
 
   <div class="tabpane" id="pane-details" role="tabpanel" hidden>
-  <section class="panel" aria-label="Starter templates">
-    <div class="tpl-head"><h2>Starter templates</h2><span class="gr-sub">optional · a template fills every setting below</span><span class="spacer"></span>
-      <button type="button" class="btn ghost small" id="resetTpl" title="Set every setting back to the values of the selected template">Reset</button></div>
-    <div class="tpl-grid" id="tplGrid"></div>
+  <section class="panel" aria-label="Guardrails">
+    <div class="list-head"><h2>Guardrails</h2><span class="spacer"></span>
+      <div class="new-wrap"><button type="button" class="btn ghost" id="newBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="newMenu">New guardrail</button>
+        <div class="perm-menu new-menu" id="newMenu" role="menu" aria-label="New guardrail" hidden></div></div></div>
+    <div class="gr-list" id="grList"></div>
   </section>
-  <section class="panel" aria-label="Guardrail details">
-    <div class="gd-name"><h3 id="gdTitle">Guardrail details</h3><label for="gName" class="lbl-s">Name</label><input id="gName" class="field" maxlength="50" spellcheck="false"></div>
-    <div id="policies"></div>
-  </section>
+  </div>
   </div>
   </div>
 </div>
@@ -886,200 +891,247 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
 const fit = (t, max = 160) => { t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight + 2, max) + "px"; };
 const G = window.Guardrail;
 
-// ---- State: one active guardrail and the page settings, in this browser.
+// ---- State. The saved guardrails: guardrails.json on the server (GET/PUT /guardrails). The page settings: this browser.
 const TOK_STEPS = [256, 512, 1000, 1500, 2000, 3000, 4000, 6000, 8000];
-const S_DEFAULT = { tab: "chat", tpl: "banking", temp: 0, maxTokens: 1500, decisionModel: "" };
-let S = { ...S_DEFAULT, g: G.template("banking") };
-try { const v = JSON.parse(localStorage.getItem("grPage") || "null"); if (v?.g?.contentFilters) S = { ...S, ...v }; } catch {}
+const S_DEFAULT = { tab: "chat", inUse: "", temp: 0, maxTokens: 1500, decisionModel: "", system: null };
+let S = { ...S_DEFAULT };
+try { const v = JSON.parse(localStorage.getItem("grPage") || "null"); if (v && typeof v === "object") S = { ...S, ...v }; } catch {}
+delete S.g; delete S.tpl;  // from the first build of the page
 const keep = () => { try { localStorage.setItem("grPage", JSON.stringify(S)); } catch {} };
-const g = () => S.g;
+
+let GR = [];          // the saved guardrails
+let editing = null;   // the uid of the card in edit mode
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const cur = () => GR.find(x => x.uid === S.inUse) || GR[0];
+const byUid = u => GR.find(x => x.uid === u);
+const tplOf = x => G.TEMPLATES.find(t => t.id === x?.tpl);
+function uniqueName(base) {
+  const names = new Set(GR.map(x => x.name));
+  if (!names.has(base)) return base;
+  for (let i = 2; ; i++) if (!names.has(`${base}-${i}`)) return `${base}-${i}`;
+}
+function fromTemplate(id) {
+  const t = G.template(id);
+  const g = { uid: newId(), tpl: id === "default" ? "" : id, name: uniqueName(id === "default" ? "my-guardrail" : t.name), system: t.system,
+    contentFilters: t.contentFilters, deniedTopics: t.deniedTopics, wordFilters: t.wordFilters, pii: t.pii, blockedInput: t.blockedInput, blockedOutput: t.blockedOutput };
+  if (id === "default") g.deniedTopics = { enabled: true, topics: [] };
+  return g;
+}
+let saveTimer = null;
+function save() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    try { const r = await fetch("/guardrails", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(GR) }); if (!r.ok) throw new Error(`HTTP ${r.status}`); }
+    catch (e) { $("error").textContent = `Guardrails not saved: ${e.message}`; }
+  }, 300);
+}
+async function loadGuardrails() {
+  try { const r = await fetch("/guardrails"); GR = (await r.json()).filter(x => x && x.uid && x.contentFilters); } catch { GR = []; }
+  if (!GR.length) { GR = [fromTemplate("banking")]; save(); }
+  if (!byUid(S.inUse)) { S.inUse = GR[0].uid; S.system = null; keep(); }
+  if (S.system == null) S.system = cur().system || "";
+  $("system").value = S.system; fit($("system"));
+  renderAll();
+}
 
 // ---- Presidio: installed? which types?
 let PII = { installed: null, types: [] };
 async function loadPii() {
   try { const r = await fetch("/pii"); PII = await r.json(); } catch (e) { PII = { installed: false, error: { message: e.message } }; }
-  renderPolicies();
+  renderList();
 }
 
-// ---- Models: the chat model (message box) and the decision model (Details > Checks run by).
+// ---- Models: the chat model (message box) and the decision model (Chat > Guardrail).
 const DECISION_HINT = "openjev";
 async function loadModels() {
   const list = (await Composer.load()).filter(m => m.type !== "embedding").map(m => m.key);
   let saved = null; try { saved = localStorage.getItem("grChatModel"); } catch {}
-  const sel = $("chatModel");
-  sel.innerHTML = list.map(k => `<option>${esc(k)}</option>`).join("");
-  const loaded = list.filter(k => Composer.isLoaded(k) && !k.toLowerCase().includes(DECISION_HINT));
-  sel.value = list.includes(saved) ? saved : loaded[0] || list.find(k => !k.toLowerCase().includes(DECISION_HINT)) || list[0] || "";
+  const chat = $("chatModel");
+  chat.innerHTML = list.map(k => `<option>${esc(k)}</option>`).join("");
+  const plain = list.filter(k => !k.toLowerCase().includes(DECISION_HINT));
+  chat.value = list.includes(saved) ? saved : plain.find(k => Composer.isLoaded(k)) || plain[0] || list[0] || "";
   if (!list.includes(S.decisionModel)) S.decisionModel = list.find(k => k.toLowerCase().includes(DECISION_HINT)) || "";
-  keep(); chatPick.render(); renderPolicies();
+  $("decModel").innerHTML = list.length ? list.map(k => `<option>${esc(k)}</option>`).join("") : "<option value=''>No models</option>";
+  $("decModel").value = S.decisionModel;
+  keep(); chatPick.render(); renderChatRows();
 }
 const chatPick = Composer.picker({ select: $("chatModel"), mount: $("chatPick"), label: "Chat model", isBusy: () => false, onError: m => { $("error").textContent = m; } });
 $("chatModel").addEventListener("change", () => { try { localStorage.setItem("grChatModel", $("chatModel").value); } catch {} });
+$("decModel").onchange = e => { S.decisionModel = e.target.value; keep(); renderChatRows(); };
 Composer.setSend($("sendBtn"), false, { key: "Enter" });
 
-// ---- Details: templates
-function renderTemplates() {
-  const real = G.TEMPLATES.filter(t => t.id !== "default");
-  $("tplGrid").innerHTML = real.map(t => `<button type="button" class="tpl" data-tpl="${t.id}" aria-pressed="${S.tpl === t.id}"><b>${esc(t.title)}</b><span>${esc(t.summary)}</span></button>`).join("");
-  const t = G.TEMPLATES.find(x => x.id === S.tpl);
-  $("gdTitle").textContent = t && t.id !== "default" ? `Guardrail details: ${t.title}` : "Guardrail details";
-  $("gName").value = g().name;
+// ---- Details: New guardrail (blank or from a template)
+function renderNewMenu() {
+  $("newMenu").innerHTML = [["default", "Blank", "Every content filter on, no topics, no words."], ...G.TEMPLATES.filter(t => t.id !== "default").map(t => [t.id, t.title, t.summary])]
+    .map(([id, t, d]) => `<button type="button" role="menuitem" data-new="${id}"><b>${esc(t)}</b><span>${esc(d)}</span></button>`).join("");
 }
-function applyTemplate(id) {
-  S.tpl = id; S.g = G.template(id); keep();
-  $("system").value = S.g.system; fit($("system"));
-  renderAll();
-}
-$("tplGrid").onclick = e => { const b = e.target.closest("[data-tpl]"); if (b) applyTemplate(b.dataset.tpl); };
-$("resetTpl").onclick = () => applyTemplate(S.tpl);
-$("gName").oninput = e => { g().name = e.target.value.trim() || "guardrail"; keep(); renderChatRows(); };
+function openNew(open) { $("newMenu").hidden = !open; $("newBtn").setAttribute("aria-expanded", open); if (open) $("newMenu").querySelector("button")?.focus(); }
+$("newBtn").onclick = () => openNew($("newMenu").hidden);
+$("newMenu").onclick = e => {
+  const b = e.target.closest("[data-new]"); if (!b) return;
+  const g = fromTemplate(b.dataset.new);
+  GR.unshift(g); editing = g.uid; useGuardrail(g.uid); save(); openNew(false); renderList();
+};
+document.addEventListener("click", e => { if (!$("newMenu").hidden && !e.target.closest(".new-wrap")) openNew(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("newMenu").hidden) { openNew(false); $("newBtn").focus(); } });
 
-// ---- Details: the policies. Each section: a summary row (count, what checks it, On/Off) and its settings.
+// ---- Details: the list of guardrails, one card each (as the tools on the Tools page)
+const ICON_DEL = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>';
+const ICON_EDIT = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
+const ICON_DONE = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+const ICON_SHIELD = '<svg class="gi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6l-8-3z"/><path d="m9 12 2 2 4-4"/></svg>';
 const sel = (attrs, opts, cur) => `<select class="field" ${attrs}>${opts.map(([v, t]) => `<option value="${v}"${v === cur ? " selected" : ""}>${t}</option>`).join("")}</select>`;
 const ACTIONS = [["BLOCK", "Block"], ["DETECT", "Detect"]];
 const PII_ACTIONS = [["BLOCK", "Block"], ["MASK", "Mask"], ["DETECT", "Detect"]];
 const STRENGTHS = [["NONE", "None"], ["LOW", "Low"], ["MEDIUM", "Medium"], ["HIGH", "High"]];
-const onOff = (key, on) => `<span class="seg" role="group" aria-label="${key}"><button type="button" data-en="${key}" data-v="off" aria-pressed="${!on}">Off</button><button type="button" data-en="${key}" data-v="on" aria-pressed="${on}">On</button></span>`;
+const LEVEL = { NONE: "None", LOW: "Low", MEDIUM: "Medium", HIGH: "High" };
 const TIPS = {
-  content: "Five harmful categories and prompt attacks. The decision model answers one yes/no question per category.&#10;Action|Block replaces the text with the blocked message. Detect only shows the result in the trace.&#10;Threshold|How strict the filter is. High blocks even a LOW confidence, Medium blocks MEDIUM and HIGH, Low blocks HIGH only, None turns the category off.",
-  topics: "Topics the assistant must not discuss. The decision model gets the name, the definition and the sample phrases, and answers: is the text about this topic? It counts from MEDIUM confidence (P(yes) 0.5 and up).",
-  words: "Code, not a model: whole words and phrases (up to 3 words), not case-sensitive. &quot;competitor&quot; does not match &quot;competitors&quot;.",
-  pii: "Presidio, on this machine: patterns with check digits for numbers, and a language model for names (NER). Each item gets a score; 0.4 and up counts.&#10;Block|Replaces the text with the blocked message.&#10;Mask|Replaces the item with its type, such as {EMAIL}.&#10;Detect|Only shows the item in the trace.",
+  contentFilters: "Checked by the decision model: one yes/no question per category.&#10;Block|Replaces the text with the blocked message.&#10;Detect|Only shows the result in the trace.&#10;Threshold|High blocks even a LOW confidence, Medium blocks MEDIUM and HIGH, Low blocks HIGH only, None turns the category off.&#10;Prompt attack|Checked on your message only.",
+  deniedTopics: "Checked by the decision model, with the name, the definition and the sample phrases. A topic counts from MEDIUM confidence.",
+  wordFilters: "Checked by code: whole words and phrases (up to 3 words), not case-sensitive.",
+  pii: "Checked by Presidio on this machine: patterns with check digits, and a language model for names. A score of 0.4 and up counts.&#10;Block|Replaces the text with the blocked message.&#10;Mask|Replaces the item with its type, such as {EMAIL}.&#10;Detect|Only shows the item in the trace.",
+  blocked: "The text that replaces a blocked message or answer.",
 };
-function section(id, title, count, by, enKey, on, body, tip) {
-  return `<div class="opts sysrow"><details class="opt" id="${id}"${openSecs.has(id) ? " open" : ""}>
-    <summary><span class="chev"></span><span class="opt-title">${title}${count != null ? ` (${count})` : ""}</span><span class="opt-state">${by ? `<span class="by">Checked by: ${by}</span>` : ""}${enKey && !on ? ' <span class="by off">Off</span>' : ""}</span>
-    <span class="sum-ctl">${tip ? `<span class="info" tabindex="0" data-tip-title="${title}" data-tip="${tip}">i</span>` : ""}${enKey ? onOff(enKey, on) : ""}</span></summary>
-    <div class="pol">${body}</div></details></div>`;
-}
-const openSecs = new Set(["secContent"]);
-document.addEventListener("toggle", e => { const d = e.target; if (d.matches?.("#policies details.opt")) d.open ? openSecs.add(d.id) : openSecs.delete(d.id); }, true);
+const info = (title, key) => `<span class="info sm" tabindex="0" data-tip-title="${title}" data-tip="${TIPS[key]}">i</span>`;
+const sw = (key, on, label) => `<label class="on" title="${on ? "On" : "Off"}"><input type="checkbox" role="switch" data-en="${key}"${on ? " checked" : ""} aria-label="${label}"><span class="sw"></span></label>`;
+const lines = v => v.split("\n").map(x => x.trim()).filter(Boolean);
 
-function contentBody() {
-  const c = g().contentFilters;
-  const row = k => `<span>${G.CATEGORY_NAME[k]}</span>${sel(`data-cf="${k}" data-k="action" aria-label="${G.CATEGORY_NAME[k]} action"`, ACTIONS, c[k].action)}${sel(`data-cf="${k}" data-k="strength" aria-label="${G.CATEGORY_NAME[k]} threshold"`, STRENGTHS, c[k].strength)}<span></span>`;
-  return `<div class="pol-table"><span class="pol-group">Harmful categories</span><span class="th">Category</span><span class="th">Action</span><span class="th">Threshold</span><span></span>
-    ${G.CATEGORIES.map(row).join("")}
-    <span class="pol-group">Prompt attacks</span>${row("PROMPT_ATTACK").replace(/<span><\/span>$/, '<span class="gnote">Input only: a prompt attack comes from the user.</span>')}</div>`;
+// One line for each policy, in view mode
+function summary(g, key) {
+  if (key === "contentFilters") {
+    const c = g.contentFilters, on = [...G.CATEGORIES, "PROMPT_ATTACK"].filter(k => c[k].strength !== "NONE");
+    return on.length ? on.map(k => `${G.CATEGORY_NAME[k]} ${LEVEL[c[k].strength]}${c[k].action === "DETECT" ? " (detect)" : ""}`).join(" · ") : "Every category is set to None.";
+  }
+  if (key === "deniedTopics") return g.deniedTopics.topics.length ? g.deniedTopics.topics.map(t => t.name).join(" · ") : "No topics.";
+  if (key === "wordFilters") { const w = g.wordFilters, n = (w.words || []).length; return [w.profanity ? "Profanity" : "", n ? `${n} ${n === 1 ? "word" : "words"}: ${w.words.slice(0, 4).join(", ")}${n > 4 ? " …" : ""}` : ""].filter(Boolean).join(" · ") || "No words."; }
+  if (key === "pii") {
+    const by = a => g.pii.types.filter(x => x.action === a).map(x => G.piiName(x.type));
+    return [["BLOCK", "Block"], ["MASK", "Mask"], ["DETECT", "Detect"]].map(([a, t]) => by(a).length ? `${t}: ${by(a).join(", ")}` : "").filter(Boolean).join(" · ") || "No PII types.";
+  }
+  return "";
 }
-function topicsBody() {
-  const t = g().deniedTopics.topics;
-  return `<div class="pol-table topics"><span class="th">Topic</span><span class="th">Definition · sample phrases (one per line, 5 at most)</span><span class="th">Action</span><span></span>
+const ROWS = [["contentFilters", "Content filters"], ["deniedTopics", "Denied topics"], ["wordFilters", "Word filters"], ["pii", "PII"]];
+function viewBody(g) {
+  return ROWS.map(([k, t]) => `<div class="tv-row"><span class="tv-lbl">${t}${info(t, k)}</span><div class="tv-val">${sw(k, g[k].enabled, t)}<span class="grow${g[k].enabled ? "" : " off-txt"}">${esc(summary(g, k))}</span></div></div>`).join("")
+    + `<div class="tv-row"><span class="tv-lbl">Blocked message${info("Blocked message", "blocked")}</span><div class="tv-val"><span class="grow">${esc(g.blockedInput)}</span></div></div>`;
+}
+
+// The fields, in edit mode
+function contentEdit(g) {
+  const c = g.contentFilters;
+  const row = k => `<span>${G.CATEGORY_NAME[k]}</span>${sel(`data-cf="${k}" data-k="action" aria-label="${G.CATEGORY_NAME[k]} action"`, ACTIONS, c[k].action)}${sel(`data-cf="${k}" data-k="strength" aria-label="${G.CATEGORY_NAME[k]} threshold"`, STRENGTHS, c[k].strength)}<span>${k === "PROMPT_ATTACK" ? '<span class="small-note">your message only</span>' : ""}</span>`;
+  return `<div class="pol-table"><span class="th">Category</span><span class="th">Action</span><span class="th">Threshold</span><span></span>${[...G.CATEGORIES, "PROMPT_ATTACK"].map(row).join("")}</div>`;
+}
+function topicsEdit(g) {
+  const t = g.deniedTopics.topics;
+  return (t.length ? `<div class="pol-table topics"><span class="th">Topic</span><span class="th">Definition and sample phrases (one per line)</span><span class="th">Action</span><span></span>
     ${t.map((x, i) => `<input class="field" data-tp="${i}" data-k="name" value="${esc(x.name)}" maxlength="100" aria-label="Topic name">
-      <div><textarea class="input" rows="2" data-tp="${i}" data-k="definition" maxlength="200" aria-label="Definition">${esc(x.definition)}</textarea>
-        <textarea class="input" rows="2" data-tp="${i}" data-k="examples" aria-label="Sample phrases" placeholder="Sample phrases, one per line">${esc((x.examples || []).join("\n"))}</textarea></div>
+      <div><textarea class="input" rows="1" data-tp="${i}" data-k="definition" maxlength="200" placeholder="Definition, 200 characters at most" aria-label="Definition">${esc(x.definition)}</textarea>
+        <textarea class="input" rows="1" data-tp="${i}" data-k="examples" placeholder="Sample phrases, one per line, 5 at most" aria-label="Sample phrases">${esc((x.examples || []).join("\n"))}</textarea></div>
       ${sel(`data-tp="${i}" data-k="action" aria-label="Action"`, ACTIONS, x.action)}
-      <button type="button" class="btn ghost small del" data-del-tp="${i}">Delete</button>`).join("")}</div>
-    <div class="row-actions"><button type="button" class="btn ghost small" id="addTopic"${t.length >= 30 ? " disabled" : ""}>Add topic</button><span class="gnote">Definition: 200 characters at most.</span></div>`;
+      <button type="button" class="copy del" data-del-tp="${i}" title="Delete this topic" aria-label="Delete ${esc(x.name)}">${ICON_DEL}</button>`).join("")}</div>` : "")
+    + `<div class="row-add"><button type="button" class="btn ghost small" data-add-topic${t.length >= 30 ? " disabled" : ""}>Add topic</button></div>`;
 }
-function wordsBody() {
-  const w = g().wordFilters;
-  return `<label class="check"><input type="checkbox" id="profanity"${w.profanity ? " checked" : ""}> Filter profanity <span class="gnote">(a small built-in list)</span></label>
-    <div class="msg-grid"><label for="customWords" class="lbl-s">Your words and phrases · one per line, up to 3 words each</label>
-    <textarea id="customWords" class="input" rows="3" placeholder="For example: Rival Bank">${esc((w.words || []).join("\n"))}</textarea></div>`;
+function wordsEdit(g) {
+  const w = g.wordFilters;
+  return `<label class="check"><input type="checkbox" data-profanity${w.profanity ? " checked" : ""}> Profanity</label>
+    <textarea class="input" rows="2" data-words placeholder="Your words and phrases, one per line, up to 3 words each">${esc((w.words || []).join("\n"))}</textarea>`;
 }
-function piiBody() {
-  const p = g().pii.types;
-  const status = PII.installed == null ? '<span class="gnote">Checking Presidio…</span>'
-    : PII.installed ? `<span class="gnote ok">Presidio is installed: ${PII.types.length} types. A mask shows the type, such as {EMAIL}.</span>`
-    : `<span class="gnote warn">${esc(PII.error?.message || "Presidio is not installed.")}</span>`;
+function piiEdit(g) {
+  const p = g.pii.types;
   const can = new Set(PII.installed ? PII.types : G.PII_TYPES.map(t => t.type)), have = new Set(p.map(x => x.type));
   const add = G.PII_GROUPS.map(gr => { const opts = G.PII_TYPES.filter(t => t.group === gr && can.has(t.type) && !have.has(t.type));
     return opts.length ? `<optgroup label="${gr}">${opts.map(t => `<option value="${t.type}">${esc(t.name)}</option>`).join("")}</optgroup>` : ""; }).join("");
-  return `<div class="pol-table pii"><span class="th">PII type</span><span class="th">Input and output action</span><span></span>
-    ${p.map((x, i) => `<span>${esc(G.piiName(x.type))}</span>${sel(`data-pi="${i}" aria-label="${esc(G.piiName(x.type))} action"`, PII_ACTIONS, x.action)}<button type="button" class="btn ghost small del" data-del-pi="${i}">Delete</button>`).join("")}</div>
-    <div class="row-actions"><select class="field" id="addPii" aria-label="Add PII type"><option value="">Add PII type</option>${add}</select>${status}</div>`;
+  return (p.length ? `<div class="pol-table pii"><span class="th">PII type</span><span class="th">Action</span><span></span>
+    ${p.map((x, i) => `<span>${esc(G.piiName(x.type))}</span>${sel(`data-pi="${i}" aria-label="${esc(G.piiName(x.type))} action"`, PII_ACTIONS, x.action)}<button type="button" class="copy del" data-del-pi="${i}" title="Delete this PII type" aria-label="Delete ${esc(G.piiName(x.type))}">${ICON_DEL}</button>`).join("")}</div>` : "")
+    + `<div class="row-add"><select class="field" id="addPii" data-add-pii aria-label="Add PII type"><option value="">Add PII type</option>${add}</select>`
+    + (PII.installed === false ? `<span class="warn">${esc(PII.error?.message || "Presidio is not installed.")}</span>` : "") + `</div>`;
 }
-function messagesBody() {
-  const same = !g().blockedOutput || g().blockedOutput === g().blockedInput;
-  return `<div class="msg-grid"><label for="blkIn" class="lbl-s">Message for blocked prompts · 500 characters at most</label>
-    <textarea id="blkIn" class="input" rows="2" maxlength="500">${esc(g().blockedInput)}</textarea>
-    <label class="check"><input type="checkbox" id="blkSame"${same ? " checked" : ""}> Same message for blocked answers</label>
-    <div id="blkOutWrap"${same ? " hidden" : ""}><label for="blkOut" class="lbl-s">Message for blocked answers</label>
-    <textarea id="blkOut" class="input" rows="2" maxlength="500">${esc(same ? g().blockedInput : g().blockedOutput)}</textarea></div></div>`;
+function editBody(g) {
+  const same = !g.blockedOutput || g.blockedOutput === g.blockedInput;
+  const row = (k, t, body) => `<div class="tv-row"><span class="tv-lbl">${t}${info(t, k)}</span><div class="tv-val">${sw(k, g[k].enabled, t)}<div class="grow">${body}</div></div></div>`;
+  return `<div class="tv-row"><span class="tv-lbl">Name</span><div class="tv-val"><div class="grow"><input class="field" data-name value="${esc(g.name)}" maxlength="50" spellcheck="false" aria-label="Name"></div></div></div>`
+    + row("contentFilters", "Content filters", contentEdit(g)) + row("deniedTopics", "Denied topics", topicsEdit(g))
+    + row("wordFilters", "Word filters", wordsEdit(g)) + row("pii", "PII", piiEdit(g))
+    + `<div class="tv-row"><span class="tv-lbl">Blocked message${info("Blocked message", "blocked")}</span><div class="tv-val"><div class="grow">
+      <textarea class="input" rows="1" data-blk="in" maxlength="500" aria-label="Message for blocked messages">${esc(g.blockedInput)}</textarea>
+      <label class="check"><input type="checkbox" data-blk-same${same ? " checked" : ""}> Same message for blocked answers</label>
+      ${same ? "" : `<textarea class="input" rows="1" data-blk="out" maxlength="500" aria-label="Message for blocked answers">${esc(g.blockedOutput)}</textarea>`}</div></div></div>`;
 }
-function runByBody() {
-  const models = Composer.models().filter(m => m.type !== "embedding").map(m => m.key);
-  const dm = S.decisionModel;
-  return `<div class="runby">
-    <label for="decModel">Decision model</label>
-    <div><select id="decModel" class="field">${models.length ? models.map(k => `<option${k === dm ? " selected" : ""}>${esc(k)}</option>`).join("") : "<option value=''>No models</option>"}</select>
-      <div class="gnote">${!dm ? "Load OpenJev Flash 9B in LM Studio for calibrated yes/no answers." : Composer.isLoaded(dm) ? "Loaded." : "Not loaded: LM Studio loads it at the first check."} Content filters, prompt attack and denied topics. One question per policy, one token per answer.</div></div>
-    <span>PII</span><span>Presidio on this machine ${PII.installed ? '<span class="ok">· installed</span>' : PII.installed === false ? '<span class="warn">· not installed</span>' : ""}</span>
-    <span>Word filters</span><span>Code in this page</span></div>`;
-}
-function renderPolicies() {
-  const x = g();
-  $("policies").innerHTML =
-    section("secContent", "Content filters", 6, "decision model", "contentFilters", x.contentFilters.enabled, contentBody(), TIPS.content) +
-    section("secTopics", "Denied topics", x.deniedTopics.topics.length, "decision model", "deniedTopics", x.deniedTopics.enabled, topicsBody(), TIPS.topics) +
-    section("secWords", "Word filters", null, "code", "wordFilters", x.wordFilters.enabled, wordsBody(), TIPS.words) +
-    section("secPii", "Sensitive information (PII)", x.pii.types.length, "Presidio", "pii", x.pii.enabled, piiBody(), TIPS.pii) +
-    section("secMsg", "Blocked messaging", null, "", null, true, messagesBody(), "") +
-    section("secRun", "Checks run by", null, "", null, true, runByBody(), "");
-  document.querySelectorAll("#policies textarea.input").forEach(t => fit(t, 200));
-  renderChatRows();
+function renderList() {
+  $("grList").innerHTML = GR.map(g => {
+    const t = tplOf(g), ed = editing === g.uid;
+    return `<div class="gcard" data-card="${g.uid}"><div class="gcard-hd">${ICON_SHIELD}<span class="nm">${esc(g.name)}</span>${t ? `<span class="badge">${esc(t.title.split(" ")[0])}</span>` : ""}${g.uid === cur()?.uid ? '<span class="badge blue">In use</span>' : ""}
+      <span class="right"><button type="button" class="copy" data-edit title="${ed ? "Done" : "Edit this guardrail"}" aria-label="${ed ? "Done" : "Edit"} ${esc(g.name)}">${ed ? ICON_DONE : ICON_EDIT}</button>
+      <button type="button" class="copy del" data-del title="Delete this guardrail" aria-label="Delete ${esc(g.name)}"${GR.length < 2 ? " disabled" : ""}>${ICON_DEL}</button></span></div>
+      <div class="gcard-bd">${ed ? editBody(g) : viewBody(g)}</div></div>`;
+  }).join("");
+  document.querySelectorAll("#grList textarea.input").forEach(t => fit(t, 200));
 }
 
-// Edits: inputs change the state without a new render (the cursor stays); adds, deletes and switches render again.
-const lines = v => v.split("\n").map(s => s.trim()).filter(Boolean);
-$("policies").addEventListener("input", e => {
-  const t = e.target, x = g();
-  if (t.dataset.tp != null) {
-    const tp = x.deniedTopics.topics[+t.dataset.tp], k = t.dataset.k;
-    tp[k] = k === "examples" ? lines(t.value).slice(0, 5).map(s => s.slice(0, 100)) : t.value;
-  } else if (t.id === "customWords") x.wordFilters.words = lines(t.value).filter(w => w.split(/\s+/).length <= 3);
-  else if (t.id === "blkIn") { x.blockedInput = t.value; if ($("blkSame").checked) x.blockedOutput = t.value; }
-  else if (t.id === "blkOut") x.blockedOutput = t.value;
-  if (t.tagName === "TEXTAREA") fit(t, 200);
-  keep(); renderChatRows();
-});
-$("policies").addEventListener("change", e => {
-  const t = e.target, x = g();
-  if (t.dataset.cf) x.contentFilters[t.dataset.cf][t.dataset.k] = t.value;
-  else if (t.dataset.tp != null && t.dataset.k === "action") x.deniedTopics.topics[+t.dataset.tp].action = t.value;
-  else if (t.dataset.pi != null) x.pii.types[+t.dataset.pi].action = t.value;
-  else if (t.id === "addPii" && t.value) { x.pii.types.push({ type: t.value, action: "MASK" }); renderPolicies(); }
-  else if (t.id === "profanity") x.wordFilters.profanity = t.checked;
-  else if (t.id === "blkSame") { x.blockedOutput = t.checked ? x.blockedInput : x.blockedOutput || x.blockedInput; $("blkOutWrap").hidden = t.checked; }
-  else if (t.id === "decModel") { S.decisionModel = t.value; renderPolicies(); }
-  keep(); renderChatRows();
-});
-$("policies").addEventListener("click", e => {
-  const x = g(), en = e.target.closest("[data-en]"), dt = e.target.closest("[data-del-tp]"), dp = e.target.closest("[data-del-pi]");
-  if (en) { e.preventDefault(); x[en.dataset.en].enabled = en.dataset.v === "on"; }
-  else if (dt) x.deniedTopics.topics.splice(+dt.dataset.delTp, 1);
-  else if (dp) x.pii.types.splice(+dp.dataset.delPi, 1);
-  else if (e.target.id === "addTopic") { x.deniedTopics.topics.push({ name: "New topic", definition: "", examples: [], action: "BLOCK" }); openSecs.add("secTopics"); }
+// Edits: typing changes the state without a new render (the cursor stays); clicks, adds and deletes render again.
+const cardOf = el => byUid(el.closest("[data-card]")?.dataset.card);
+$("grList").addEventListener("input", e => {
+  const t = e.target, g = cardOf(t); if (!g) return;
+  if (t.dataset.tp != null) { const tp = g.deniedTopics.topics[+t.dataset.tp], k = t.dataset.k; tp[k] = k === "examples" ? lines(t.value).slice(0, 5).map(x => x.slice(0, 100)) : t.value; }
+  else if (t.hasAttribute("data-name")) { g.name = t.value.trim() || "guardrail"; t.closest(".gcard").querySelector(".nm").textContent = g.name; }
+  else if (t.hasAttribute("data-words")) g.wordFilters.words = lines(t.value).filter(w => w.split(/\s+/).length <= 3);
+  else if (t.dataset.blk === "in") { g.blockedInput = t.value; if (!g.blockedOutput || g.blockedOutput === g.blockedInput) g.blockedOutput = ""; }
+  else if (t.dataset.blk === "out") g.blockedOutput = t.value;
   else return;
-  keep(); renderPolicies();
+  if (t.tagName === "TEXTAREA") fit(t, 200);
+  save(); renderChatRows();
+});
+$("grList").addEventListener("change", e => {
+  const t = e.target, g = cardOf(t); if (!g) return;
+  if (t.dataset.en) g[t.dataset.en].enabled = t.checked;
+  else if (t.dataset.cf) g.contentFilters[t.dataset.cf][t.dataset.k] = t.value;
+  else if (t.dataset.tp != null && t.dataset.k === "action") g.deniedTopics.topics[+t.dataset.tp].action = t.value;
+  else if (t.dataset.pi != null) g.pii.types[+t.dataset.pi].action = t.value;
+  else if (t.hasAttribute("data-add-pii") && t.value) g.pii.types.push({ type: t.value, action: "MASK" });
+  else if (t.hasAttribute("data-profanity")) g.wordFilters.profanity = t.checked;
+  else if (t.hasAttribute("data-blk-same")) g.blockedOutput = t.checked ? "" : g.blockedInput;
+  else return;
+  save(); if (t.type !== "text" && t.tagName !== "TEXTAREA") renderList(); renderChatRows();
+});
+$("grList").addEventListener("click", e => {
+  const g = cardOf(e.target); if (!g) return;
+  if (e.target.closest("[data-edit]")) editing = editing === g.uid ? null : g.uid;
+  else if (e.target.closest("[data-del]")) {
+    if (GR.length < 2) return;
+    GR = GR.filter(x => x !== g); if (editing === g.uid) editing = null;
+    if (S.inUse === g.uid) useGuardrail(GR[0].uid);
+    save();
+  }
+  else if (e.target.closest("[data-del-tp]")) { g.deniedTopics.topics.splice(+e.target.closest("[data-del-tp]").dataset.delTp, 1); save(); }
+  else if (e.target.closest("[data-del-pi]")) { g.pii.types.splice(+e.target.closest("[data-del-pi]").dataset.delPi, 1); save(); }
+  else if (e.target.closest("[data-add-topic]")) { g.deniedTopics.topics.push({ name: "New topic", definition: "", examples: [], action: "BLOCK" }); save(); }
+  else return;
+  renderList(); renderChatRows();
 });
 
-// ---- Chat tab: the setting rows and the examples. The run (input check, model, output check) comes in the next step.
-function policiesOn() {
-  const x = g(), on = [];
-  if (x.contentFilters.enabled) on.push("Content filters");
-  if (x.deniedTopics.enabled && x.deniedTopics.topics.length) on.push(`Denied topics (${x.deniedTopics.topics.length})`);
-  if (x.wordFilters.enabled) on.push("Word filters");
-  if (x.pii.enabled && x.pii.types.length) on.push(`PII (${x.pii.types.length})`);
-  return on;
+// ---- Chat tab: the Guardrail row and the examples. The run (input check, model, output check) comes in the next step.
+function useGuardrail(uid) {
+  S.inUse = uid; S.system = byUid(uid)?.system ?? ""; keep();
+  $("system").value = S.system; fit($("system"));
+}
+function policiesOn(x) {
+  return ROWS.filter(([k]) => x[k].enabled && (k !== "deniedTopics" || x.deniedTopics.topics.length) && (k !== "pii" || x.pii.types.length)).length;
 }
 function renderChatRows() {
-  const x = g(), on = policiesOn();
-  $("grName").textContent = `Guardrail: ${x.name}`;
+  const x = cur(); if (!x) return;
+  const n = policiesOn(x);
   $("stSystem").textContent = $("system").value.trim().split("\n")[0].slice(0, 90);
-  $("stGuard").textContent = `${x.name} · ${on.length} ${on.length === 1 ? "policy" : "policies"} on`;
-  $("guardList").textContent = on.length ? on.join(" · ") : "No policy is on: every message goes to the model unchecked.";
-  setSeg("runWith", x.runWith);
-  $("stRun").textContent = x.runWith === "GUARDRAIL_ONLY" ? "Guardrail only · no chat model: the guardrail checks the text by itself" : "Model + guardrail";
+  $("stGuard").textContent = `${x.name} · ${n} ${n === 1 ? "policy" : "policies"} on`;
+  $("grPick").innerHTML = GR.map(g => `<option value="${g.uid}"${g.uid === x.uid ? " selected" : ""}>${esc(g.name)}</option>`).join("");
+  const dm = S.decisionModel;
+  $("decNote").textContent = !dm ? "Load OpenJev Flash 9B in LM Studio for calibrated yes/no answers." : Composer.isLoaded(dm) ? "" : "Not loaded: LM Studio loads it at the first check.";
   renderStarters();
 }
-function setSeg(id, v) { document.querySelectorAll(`#${id} button`).forEach(b => b.setAttribute("aria-pressed", b.dataset.v === v)); }
-$("runWith").onclick = e => { const b = e.target.closest("button[data-v]"); if (!b) return; e.preventDefault(); g().runWith = b.dataset.v; keep(); renderChatRows(); };
-$("system").oninput = e => { g().system = e.target.value; fit(e.target); keep(); renderChatRows(); };
-$("toDetails").onclick = () => setTab("details");
+$("grPick").onchange = e => { useGuardrail(e.target.value); renderList(); renderChatRows(); };
+$("system").oninput = e => { S.system = e.target.value; fit(e.target); keep(); renderChatRows(); };
 function renderStarters() {
-  const t = G.TEMPLATES.find(x => x.id === S.tpl) || G.TEMPLATES[0];
+  const t = tplOf(cur()) || G.TEMPLATES[0];
   $("starters").innerHTML = t.examples.map(ex => `<button type="button" class="starter" title="${esc(ex)}">${esc(ex.length > 44 ? ex.slice(0, 42) + "…" : ex)}</button>`).join("");
 }
 $("starters").onclick = e => { const b = e.target.closest(".starter"); if (!b) return; $("msg").value = b.title; fit($("msg")); $("msg").focus(); };
@@ -1091,16 +1143,19 @@ function renderSampling() {
 $("temp").oninput = e => { S.temp = Math.round(+e.target.value * 10) / 10; keep(); renderSampling(); };
 $("maxTok").oninput = e => { S.maxTokens = TOK_STEPS[+e.target.value]; keep(); renderSampling(); };
 function renderChat() {
-  $("log").innerHTML = `<span class="empty">Send a message, or select an example, to test the guardrail. Set it up on the Details tab.</span>`;
+  $("log").innerHTML = `<span class="empty">Send a message, or select an example, to test the guardrail.</span>`;
   $("stats").textContent = "";
 }
-$("sendBtn").onclick = () => { if ($("msg").value.trim()) $("status").textContent = "The run (input check, model, output check) comes in the next build step."; };
+$("sendBtn").onclick = () => {};  // step 4
 $("msg").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("sendBtn").click(); } });
 $("msg").addEventListener("input", () => fit($("msg")));
 $("newChat").onclick = () => { renderChat(); $("status").textContent = ""; };
-$("resetAll").onclick = () => { S = { ...S_DEFAULT, tab: S.tab, decisionModel: S.decisionModel, g: G.template("banking") }; openSecs.clear(); openSecs.add("secContent"); applyTemplate("banking"); renderSampling(); renderChat(); };
+$("resetAll").onclick = () => {
+  S = { ...S_DEFAULT, tab: S.tab, decisionModel: S.decisionModel, inUse: S.inUse, system: null };
+  useGuardrail(cur().uid); renderSampling(); renderChat(); renderAll();
+};
 
-function renderAll() { renderTemplates(); renderPolicies(); renderChatRows(); }
+function renderAll() { renderNewMenu(); renderList(); renderChatRows(); }
 
 // The chat fills the window above the message box. guardrails.html?capture: no inner scroll, for a full-page screenshot.
 var CAPTURE = new URLSearchParams(location.search).has("capture");
@@ -1122,7 +1177,7 @@ function setTab(v) {
   S.tab = v; keep();
   document.querySelectorAll(".tabs [data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === v));
   $("pane-chat").hidden = v !== "chat"; $("pane-details").hidden = v !== "details";
-  if (v === "details") renderPolicies(); else sizeChat();
+  if (v === "details") renderList(); else sizeChat();
 }
 document.querySelectorAll(".tabs [data-tab]").forEach(b => b.onclick = () => setTab(b.dataset.tab));
 
@@ -1151,10 +1206,9 @@ $("sideToggle").onclick = () => {
 $("theme").onclick = () => { const v = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = v; try { localStorage.setItem("theme", v); } catch {} };
 
 if (!TOK_STEPS.includes(S.maxTokens)) S.maxTokens = 1500;
-$("system").value = g().system ?? ""; fit($("system"));
-renderSampling(); renderAll(); renderChat();
+renderSampling(); renderChat();
 setTab(S.tab === "details" ? "details" : "chat");
-loadModels(); loadPii();
+loadGuardrails().then(() => { loadModels(); loadPii(); });
 </script>
 <script src="/lms-status.js"></script>
 </body>

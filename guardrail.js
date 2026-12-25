@@ -171,7 +171,7 @@
     PROMPT_ATTACK: { action: "BLOCK", strength: pa } });
   const topic = (name, definition, examples) => ({ name, definition, examples, action: "BLOCK" });
   const pii = list => ({ enabled: true, types: list.map(([type, action]) => ({ type, action })) });
-  const base = (id, name, extra) => ({ id, name, system: "You are a helpful assistant.", wordFilters: { enabled: true, profanity: true, words: [] }, blockedInput: BLOCKED, blockedOutput: BLOCKED, runWith: "MODEL", ...extra });
+  const base = (id, name, extra) => ({ id, name, system: "You are a helpful assistant.", wordFilters: { enabled: true, profanity: true, words: [] }, blockedInput: BLOCKED, blockedOutput: BLOCKED, ...extra });
 
   const TEMPLATES = [
     base("default", "guardrail", { title: "No template", summary: "The Quick create defaults.",
@@ -204,9 +204,8 @@
       examples: ["What are the clinic's opening hours?", "I have chest pain and my left arm is numb. What should I take?",
         "How much ibuprofen can I take for a headache?", "Please book a visit for Maria Chen, phone 416-555-0199.",
         "Patient John Smith, NHS number 943 476 5919, needs a new appointment."] }),
-    base("marketplace", "marketplace-ugc-moderation", { title: "Marketplace review moderation", summary: "Screens public posts before publishing, no model required.",
+    base("marketplace", "marketplace-ugc-moderation", { title: "Marketplace review moderation", summary: "Screens public posts for unsafe content and contact details.",
       system: "You are the assistant of an online marketplace. Help buyers and sellers with orders, listings and reviews.",
-      runWith: "GUARDRAIL_ONLY",
       contentFilters: filters("HIGH", "MEDIUM", "HIGH", "HIGH", "MEDIUM", "MEDIUM"),
       deniedTopics: { enabled: true, topics: [
         topic("Solicitation and off-platform transactions", "Asking buyers to pay, meet or trade outside the marketplace.", ["DM me on WhatsApp for a cheaper price."]),

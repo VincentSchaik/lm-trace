@@ -125,7 +125,6 @@ test("templates: the Bedrock Quick create values", () => {
   assert.equal(h.contentFilters.SEXUAL.strength, "LOW");
   assert.equal(h.contentFilters.VIOLENCE.strength, "LOW");
   assert.deepEqual(h.deniedTopics.topics.map(t => t.name), ["Diagnosis", "Prescription and dosage advice", "Emergency triage"]);
-  assert.equal(G.template("marketplace").runWith, "GUARDRAIL_ONLY");
   for (const t of G.TEMPLATES) {
     assert.equal(t.contentFilters.PROMPT_ATTACK.strength, "MEDIUM");
     assert.ok(t.deniedTopics.topics.every(x => x.definition.length <= 200 && x.examples.length <= 5));  // Bedrock limits (Classic tier)
