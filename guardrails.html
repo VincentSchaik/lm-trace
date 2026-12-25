@@ -811,6 +811,11 @@
   .thr { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; } .thr-r { flex: 1 1 320px; max-width: 520px; display: grid; gap: 4px; }
   .thr-r input[type=range] { width: 100%; } .thr-l { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-3); } .thr-l span:last-child { text-align: right; }
   .thr input[type=number] { width: 90px; height: 34px; font-size: 14px; } .thr .btn { height: 34px; }
+  .rv-sec { display: grid; gap: 10px; } .rv-sec .res td { white-space: normal; vertical-align: top; } .rv-hd { display: flex; align-items: center; } .rv-hd h4 { margin: 0; font: 600 15px var(--sans); } .rv-hd .btn { margin-left: auto; }
+  .kv2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; } .kv2 > div { display: grid; gap: 2px; min-width: 0; }
+  .kv2 .kk { font-size: 12px; color: var(--ink-3); } .kv2 .vv { font-size: 14px; color: var(--ink); overflow-wrap: anywhere; }
+  .note-box2 { padding: 10px 12px; border-radius: 8px; background: var(--paper-2); color: var(--ink-2); font-size: 13.5px; line-height: 1.5; }
+  @media (max-width: 760px) { .kv2 { grid-template-columns: 1fr; } }
   .soon { border: 1px dashed var(--line); border-radius: 10px; padding: 18px; color: var(--ink-3); font-size: 14px; }
   @media (max-width: 900px) { .wiz { grid-template-columns: 1fr; } }
   .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
@@ -1195,6 +1200,15 @@ const qrow = (key, title, count, on, body) => {
 const LV = x => x[0] + x.slice(1).toLowerCase();
 function renderView() {
   const g = form.draft, c = g.contentFilters;
+  if (g.mode === "advanced") {
+    $("grForm").innerHTML = `<div class="form-wrap" style="max-width:none">
+      <button type="button" class="back" data-act="back">${ICON_BACK}Back</button>
+      <div class="vhead"><h3>${esc(g.name)}</h3><span class="badge" style="margin-left:4px">Advanced</span><span class="right">
+        <button type="button" class="copy" data-act="pen" title="Edit this guardrail" aria-label="Edit ${esc(g.name)}">${ICON_EDIT}</button>
+        <button type="button" class="copy del" data-act="delete" title="Delete this guardrail" aria-label="Delete ${esc(g.name)}">${ICON_DEL}</button></span></div>
+      ${reviewHtml(g, "data-vstep")}</div>`;
+    return;
+  }
   const swRO = (on, label) => `<label class="check"><label class="on"><input type="checkbox" role="switch" disabled${on ? " checked" : ""} aria-label="${label}"><span class="sw"></span></label> ${on ? "Enabled" : "Off"}</label>`;
   const vrow = (key, title, count, on, body) => { const open = form.open.has(key);
     return `<div class="qrow${open ? " open" : ""}"><div class="qh"><button type="button" data-q="${key}" aria-expanded="${open}"><span class="chev"></span>${title}${count != null ? ` <span class="cnt">(${count})</span>` : ""}</button>${on == null ? "" : swRO(on, title)}</div>${open ? `<div class="qb">${body}</div>` : ""}</div>`; };
@@ -1279,7 +1293,8 @@ document.addEventListener("click", e => { if (!$("actMenu").hidden && !e.target.
 $("actMenu").onclick = e => {
   const g = byUid(picked); openAct(false); if (!g) return;
   if (e.target.closest("[data-act-use]")) { useGuardrail(g.uid); renderList(); renderChatRows(); }
-  else if (e.target.closest("[data-act-edit]")) { openForm(g, g.uid, g.name); form.edit = true; form.title = `Edit ${g.name}`; renderForm(); }
+  else if (e.target.closest("[data-act-edit]")) { if (g.mode === "advanced") return openWizard(g, 1); openForm(g, g.uid, g.name); form.edit = true; form.title = `Edit ${g.name}`; renderForm(); }
+  else if (e.target.closest("[data-act-dup]") && g.mode === "advanced") { const c = JSON.parse(JSON.stringify(g)); c.uid = newId(); c.name = uniqueName(`${g.name}-copy`); delete c.created; openWizard(c, 1); wiz.uid = null; }
   else if (e.target.closest("[data-act-dup]")) { const c = JSON.parse(JSON.stringify(g)); c.uid = newId(); c.name = uniqueName(`${g.name}-copy`); delete c.created; openForm(c, null, "Duplicate guardrail"); form.tpl = c.tpl || ""; renderForm(); }
   else if (e.target.closest("[data-act-del]")) {
     GR = GR.filter(x => x !== g); picked = null; if (S.inUse === g.uid) useGuardrail("");
@@ -1316,6 +1331,8 @@ pane.addEventListener("click", e => {
   const hit = q => e.target.closest(q);
   if (form) {
     const g = form.draft;
+    if (hit('[data-act="pen"]') && g.mode === "advanced") return openWizard(byUid(form.uid), 1);
+    if (hit("[data-vstep]")) return openWizard(byUid(form.uid), +hit("[data-vstep]").dataset.vstep);
     if (hit('[data-act="pen"]')) { form.edit = true; form.title = `Edit ${g.name}`; return renderForm(); }
     if (hit('[data-act="delete"]')) {
       GR = GR.filter(x => x.uid !== form.uid); if (S.inUse === form.uid) useGuardrail(""); picked = null; save(); renderChatRows(); return closeForm();
@@ -1757,13 +1774,16 @@ function blankAdvanced() {
   g.grounding = { grounding: { enabled: false, threshold: 0.7, action: "BLOCK" }, relevance: { enabled: false, threshold: 0.7, action: "BLOCK" } };
   return g;
 }
-function openWizard() { wiz = { step: 1, draft: blankAdvanced(), error: "", seen: new Set([1]) }; form = null; renderDetails(); scrollTo(0, 0); }
+function openWizard(g, step = 1) {   // g: an existing Advanced create guardrail to edit; none: a new one
+  wiz = { step, draft: g ? JSON.parse(JSON.stringify(g)) : blankAdvanced(), uid: g?.uid || null, error: "", seen: new Set(g ? [1, 2, 3, 4, 5, 6, 7, 8] : [1]) };
+  form = null; renderDetails(); scrollTo(0, 0);
+}
 function wizCheck(step) {   // what must be right before the next step
   const d = wiz.draft;
   if (step === 1) {
     if (!d.name.trim()) return "Enter a name.";
     if (!/^[A-Za-z0-9_-]{1,50}$/.test(d.name.trim())) return "The name can have a-z, A-Z, 0-9, _ and -, and up to 50 characters.";
-    if (GR.some(x => x.name === d.name.trim())) return `A guardrail with the name ${d.name.trim()} exists. Use another name.`;
+    if (GR.some(x => x.name === d.name.trim() && x.uid !== wiz.uid)) return `A guardrail with the name ${d.name.trim()} exists. Use another name.`;
     if (!d.blockedInput.trim()) return "Enter a message for blocked prompts.";
   }
   return "";
@@ -1775,8 +1795,9 @@ function wizGo(step) {
 }
 function wizCreate() {
   const e = wizCheck(1); if (e) { wiz.error = e; wiz.step = 1; return renderWizard(); }
-  const d = wiz.draft; d.name = d.name.trim(); d.description = d.description.trim(); d.created = d.updated = Date.now();
-  GR.unshift(d); useGuardrail(d.uid); picked = d.uid; save(); wiz = null; renderDetails(); renderChatRows();
+  const d = wiz.draft; d.name = d.name.trim(); d.description = d.description.trim(); d.updated = Date.now();
+  if (wiz.uid) { GR[GR.findIndex(x => x.uid === wiz.uid)] = d; picked = d.uid; save(); wiz = null; openForm(d, d.uid, d.name); renderChatRows(); return; }
+  d.created = d.updated; GR.unshift(d); useGuardrail(d.uid); picked = d.uid; save(); wiz = null; renderDetails(); renderChatRows();
 }
 function wizStep1(d) {
   const same = d.blockedSame ?? (!d.blockedOutput || d.blockedOutput === d.blockedInput);
@@ -2027,17 +2048,49 @@ function wizStep6(d) {
     ${gCard(c, "grounding", "Grounding", "Check that the answer is correct and based on the reference source. Answers below the threshold are blocked.", "The confidence that the answer is supported by the source. An answer with a lower score than the threshold fails.", "Contextual grounding action")}
     ${gCard(c, "relevance", "Relevance", "Check that the answer is relevant to your question. Answers below the threshold are blocked.", "The confidence that the answer addresses your question. An answer with a lower score than the threshold fails.", "Relevance action")}`;
 }
+
+// Step 7: Automated Reasoning, explained only. Bedrock checks answers against a formal logic policy built from documents.
+function wizStep7() {
+  return `<h3>Add Automated Reasoning check - <i>optional</i></h3>
+    <p class="lede2">Use formal logic to find and explain wrong statements in an answer.</p>
+    <div class="fcard"><h4>Automated Reasoning options</h4>
+      <p class="sub2">On Amazon Bedrock, you first build an Automated Reasoning policy from your documents, such as an HR policy: the rules become formal logic. The check then translates each answer into logic and proves it valid or invalid against the rules, with an explanation. It runs in Detect mode only: it gives feedback, and does not block.</p>
+      <label class="check on" style="opacity:.55"><input type="checkbox" role="switch" disabled><span class="sw"></span> Enable Automated Reasoning policy</label>
+      <div class="note-box2">LM Trace does not have this check. It needs a logic solver and a tool that turns documents into rules, which is a project of its own. The step is here so that the wizard matches Bedrock. The grounding check in step 6 is the closest check that LM Trace has: it asks whether the answer is supported by a source.</div></div>`;
+}
+// Step 8 (and the read-only view of an Advanced create guardrail): every step, read only, each with Edit.
+const pill = on => on ? '<span class="badge blue">Enabled</span>' : '<span class="badge">Disabled</span>';
+const kv = (k, v) => `<div><span class="kk">${k}</span><span class="vv">${v}</span></div>`;
+const actTxt = s => s.enabled ? `${LVp(s.action)}${s.strength ? ` · ${LV(s.strength)}` : ""}` : "—";
+function roTable(head, rows) { return rows.length ? `<div class="tbl-wrap"><table class="res"><thead><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>` : `<p class="hint-s" style="margin:0">None.</p>`; }
+function reviewHtml(d, editAttr) {
+  const c = d.contentFilters, harmfulOn = c.enabled && G.CATEGORIES.some(k => G.side(c[k], "INPUT").enabled || G.side(c[k], "OUTPUT").enabled);
+  const paOn = c.enabled && G.side(c.PROMPT_ATTACK, "INPUT").enabled, w = d.wordFilters, pr = w.profanityRule || {}, gr = d.grounding || {};
+  const sec = (k, title, body) => `<div class="rv-sec"><div class="rv-hd"><h4>Step ${k}: ${title}</h4><button type="button" class="btn ghost small" ${editAttr}="${k}">Edit</button></div>${body}</div>`;
+  return sec(1, "Provide guardrail details", `<div class="fcard"><div class="kv2">${kv("Name", esc(d.name || "—"))}${kv("Description", esc(d.description || "—"))}${kv("Messaging shown for blocked prompts", esc(d.blockedInput))}${kv("Messaging shown for blocked responses", esc(d.blockedOutput || d.blockedInput))}</div></div>`)
+    + sec(2, "Configure content filters", `<div class="fcard"><h4>Harmful categories</h4><div class="kv2">${kv("Prompt filters", pill(harmfulOn && G.CATEGORIES.some(k => G.side(c[k], "INPUT").enabled)))}${kv("Response filters", pill(harmfulOn && G.CATEGORIES.some(k => G.side(c[k], "OUTPUT").enabled)))}
+        ${G.CATEGORIES.map(k => kv(`${G.CATEGORY_NAME[k]} filter for prompts`, c.enabled ? actTxt(G.side(c[k], "INPUT")) : "—") + kv(`${G.CATEGORY_NAME[k]} filter for responses`, c.enabled ? actTxt(G.side(c[k], "OUTPUT")) : "—")).join("")}</div></div>
+      <div class="fcard"><h4>Prompt attacks</h4><div class="kv2">${kv("Prompt attack filter", pill(paOn))}${kv("Action and threshold", paOn ? actTxt(G.side(c.PROMPT_ATTACK, "INPUT")) : "—")}</div></div>`)
+    + sec(3, "Configure denied topics", `<div class="fcard"><h4>Denied topics (${d.deniedTopics.topics.length})</h4>${roTable(["Name", "Definition", "Sample phrases", "Input action", "Output action"], d.deniedTopics.topics.map(t => [esc(t.name), esc(t.definition), esc((t.examples || []).join(" · ") || "—"), sideTxt(t, "INPUT"), sideTxt(t, "OUTPUT")]))}</div>`)
+    + sec(4, "Add word filters", `<div class="fcard"><h4>Profanity filter</h4><div class="kv2">${kv("Profanity filter", pill(w.enabled && w.profanity))}${kv("Input and output", w.profanity ? `${sideTxt(pr, "INPUT")} · ${sideTxt(pr, "OUTPUT")}` : "—")}</div></div>
+      <div class="fcard"><h4>Words and phrases (${(w.words || []).length})</h4>${roTable(["No.", "Word or phrase", "Input action", "Output action"], (w.words || []).map((x, i) => typeof x === "string" ? [i + 1, esc(x), "Block", "Block"] : [i + 1, esc(x.text), sideTxt(x, "INPUT"), sideTxt(x, "OUTPUT")]))}</div>`)
+    + sec(5, "Add sensitive information filters", `<div class="fcard"><h4>PII types (${d.pii.types.length})</h4>${roTable(["PII type", "Input action", "Output action"], d.pii.types.map(x => [esc(G.piiName(x.type)), sideTxt(x, "INPUT"), sideTxt(x, "OUTPUT")]))}</div>
+      <div class="fcard"><h4>Regex patterns (${(d.pii.regex || []).length})</h4>${roTable(["Name", "Regex pattern", "Input action", "Output action", "Description"], (d.pii.regex || []).map(x => [esc(x.name), `<code>${esc(x.pattern)}</code>`, sideTxt(x, "INPUT"), sideTxt(x, "OUTPUT"), esc(x.description || "—")]))}</div>`)
+    + sec(6, "Add contextual grounding check", `<div class="fcard"><div class="kv2">${kv("Grounding check", pill(gr.grounding?.enabled) + (gr.grounding?.enabled ? ` · threshold ${gr.grounding.threshold} · ${LVa(gr.grounding.action)}` : ""))}${kv("Relevance check", pill(gr.relevance?.enabled) + (gr.relevance?.enabled ? ` · threshold ${gr.relevance.threshold} · ${LVa(gr.relevance.action)}` : ""))}</div></div>`)
+    + sec(7, "Add Automated Reasoning check", `<div class="fcard"><div class="kv2">${kv("Policy enabled", pill(false) + " · not available in LM Trace")}</div></div>`);
+}
+function wizStep8(d) { return `<h3>Review and create</h3>${reviewHtml(d, "data-wstep")}`; }
 function renderWizard() {
   const d = wiz.draft, n = wiz.step;
   const steps = WSTEPS.map(([t, opt], i) => { const k = i + 1;
     return `<li class="${k === n ? "cur" : wiz.seen.has(k) ? "done" : ""}"><span class="dot"></span><button type="button" data-wstep="${k}"${k === n ? ' aria-current="step"' : ""}><span class="n">Step ${k}${opt ? " - <i>optional</i>" : ""}</span><span class="t">${t}</span></button></li>`; }).join("");
-  const body = n === 1 ? wizStep1(d) : n === 2 ? wizStep2(d) : n === 3 ? wizStep3(d) : n === 4 ? wizStep4(d) : n === 5 ? wizStep5(d) : n === 6 ? wizStep6(d)
+  const body = n === 1 ? wizStep1(d) : n === 2 ? wizStep2(d) : n === 3 ? wizStep3(d) : n === 4 ? wizStep4(d) : n === 5 ? wizStep5(d) : n === 6 ? wizStep6(d) : n === 7 ? wizStep7() : n === 8 ? wizStep8(d)
     : `<h3>${WSTEPS[n - 1][0]}${WSTEPS[n - 1][1] ? " - <i>optional</i>" : ""}</h3><div class="soon">This step comes in the next build step.</div>`;
   $("grWiz").innerHTML = `<div class="wiz"><ol class="wsteps" aria-label="Steps">${steps}</ol><div class="wbody">${body}
     <div class="wfoot"><span class="error">${esc(wiz.error)}</span><button type="button" class="btn ghost" data-wact="cancel">Cancel</button>
-      ${n > 1 && n < 8 ? '<button type="button" class="btn ghost" data-wact="skip">Skip to Review and create</button>' : ""}
+      ${n > 1 && n < 7 ? '<button type="button" class="btn ghost" data-wact="skip">Skip to Review and create</button>' : ""}
       ${n > 1 ? '<button type="button" class="btn ghost" data-wact="prev">Previous</button>' : ""}
-      ${n < 8 ? '<button type="button" class="btn" data-wact="next">Next</button>' : '<button type="button" class="btn" data-wact="create">Create guardrail</button>'}</div></div></div>`;
+      ${n < 8 ? '<button type="button" class="btn" data-wact="next">Next</button>' : `<button type="button" class="btn" data-wact="create">${wiz.uid ? "Save" : "Create guardrail"}</button>`}</div></div></div>`;
   document.querySelectorAll("#grWiz textarea.input").forEach(t => fit(t, 200));
 }
 $("grWiz").addEventListener("input", e => { const t = e.target; if (!wiz) return;
@@ -2093,7 +2146,7 @@ $("grWiz").addEventListener("click", e => {
   if (ww === "delete" && wiz.wsel?.size) { const W = wiz.draft.wordFilters; W.words = W.words.filter((_, i) => !wiz.wsel.has(i)); wiz.wsel = new Set(); return renderWizard(); }
   if (wt === "edit" && wiz.sel?.size === 1) return openTopicDlg([...wiz.sel][0]);
   if (wt === "delete" && wiz.sel?.size) { wiz.draft.deniedTopics.topics = wiz.draft.deniedTopics.topics.filter((_, i) => !wiz.sel.has(i)); wiz.sel = new Set(); return renderWizard(); }
-  if (a === "cancel") { wiz = null; renderDetails(); }
+  if (a === "cancel") { const back = wiz.uid; wiz = null; if (back) openForm(byUid(back), back, byUid(back).name); else renderDetails(); }
   else if (a === "next") wizGo(wiz.step + 1);
   else if (a === "prev") wizGo(wiz.step - 1);
   else if (a === "skip") wizGo(8);
