@@ -777,12 +777,12 @@
   .wiz { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 24px; padding: 18px; }
   .wsteps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; align-content: start; }
   .wsteps li { position: relative; padding: 0 0 18px 26px; }
-  .wsteps li::before { content: ""; position: absolute; left: 6px; top: 22px; bottom: 0; width: 1px; background: var(--line); }
+  .wsteps li::before { content: ""; position: absolute; left: 6px; top: 22px; bottom: -22px; width: 1px; background: var(--stone-2); z-index: 0; }   /* from this dot to the next one */
   .wsteps li:last-child::before { display: none; }
   .wsteps button { border: 0; background: none; padding: 0; text-align: left; cursor: pointer; font: inherit; color: var(--ink-2); display: grid; gap: 1px; }
   .wsteps .n { font-size: 12px; color: var(--ink-3); } .wsteps .n i { font-style: italic; }
   .wsteps .t { font-size: 13.5px; }
-  .wsteps .dot { position: absolute; left: 0; top: 16px; width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid var(--stone-2); background: var(--field); }
+  .wsteps .dot { z-index: 1; position: absolute; left: 0; top: 16px; width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid var(--stone-2); background: var(--field); }
   .wsteps li.done .dot { background: var(--ink-3); border-color: var(--ink-3); }
   .wsteps li.cur .dot { border: 2px solid var(--primary); box-shadow: inset 0 0 0 2px var(--field); background: var(--primary); }
   .wsteps li.cur .t { color: var(--primary); font-weight: 600; }
@@ -808,6 +808,9 @@
   .ioc select.field { width: 100%; min-width: 0; height: 34px; font-size: 13.5px; font-weight: 400; }
   .phr { display: grid; grid-template-columns: minmax(0, 1fr) 30px; gap: 6px; align-items: center; }
   .wtbl .res select.field { min-width: 100px; height: 32px; font-size: 13px; }
+  .thr { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; } .thr-r { flex: 1 1 320px; max-width: 520px; display: grid; gap: 4px; }
+  .thr-r input[type=range] { width: 100%; } .thr-l { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-3); } .thr-l span:last-child { text-align: right; }
+  .thr input[type=number] { width: 90px; height: 34px; font-size: 14px; } .thr .btn { height: 34px; }
   .soon { border: 1px dashed var(--line); border-radius: 10px; padding: 18px; color: var(--ink-3); font-size: 14px; }
   @media (max-width: 900px) { .wiz { grid-template-columns: 1fr; } }
   .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
@@ -970,6 +973,13 @@
           <label for="decModel">Decision model</label><select id="decModel" class="field"></select>
           <span class="small-note" id="decNote"></span>
         </div>
+      </details>
+    </div>
+    <div class="opts sysrow" id="refRow" hidden>
+      <details class="opt" id="optRef">
+        <summary><span class="chev"></span><span class="opt-title">Reference source</span><span class="opt-state" id="stRef"></span></summary>
+        <div class="opt-body"><div class="lbl-s">The text that the answer must be based on. The grounding check compares the answer with it.</div>
+          <div class="input-wrap"><textarea id="refSrc" class="input" rows="3" placeholder="Paste the reference source, for example a policy or a product page."></textarea></div></div>
       </details>
     </div>
     <div class="opts sysrow">
@@ -1332,17 +1342,26 @@ function useGuardrail(uid) {
   S.inUse = uid; keep();
   if (byUid(uid)) { S.system = byUid(uid).system ?? ""; keep(); systemBox.set(S.system); }
 }
-function policiesOn(x) {
-  return ROWS.filter(([k]) => x[k].enabled && (k !== "deniedTopics" || x.deniedTopics.topics.length) && (k !== "pii" || x.pii.types.length)).length;
+function policiesOn(x) {   // the policies that check something
+  const w = x.wordFilters, c = x.contentFilters;
+  return [c.enabled && G.questions({ contentFilters: c }, "INPUT").length + G.questions({ contentFilters: c }, "OUTPUT").length > 0,
+    x.deniedTopics.enabled && x.deniedTopics.topics.length > 0,
+    w.enabled && (w.profanity || (w.words || []).length > 0),
+    x.pii.enabled && (x.pii.types.length + (x.pii.regex || []).length) > 0,
+    !!x.grounding?.grounding?.enabled, !!x.grounding?.relevance?.enabled].filter(Boolean).length;
 }
 function renderChatRows() {
   const x = cur(), n = x ? policiesOn(x) : 0;
+  const gOn = !!(x?.grounding?.grounding?.enabled || x?.grounding?.relevance?.enabled);
+  $("refRow").hidden = !gOn;
+  $("stRef").textContent = S.refSrc?.trim() ? S.refSrc.trim().split("\n")[0].slice(0, 80) : (x?.grounding?.grounding?.enabled ? "Empty: the grounding check is skipped" : "Not needed for relevance");
   $("stGuard").textContent = x ? `${x.name} · ${n} ${n === 1 ? "policy" : "policies"} on` : "None · each message goes to the model unchecked";
   $("grPick").innerHTML = `<option value="">None</option>` + GR.map(g => `<option value="${g.uid}"${g.uid === x?.uid ? " selected" : ""}>${esc(g.name)}</option>`).join("");
   const dm = S.decisionModel;
   $("decNote").textContent = !dm ? "Load OpenJev Flash 9B in LM Studio for calibrated yes/no answers." : Composer.isLoaded(dm) ? "" : "Not loaded: LM Studio loads it at the first check.";
   renderStarters();
 }
+$("refSrc").oninput = e => { S.refSrc = e.target.value; fit(e.target, 240); keep(); renderChatRows(); };
 $("grPick").onchange = e => { useGuardrail(e.target.value); renderList(); renderChatRows(); };
 function renderStarters() {
   const t = tplOf(cur()) || G.TEMPLATES[0];
@@ -1486,17 +1505,18 @@ function newChat() {
 
 // ---- One check (input or output): word filters (code), PII (Presidio), then one question per policy (decision model).
 // check.rows: { who, name, wait, meta, body, cls }. The rows appear one by one while the check runs.
-async function runCheck(g, source, text, check, signal) {
+async function runCheck(g, source, text, check, signal, ctx = {}) {
   const t0 = Date.now(), draw = () => renderChat();
-  const words = G.wordCheck(g, text);
-  if (g.wordFilters.enabled) check.rows.push({ who: "Code", name: "Word filters", meta: words.length ? `${plural(words.length, "match", "matches")} → Block` : "no match",
-    body: words.length ? `<p>${words.map(w => `<code>${esc(w.text)}</code>`).join(" ")}</p>` : "", cls: words.length ? "bad" : "" });
+  const words = G.wordCheck(g, text, source);
+  if (g.wordFilters.enabled) check.rows.push({ who: "Code", name: "Word filters", meta: words.length ? `${plural(words.length, "match", "matches")} → ${words.some(w => w.blocked) ? "Block" : "Detect"}` : "no match",
+    body: words.length ? `<p>${words.map(w => `<code>${esc(w.text)}</code> ${w.blocked ? "Block" : "Detect"}`).join(" · ")}</p>` : "", cls: words.some(w => w.blocked) ? "bad" : "" });
   let pii = { items: [], text };
-  if (g.pii.enabled && g.pii.types.length) {
-    const r = { who: "Presidio", name: "Sensitive information (PII)", wait: true }; check.rows.push(r); draw();
+  if (g.pii.enabled && (g.pii.types.length || g.pii.regex?.length)) {
+    // PII types: Presidio on the server. Regex patterns: code in guardrail.js (they run even without PII types).
+    const r = { who: g.pii.types.length ? "Presidio" : "Code", name: "Sensitive information (PII)", wait: true }; check.rows.push(r); draw();
     try {
-      const j = await post("/pii", { text, types: g.pii.types.map(x => x.type) }, signal);
-      pii = G.piiCheck(g, text, j.findings);
+      const j = g.pii.types.length ? await post("/pii", { text, types: g.pii.types.map(x => x.type) }, signal) : { findings: [], ms: 0 };
+      pii = G.piiCheck(g, text, j.findings, source);
       Object.assign(r, { wait: false, meta: pii.items.length ? pii.items.map(x => `${G.piiName(x.type)} → ${x.action[0] + x.action.slice(1).toLowerCase()}`).join(" · ") : `none found · ${Math.round(j.ms)} ms`,
         body: pii.items.length ? `<p class="lbl">Found on this machine, before the chat model sees it</p><pre class="raw">${pii.items.map(x => `${x.type}  "${x.text}"  score ${x.score}  → ${x.action}`).join("\n")}</pre>` : "",
         cls: pii.items.some(x => x.blocked) ? "bad" : "" });
@@ -1521,6 +1541,17 @@ async function runCheck(g, source, text, check, signal) {
         + `<p>Letter ${esc(d.token || "?")} · log prob A ${d.raw.A ?? "—"} · B ${d.raw.B ?? "—"} · P(yes) ${d.pYes.toFixed(3)} · confidence ${lvl}${q.strength ? ` · threshold ${q.strength[0] + q.strength.slice(1).toLowerCase()}` : " · counts from Medium"}</p>` });
     draw();
   }
+  if (source === "OUTPUT") for (const q of G.groundQuestions(g, { source: ctx.ref || "", query: ctx.query || "", answer: text })) {
+    const r = { who: "Decision model", name: q.name, wait: true }; check.rows.push(r); draw();
+    const body = G.decisionRequest(S.decisionModel, q.state, q.question);
+    const d = G.readDecision(await post("/v1/chat/completions", body, signal)); stats.decisions++;
+    if (d.error) { Object.assign(r, { wait: false, meta: "no answer", body: `<p>${esc(d.error)}</p>`, cls: "bad" }); continue; }
+    const j = G.judgeScore(q, d.pYes); judged.push(j);
+    Object.assign(r, { wait: false, meta: `score ${d.pYes.toFixed(2)} ${j.detected ? "<" : "≥"} ${q.threshold.toFixed(2)}${j.blocked ? " → Block" : j.detected ? " → Detect" : ""}`, cls: j.blocked ? "bad" : "",
+      body: `<p class="lbl">Question</p><pre class="raw">${esc(body.messages[0].content)}</pre><p>Score = P(yes) ${d.pYes.toFixed(3)} · threshold ${q.threshold.toFixed(2)}: a lower score fails.</p>` });
+    draw();
+  }
+  if (source === "OUTPUT" && g.grounding?.grounding?.enabled && !(ctx.ref || "").trim()) check.rows.push({ who: "Harness", name: "Grounding", meta: "skipped: no reference source", cls: "" });
   const out = G.decide(g, source, text, { words, pii, judged });
   stats.checks += check.rows.length; if (out.blocked) stats.blocked++; else if (out.masked) stats.masked++;
   check.out = out; check.ms = Date.now() - t0;
@@ -1553,7 +1584,7 @@ async function runTurn(text) {
   let shown = t.answer;
   if (g) {
     t.output = { rows: [] };
-    const d = await runCheck(g, "OUTPUT", t.answer, t.output, ctrl.signal);
+    const d = await runCheck(g, "OUTPUT", t.answer, t.output, ctrl.signal, { ref: S.refSrc || "", query: text });
     shown = d.text; if (d.blocked) t.where = "output"; else if (d.masked || t.input?.out?.masked) t.where = "masked";
   }
   history.push({ role: "assistant", content: shown });
@@ -1971,11 +2002,33 @@ function confirmRegex() {
   if (dlg.i == null) list.push(t); else list[dlg.i] = t;
   dlg = null; $("grDlg").close(); wiz.rsel = new Set(); renderWizard();
 }
+
+// Step 6: contextual grounding. Grounding (the answer is supported by the reference source) and relevance (it answers the
+// question), each with a threshold: a score below it blocks or detects. The decision model gives the score.
+const GACT = [["BLOCK", "Block"], ["DETECT", "Detect (no action)"]];
+function gCard(c, key, title, what, thrText, actName) {
+  const x = c[key];
+  return `<div class="fcard"><h4>${title}</h4><p class="sub2">${what}</p>
+    ${swLabel(`data-wg="${key}"`, x.enabled, `Enable ${title.toLowerCase()} check`)}
+    ${x.enabled ? `<div class="frow2"><span class="lb">${title} score threshold</span><span class="hint-s">${thrText} A higher threshold blocks more answers.</span>
+      <div class="thr"><div class="thr-r"><input type="range" min="0" max="0.99" step="0.01" value="${x.threshold}" data-wgt="${key}" aria-label="${title} score threshold" style="--fill:${(x.threshold / 0.99 * 100).toFixed(1)}%">
+        <div class="thr-l"><span>0<br><i>(blocks nothing)</i></span><span>0.99<br><i>(blocks almost everything)</i></span></div></div>
+        <input class="field" type="number" min="0" max="0.99" step="0.01" value="${x.threshold}" data-wgn="${key}" aria-label="${title} score threshold value">
+        <button type="button" class="btn ghost small" data-wgr="${key}">Reset</button></div></div>
+    <div class="frow2"><span class="lb">${actName}</span><span class="hint-s">What the guardrail does when the check fails.</span>${sel(`data-wga="${key}" aria-label="${actName}"`, GACT, x.action)}</div>` : ""}</div>`;
+}
+function wizStep6(d) {
+  const c = d.grounding;
+  return `<h3>Add contextual grounding check - <i>optional</i></h3>
+    <p class="lede2">Check that the chatbot's answer is grounded in a reference source and relevant to your question, to catch made-up answers (hallucinations). The decision model scores each check from 0 to 1. In the Chat tab, paste the reference source in the Reference source row.</p>
+    ${gCard(c, "grounding", "Grounding", "Check that the answer is correct and based on the reference source. Answers below the threshold are blocked.", "The confidence that the answer is supported by the source. An answer with a lower score than the threshold fails.", "Contextual grounding action")}
+    ${gCard(c, "relevance", "Relevance", "Check that the answer is relevant to your question. Answers below the threshold are blocked.", "The confidence that the answer addresses your question. An answer with a lower score than the threshold fails.", "Relevance action")}`;
+}
 function renderWizard() {
   const d = wiz.draft, n = wiz.step;
   const steps = WSTEPS.map(([t, opt], i) => { const k = i + 1;
     return `<li class="${k === n ? "cur" : wiz.seen.has(k) ? "done" : ""}"><span class="dot"></span><button type="button" data-wstep="${k}"${k === n ? ' aria-current="step"' : ""}><span class="n">Step ${k}${opt ? " - <i>optional</i>" : ""}</span><span class="t">${t}</span></button></li>`; }).join("");
-  const body = n === 1 ? wizStep1(d) : n === 2 ? wizStep2(d) : n === 3 ? wizStep3(d) : n === 4 ? wizStep4(d) : n === 5 ? wizStep5(d)
+  const body = n === 1 ? wizStep1(d) : n === 2 ? wizStep2(d) : n === 3 ? wizStep3(d) : n === 4 ? wizStep4(d) : n === 5 ? wizStep5(d) : n === 6 ? wizStep6(d)
     : `<h3>${WSTEPS[n - 1][0]}${WSTEPS[n - 1][1] ? " - <i>optional</i>" : ""}</h3><div class="soon">This step comes in the next build step.</div>`;
   $("grWiz").innerHTML = `<div class="wiz"><ol class="wsteps" aria-label="Steps">${steps}</ol><div class="wbody">${body}
     <div class="wfoot"><span class="error">${esc(wiz.error)}</span><button type="button" class="btn ghost" data-wact="cancel">Cancel</button>
@@ -1985,6 +2038,7 @@ function renderWizard() {
   document.querySelectorAll("#grWiz textarea.input").forEach(t => fit(t, 200));
 }
 $("grWiz").addEventListener("input", e => { const t = e.target; if (!wiz) return;
+  if (t.dataset.wgt) { const k = t.dataset.wgt; wiz.draft.grounding[k].threshold = +t.value; t.style.setProperty("--fill", (+t.value / 0.99 * 100).toFixed(1) + "%"); const n = $("grWiz").querySelector(`[data-wgn="${k}"]`); if (n) n.value = t.value; return; }
   if (t.dataset.ffind) { const k = t.dataset.ffind; wiz[k] = t.value; renderWizard(); const f = $("grWiz").querySelector(`[data-ffind="${k}"]`); f.focus(); f.setSelectionRange(f.value.length, f.value.length); return; }
   if (t.hasAttribute("data-wwfind")) { wiz.wfind = t.value; renderWizard(); const f = $("grWiz").querySelector("[data-wwfind]"); f.focus(); f.setSelectionRange(f.value.length, f.value.length); return; }
   if (t.hasAttribute("data-wfind")) { wiz.find = t.value; renderWizard(); const f = $("grWiz").querySelector("[data-wfind]"); f.focus(); f.setSelectionRange(f.value.length, f.value.length); return; }
@@ -2001,6 +2055,10 @@ $("grWiz").addEventListener("change", e => { const t = e.target; if (!wiz) retur
     f.text().then(txt => { const r = addWords(txt.split(/[\n,]/)); wiz.wmsg = `${f.name}: ${r.added} added${r.bad ? `, ${r.bad} skipped (more than 3 words or 100 characters)` : ""}.`; renderWizard(); });
     return;
   }
+  const Gc = wiz.draft.grounding;
+  if (t.dataset.wg) { Gc[t.dataset.wg].enabled = t.checked; return renderWizard(); }
+  if (t.dataset.wga) { Gc[t.dataset.wga].action = t.value; return; }
+  if (t.dataset.wgn) { const v = Math.min(0.99, Math.max(0, +t.value || 0)); Gc[t.dataset.wgn].threshold = Math.round(v * 100) / 100; return renderWizard(); }
   if (t.dataset.psel != null) { const i = +t.dataset.psel; t.checked ? wiz.psel.add(i) : wiz.psel.delete(i); return renderWizard(); }
   if (t.dataset.rsel != null) { const i = +t.dataset.rsel; t.checked ? wiz.rsel.add(i) : wiz.rsel.delete(i); return renderWizard(); }
   if (t.dataset.wwsel != null) { const i = +t.dataset.wwsel; t.checked ? wiz.wsel.add(i) : wiz.wsel.delete(i); return renderWizard(); }
@@ -2019,6 +2077,7 @@ $("grWiz").addEventListener("click", e => {
   if (st) return wizGo(+st.dataset.wstep);
   const wt = e.target.closest("[data-wt]")?.dataset.wt;
   if (wt === "add") return openTopicDlg(null);
+  const wgr = e.target.closest("[data-wgr]")?.dataset.wgr; if (wgr) { wiz.draft.grounding[wgr].threshold = 0.7; return renderWizard(); }
   const wp = e.target.closest("[data-wp]")?.dataset.wp, wr = e.target.closest("[data-wr]")?.dataset.wr;
   if (wp === "add") return openPiiDlg(null);
   if (wp === "edit" && wiz.psel?.size === 1) return openPiiDlg([...wiz.psel][0]);
@@ -2095,6 +2154,7 @@ $("theme").onclick = () => { const v = document.documentElement.dataset.theme ==
 
 if (!TOK_STEPS.includes(S.maxTokens)) S.maxTokens = 1500;
 renderSampling(); renderChat();
+$("refSrc").value = S.refSrc || "";
 setTab(S.tab === "details" ? "details" : "chat");
 loadGuardrails().then(() => { loadModels(); loadPii(); });
 </script>
