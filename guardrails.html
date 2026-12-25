@@ -737,8 +737,15 @@
   .more-menu .danger-item { color: var(--danger); }
   .perm-menu button[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
   .perm-menu button[aria-disabled="true"]:hover { background: transparent; }
-  .srv-bd { padding: 6px 16px 6px 104px; }
-  .srv-bd.edit { padding-left: 16px; }
+  .srv-bd { padding: 8px 14px 12px; display: grid; gap: 4px; }
+  .srv-bd.edit { padding: 6px 16px; display: block; }
+  .ml-th { font: 600 12px var(--sans); color: var(--ink-3); text-transform: uppercase; letter-spacing: .05em; padding: 4px 0; }
+  .pl { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 4px 0; font-size: 13px; }
+  .pl .pn { color: var(--ink); font-weight: 500; flex: none; min-width: 120px; }
+  .pl .ps { color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .pl.off .pn { color: var(--ink-3); }
+  .ml-note { color: var(--ink-3); font-size: 12.5px; line-height: 1.5; padding: 6px 0 0; border-top: 1px solid var(--paper-2); margin-top: 4px; }
+  .ml-note b { color: var(--ink-2); font-weight: 500; }
   .tv-row { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; padding: 11px 0; align-items: start; }
   .tv-row + .tv-row { border-top: 1px solid var(--paper-2); }
   .tv-lbl { font-size: 13px; font-weight: 500; color: var(--ink-2); display: inline-flex; gap: 6px; align-items: center; min-height: 20px; }
@@ -1024,14 +1031,6 @@ const ACTIONS = [["BLOCK", "Block"], ["DETECT", "Detect"]];
 const PII_ACTIONS = [["BLOCK", "Block"], ["MASK", "Mask"], ["DETECT", "Detect"]];
 const STRENGTHS = [["NONE", "None"], ["LOW", "Low"], ["MEDIUM", "Medium"], ["HIGH", "High"]];
 const LEVEL = { NONE: "None", LOW: "Low", MEDIUM: "Medium", HIGH: "High" };
-const TIPS = {
-  contentFilters: "Checked by the decision model: one yes/no question per category.&#10;Block|Replaces the text with the blocked message.&#10;Detect|Only shows the result in the trace.&#10;Threshold|High blocks even a LOW confidence, Medium blocks MEDIUM and HIGH, Low blocks HIGH only, None turns the category off.&#10;Prompt attack|Checked on your message only.",
-  deniedTopics: "Checked by the decision model, with the name, the definition and the sample phrases. A topic counts from MEDIUM confidence.",
-  wordFilters: "Checked by code: whole words and phrases (up to 3 words), not case-sensitive.",
-  pii: "Checked by Presidio on this machine: patterns with check digits, and a language model for names. A score of 0.4 and up counts.&#10;Block|Replaces the text with the blocked message.&#10;Mask|Replaces the item with its type, such as {EMAIL}.&#10;Detect|Only shows the item in the trace.",
-  blocked: "The text that replaces a blocked message or answer.",
-};
-const info = (title, key) => `<span class="info sm" tabindex="0" data-tip-title="${title}" data-tip="${TIPS[key]}">i</span>`;
 const sw = (key, on, label) => `<label class="on" title="${on ? "On" : "Off"}"><input type="checkbox" role="switch" data-en="${key}"${on ? " checked" : ""} aria-label="${label}"><span class="sw"></span></label>`;
 const lines = v => v.split("\n").map(x => x.trim()).filter(Boolean);
 
@@ -1051,8 +1050,8 @@ function summary(g, key) {
 }
 const ROWS = [["contentFilters", "Content filters"], ["deniedTopics", "Denied topics"], ["wordFilters", "Word filters"], ["pii", "PII"]];
 function viewBody(g) {
-  return ROWS.map(([k, t]) => `<div class="tv-row"><span class="tv-lbl">${t}${info(t, k)}</span><div class="tv-val">${sw(k, g[k].enabled, t)}<span class="grow${g[k].enabled ? "" : " off-txt"}">${esc(summary(g, k))}</span></div></div>`).join("")
-    + `<div class="tv-row"><span class="tv-lbl">Blocked message${info("Blocked message", "blocked")}</span><div class="tv-val"><span class="grow">${esc(g.blockedInput)}</span></div></div>`;
+  return `<div class="ml-th">Policies</div>` + ROWS.map(([k, t]) => `<div class="pl${g[k].enabled ? "" : " off"}" title="${esc(summary(g, k))}">${sw(k, g[k].enabled, t)}<span class="pn">${t}</span><span class="ps">${esc(summary(g, k))}</span></div>`).join("")
+    + `<div class="ml-note"><b>Blocked message</b> · ${esc(g.blockedInput)}</div>`;
 }
 
 // The fields, in edit mode
@@ -1088,11 +1087,11 @@ function piiEdit(g) {
 }
 function editBody(g) {
   const same = !g.blockedOutput || g.blockedOutput === g.blockedInput;
-  const row = (k, t, body) => `<div class="tv-row"><span class="tv-lbl">${t}${info(t, k)}</span><div class="tv-val">${sw(k, g[k].enabled, t)}<div class="grow">${body}</div></div></div>`;
+  const row = (k, t, body) => `<div class="tv-row"><span class="tv-lbl">${t}</span><div class="tv-val">${sw(k, g[k].enabled, t)}<div class="grow">${body}</div></div></div>`;
   return `<div class="tv-row"><span class="tv-lbl">Name</span><div class="tv-val"><div class="grow"><input class="field" data-name value="${esc(g.name)}" maxlength="50" spellcheck="false" aria-label="Name"></div></div></div>`
     + row("contentFilters", "Content filters", contentEdit(g)) + row("deniedTopics", "Denied topics", topicsEdit(g))
     + row("wordFilters", "Word filters", wordsEdit(g)) + row("pii", "PII", piiEdit(g))
-    + `<div class="tv-row"><span class="tv-lbl">Blocked message${info("Blocked message", "blocked")}</span><div class="tv-val"><div class="grow">
+    + `<div class="tv-row"><span class="tv-lbl">Blocked message</span><div class="tv-val"><div class="grow">
       <textarea class="input" rows="1" data-blk="in" maxlength="500" aria-label="Message for blocked messages">${esc(g.blockedInput)}</textarea>
       <label class="check"><input type="checkbox" data-blk-same${same ? " checked" : ""}> Same message for blocked answers</label>
       ${same ? "" : `<textarea class="input" rows="1" data-blk="out" maxlength="500" aria-label="Message for blocked answers">${esc(g.blockedOutput)}</textarea>`}</div></div></div>`;
