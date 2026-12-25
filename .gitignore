@@ -52,3 +52,6 @@ eval-runs/
 a2a-token.json
 # The settings of that agent (Settings page): its model.
 a2a-agent.json
+
+# The Tokenizer page: its archived runs.
+token-runs/

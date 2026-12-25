@@ -56,7 +56,8 @@ LISTS = {k: os.path.join(ROOT, k.strip("/") + ".json") for k in ("/prompts", "/s
 CHATS = os.path.join(ROOT, "chats")
 # Saved chats of the MCP page: the same format, in their own folder.
 CHAT_STORES = {"/chats/": CHATS, "/mcp-chats/": os.path.join(ROOT, "mcp-chats"), "/skill-chats/": os.path.join(ROOT, "skill-chats"),
-               "/rag-chats/": os.path.join(ROOT, "rag-chats"), "/plan-chats/": os.path.join(ROOT, "plan-chats")}
+               "/rag-chats/": os.path.join(ROOT, "rag-chats"), "/plan-chats/": os.path.join(ROOT, "plan-chats"),
+               "/token-runs/": os.path.join(ROOT, "token-runs")}  # Tokenizer page: archived runs (tokens and embeddings), not chats
 CHAT_ID = re.compile(r"^[0-9a-z-]{1,40}$")
 # The long-term memory of the Reflexion tab (Planning page): the lessons of the Self-Reflection model, one Markdown
 # file. The page reads and writes the whole text. Not in agent-memory/: those are facts about the user.
@@ -114,7 +115,7 @@ def chat_list(folder=CHATS):
         try:
             with open(f) as h:
                 c = json.load(h)
-            out.append({k: c.get(k) for k in ("id", "title", "created", "updated", "model", "turns")})
+            out.append({k: c.get(k) for k in ("id", "title", "created", "updated", "model", "turns", "tokenCount")})
         except (OSError, ValueError):
             continue
     return sorted(out, key=lambda c: c.get("created") or 0, reverse=True)
@@ -1110,9 +1111,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     return self._json(200, json.load(h))
             except (TypeError, FileNotFoundError, ValueError):
                 return self._json(404, {"error": "not found"})
-        if self.path in ("/chats", "/mcp-chats", "/skill-chats", "/rag-chats", "/plan-chats"):
+        if self.path in ("/chats", "/mcp-chats", "/skill-chats", "/rag-chats", "/plan-chats", "/token-runs"):
             return self._json(200, chat_list(CHAT_STORES[self.path + "/"]))
-        if self.path.startswith(("/chats/", "/mcp-chats/", "/skill-chats/", "/rag-chats/", "/plan-chats/")):
+        if self.path.startswith(("/chats/", "/mcp-chats/", "/skill-chats/", "/rag-chats/", "/plan-chats/", "/token-runs/")):
             f = chat_path(self.path)
             try:
                 with open(f) as h:
@@ -1231,16 +1232,18 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 json.dump(x, h, ensure_ascii=False, indent=1)
             os.replace(f + ".tmp", f)
             return self._json(200, {"ok": True})
-        if self.path.startswith(("/chats/", "/mcp-chats/", "/skill-chats/", "/rag-chats/", "/plan-chats/")):
+        if self.path.startswith(("/chats/", "/mcp-chats/", "/skill-chats/", "/rag-chats/", "/plan-chats/", "/token-runs/")):
             f = chat_path(self.path)
             if not f:
                 return self._json(400, {"error": "bad chat id"})
+            # A chat has its turns in "chat"; an archived run of the Tokenizer page has its "tokens".
+            key = "tokens" if self.path.startswith("/token-runs/") else "chat"
             try:
                 c = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
-                if not isinstance(c, dict) or not isinstance(c.get("chat"), list):
+                if not isinstance(c, dict) or not isinstance(c.get(key), list):
                     raise ValueError
             except ValueError:
-                return self._json(400, {"error": "expected a chat object"})
+                return self._json(400, {"error": f"expected an object with {key}"})
             os.makedirs(os.path.dirname(f), exist_ok=True)
             with open(f + ".tmp", "w") as h:
                 json.dump(c, h, ensure_ascii=False)

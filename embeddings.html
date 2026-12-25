@@ -66,15 +66,10 @@
     background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%232a2927' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center;
   }
   :root[data-theme="dark"] select.field { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23b9b9c0' stroke-width='1.6'/%3E%3C/svg%3E"); }
-  select.field.ex { height: 48px; min-width: 0; width: 100%; font-weight: 400; }
   #model { min-width: 300px; }
 
   /* Composer */
   .composer { background: var(--field); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; box-shadow: var(--lift); }
-  .prompt-grid { display: grid; grid-template-columns: 260px 1fr; gap: 8px 12px; align-items: start; }
-  .lbl { font-size: 14px; font-weight: 600; color: var(--ink); }
-  .lbl-s { font-size: 12px; color: var(--ink-3); }
-  .lbl-s a { color: var(--red); }
   .opts { margin-top: 12px; border-top: 1px solid var(--paper-2); }
   .opt { border-bottom: 1px solid var(--paper-2); }
   .opt:last-child { border-bottom: 0; }
@@ -143,10 +138,47 @@
   .seg button:hover { color: var(--ink); }
   .seg button[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
   .error { color: var(--danger); font-size: 14px; padding: 8px 2px 0; }
+  /* The text box at the bottom, as on the chat pages. Examples: chips below it; a click fills the box. */
+  .sendbar { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .sendbar .error { padding: 0 2px; }
+  .starters { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 4px 2px 0; }
+  .starter {
+    font: 500 13px var(--sans); color: var(--ink-2); background: var(--field); cursor: pointer;
+    border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; white-space: nowrap;
+    box-shadow: 0 1px 0 rgba(var(--shadow-rgb), .06); transition: color .15s, border-color .15s, background .15s;
+  }
+  .starter:hover { color: var(--ink); border-color: var(--stone-2); background: var(--input-bg); }
+  .starter:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+  .starter:disabled { opacity: .5; cursor: default; }
+  .starter-saved { display: inline-flex; }  /* a saved example: the chip and its delete button, joined */
+  .starter-saved > .starter:first-child { border-radius: 999px 0 0 999px; border-right: 0; padding-right: 10px; }
+  .starter-del { border-radius: 0 999px 999px 0; padding: 0 10px 0 8px; display: inline-grid; place-items: center; }
+  .starter-del svg { width: 13px; height: 13px; }
+  .starter-del:hover, #saveText.del:hover { color: var(--danger); }
+  #saveText:disabled { opacity: .4; cursor: default; }
+  /* New and Archived (as on the chat pages); an archived run is read only. */
+  .panel-head .btn { height: 32px; padding: 0 14px; font-size: 13px; border-radius: 8px; }
+  .panel-head:has(#newRun) { gap: 12px; }
+  .perm-menu.chats-menu { top: calc(100% + 6px); bottom: auto; width: 420px; max-height: 420px; overflow-y: auto; }
+  .chats-menu .chat-row { display: flex; align-items: center; gap: 4px; }
+  .chats-menu .chat-row > button:first-child { display: block; flex: 1; min-width: 0; }
+  .chats-menu .chat-row .nm { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chats-menu .chat-row .d { display: block; }
+  .chats-menu .chat-row[aria-current="true"] > button:first-child { color: var(--primary); }
+  .chats-menu .chat-del { flex: none; width: 30px; height: 30px; display: grid; place-items: center; padding: 0; color: var(--ink-3); }
+  .chats-menu .chat-del:hover { color: var(--ink); }
+  .chats-menu .chat-del svg { width: 15px; height: 15px; }
+  .perm-menu .none { padding: 8px 10px; font-size: 13px; color: var(--ink-3); }
+  .cbox.archived { background: var(--paper-2); border-color: var(--line); }
+  .cbox.archived:hover { border-color: var(--line); }
+  .cbox.archived .cbox-input:disabled { cursor: not-allowed; background: transparent; }
+  .cbox.archived .send-round:disabled { opacity: .4; cursor: not-allowed; }
+  .arch-note { text-align: center; font-size: 13px; color: var(--ink-3); line-height: 1.6; }
+  .arch-note[hidden] { display: none; }
   .error:empty { display: none; }
 
   /* Main: the output panel */
-  .main { display: grid; grid-template-columns: 1fr; gap: 16px; min-height: 0; }
+  .main { display: grid; grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; gap: 16px; min-height: 0; }  /* the output scrolls; the text box stays at the bottom */
   .panel { background: var(--field); border: 1px solid var(--line); border-radius: var(--r); display: flex; flex-direction: column; min-height: 0; box-shadow: var(--lift); }
   .panel-head {
     display: flex; align-items: center; gap: 20px; padding: 12px 18px; border-bottom: 1px solid var(--paper-2);
@@ -234,6 +266,8 @@
   .bars { display: block; width: 260px; height: 40px; }
   .bars .base { stroke: var(--line); }
   .strip { display: block; width: 100%; height: 40px; border-radius: 4px; background: var(--paper-2); }
+  .strip-wrap { min-width: 0; }
+  .strip-nums { margin-top: 4px; font: 11px var(--mono); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   /* The selected token: its whole vector as a grid */
   .detail-grid { display: grid; grid-template-columns: 448px minmax(0, 1fr); gap: 20px; align-items: start; }
@@ -292,7 +326,7 @@
     .output { min-height: 40vh; }
     select.field, #model { min-width: 0; width: 100%; }
     .top { flex-wrap: wrap; height: auto; padding: 12px 0; }
-    .prompt-grid, .detail-grid, .near-grid { grid-template-columns: 1fr; }
+    .detail-grid, .near-grid { grid-template-columns: 1fr; }
     .nlist { border-right: 0; border-bottom: 1px solid var(--paper-2); }
     .facts div { grid-template-columns: 110px 1fr; }
     .vec-head { display: none; }
@@ -340,22 +374,17 @@
     </button>
   </header>
 
-  <section class="composer" aria-label="Text">
+  <section class="composer" aria-label="About">
     <p class="lede">A language model never reads letters. First, the tokenizer cuts the text into tokens and gives each token an ID.
       Then the model looks up each ID in its embedding table and gets a list of numbers: the embedding. These lists are the input of the first layer.
       This page shows both steps with the real data of the selected model.</p>
-    <div class="prompt-grid">
-      <label for="examples" class="lbl">Text examples</label>
-      <label for="text" class="lbl">Text</label>
-      <select id="examples" class="field ex"></select>
-      <div class="cbox"><div class="cbox-top"><textarea id="text" class="cbox-input" rows="2" placeholder="Type a text, or choose an example…"></textarea><div class="input-tools"><button type="button" class="copy" id="delText" title="Delete saved text" aria-label="Delete saved text" hidden></button><button type="button" class="copy" id="saveText" title="Save text to the list" aria-label="Save text to the list"></button><button type="button" class="copy" data-copy="text" title="Copy text" aria-label="Copy text"></button></div></div>
-        <div class="cbox-bar"><div id="chatPick" class="grow"></div><button id="run" class="send-round" aria-label="Send"></button></div></div>
-    </div>
-    <div class="error" id="error"></div>
   </section>
 
   <div class="main">
     <section class="panel">
+      <div class="panel-head"><button type="button" id="newRun" class="btn ghost" title="Start a new run: clear the text and the output. The model stays.">New</button>
+        <div class="perm-wrap chats-wrap"><button type="button" id="runsBtn" class="btn ghost" aria-haspopup="menu" aria-expanded="false" aria-controls="runsMenu" title="Archived runs: each run is archived when Send finishes. Open one to view it again, read only.">Archived</button>
+          <div class="perm-menu chats-menu" id="runsMenu" role="menu" aria-label="Archived runs" hidden></div></div></div>
       <div class="panel-head">
         <nav class="steps" aria-label="Steps">
           <button data-go="secTok"><span class="stepnum">1</span>Tokens</button><span class="arrow">→</span>
@@ -384,6 +413,13 @@
           </div>
         </details>
       </div>
+    </section>
+    <section class="panel sendbar" aria-label="Text">
+      <div class="cbox"><div class="cbox-top"><textarea id="text" class="cbox-input" rows="2" placeholder="Type a text, or select an example." title="⌘ + Enter sends the text."></textarea><div class="input-tools"><button type="button" class="copy" id="saveText" title="Save as an example: it shows below the text box" aria-label="Save as an example"></button><button type="button" class="copy" data-copy="text" title="Copy text" aria-label="Copy text"></button></div></div>
+        <div class="cbox-bar"><div id="chatPick" class="grow"></div><button id="run" class="send-round" aria-label="Send"></button></div></div>
+      <div class="starters" id="starters" role="group" aria-label="Examples"></div>
+      <div class="arch-note" id="archNote" hidden></div>
+      <div class="error" id="error"></div>
     </section>
   </div>
 </div>
@@ -422,12 +458,12 @@ async function loadModels() {
 }
 
 async function run() {
-  if (busy) return;
+  if (busy || viewing) return;
   const text = $("text").value, model = $("model").value;
   $("error").textContent = "";
   if (!text.trim()) { $("error").textContent = "Type a text."; return; }
   if (text.length > 2000) { $("error").textContent = "The text is too long: the maximum is 2,000 characters."; return; }
-  busy = true; $("run").disabled = true; chatPick.setDisabled(true);
+  busy = true; $("run").disabled = true; chatPick.setDisabled(true); renderStarters();
   document.activeElement?.blur();
   try {
     const post = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
@@ -446,10 +482,11 @@ async function run() {
       near = ids.length ? await post("/nearest", { model, ids }).catch(e => ({ error: e.message })) : { error: "The text has no text tokens." };
       renderNear();
     }
+    saveRun(text, model);
   } catch (e) {
     $("error").textContent = String(e.message || e);
   } finally {
-    busy = false; $("run").disabled = false; chatPick.setDisabled(false);
+    busy = false; $("run").disabled = false; chatPick.setDisabled(false); renderStarters();
   }
 }
 $("run").onclick = run;
@@ -505,7 +542,7 @@ function renderVectors() {
   $("vecBody").innerHTML = `<div class="card"><div class="card-head">${specs}</div>
     <div class="vec-head vec-row" style="cursor:default"><span>Token · ID</span><span>First 16 numbers</span><span>All ${emb.hidden.toLocaleString()} numbers</span></div>
     ${tokens.map((p, i) => `<div class="vec-row${i === sel ? " sel" : ""}" data-i="${i}">
-      <span class="vec-tok">${tokLabel(p)}<small>ID ${p.id}</small></span>${barsSvg(emb.rows[i], barMax)}<canvas class="strip" data-v="${i}"></canvas></div>`).join("")}</div>
+      <span class="vec-tok">${tokLabel(p)}<small>ID ${p.id}</small></span>${barsSvg(emb.rows[i], barMax)}<div class="strip-wrap"><canvas class="strip" data-v="${i}"></canvas><div class="strip-nums">${numsLine(emb.rows[i])}</div></div></div>`).join("")}</div>
     <div class="card" id="detail"></div>
     <div class="card" id="nearCard"></div>`;
   drawStrips();
@@ -513,6 +550,8 @@ function renderVectors() {
   renderNear();
 }
 let scale = 1;
+// The start of the row as text, under its strip: the real values, 4 decimals. CSS cuts the line where the width ends (…).
+const numsLine = v => `[${v.slice(0, 64).map(x => x.toFixed(4)).join(", ")}${v.length > 64 ? ", …" : ""}]`;
 const tint = x => `rgba(${cssVar(x >= 0 ? "--red-rgb" : "--neg-rgb")}, ${Math.min(1, Math.abs(x) / scale).toFixed(3)})`;
 // The first 16 numbers as bars: up = positive, down = negative. Hover a bar to see its value.
 function barsSvg(v, max) {
@@ -684,7 +723,7 @@ document.querySelectorAll(".copy[data-copy]").forEach(b => {
   });
 });
 
-// ---- Examples. Same saved-list pattern as index.html: your saved texts (stored by the server) above built-in examples.
+// ---- Examples: chips below the text box, as on the chat pages. The built-in examples first, then your saved texts (stored by the server).
 const EXAMPLES = [
   ["Capital of France", "The capital of France is Paris."],
   ["Same word, other forms", "Paris paris PARIS  Paris"],
@@ -698,72 +737,139 @@ const EXAMPLES = [
 const ICON_SAVE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/><path d="M12 7v6M9 10h6"/></svg>';
 const ICON_DEL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>';
 let saved = [];
-function fillExamples(value = "") {
-  const sel = $("examples");
-  sel.innerHTML = `<option value="">Choose a text example…</option><option value="c" hidden>Custom</option>`;
-  if (saved.length) {
-    const g = Object.assign(document.createElement("optgroup"), { label: "Saved" });
-    saved.forEach((p, i) => g.append(new Option(p.name, "s" + i)));
-    sel.append(g);
-  }
-  const g = Object.assign(document.createElement("optgroup"), { label: "Examples" });
-  EXAMPLES.forEach(([lbl], i) => g.append(new Option(lbl, "e" + i)));
-  sel.append(g);
-  sel.value = value;
-  $("delText").hidden = !value.startsWith("s");
+const useText = text => { if (busy || viewing) return; $("text").value = text; fit($("text")); syncSave(); $("text").focus(); };
+// The bookmark button: save the text as an example, or delete it when it is a saved example already.
+function syncSave() {
+  const v = $("text").value, b = $("saveText");
+  const isSaved = !!v.trim() && saved.some(p => p.text === v), builtIn = EXAMPLES.some(e => e[1] === v);
+  b.innerHTML = isSaved ? ICON_DEL : ICON_SAVE;
+  b.classList.toggle("del", isSaved);
+  b.disabled = !v.trim() || builtIn || busy || !!viewing;
+  b.title = isSaved ? "Delete this saved example" : builtIn ? "Already an example" : "Save as an example: it shows below the text box";
+  b.setAttribute("aria-label", b.title);
 }
-// The menu shows the item that matches the text, or "Custom".
-function matchExample() {
-  const v = $("text").value;
-  const si = saved.findIndex(p => p.text === v), ei = si >= 0 ? -1 : EXAMPLES.findIndex(e => e[1] === v);
-  $("examples").value = !v.trim() ? "" : si >= 0 ? "s" + si : ei >= 0 ? "e" + ei : "c";
-  $("delText").hidden = si < 0;
+function renderStarters() {
+  const chip = (label, title, text) => {
+    const b = Object.assign(document.createElement("button"), { type: "button", className: "starter", textContent: label, title });
+    b.onclick = () => useText(text);
+    return b;
+  };
+  const mine = saved.map((p, i) => {
+    const w = Object.assign(document.createElement("span"), { className: "starter-saved" });
+    const del = Object.assign(document.createElement("button"), { type: "button", className: "starter starter-del", innerHTML: ICON_DEL, title: "Delete this saved example" });
+    del.setAttribute("aria-label", `Delete the saved example: ${p.name}`);
+    del.onclick = async () => {
+      if (busy || viewing) return;
+      const [gone] = saved.splice(i, 1);
+      try { await storeSaved(); } catch (e) { saved.splice(i, 0, gone); $("error").textContent = e.message; }
+      renderStarters(); syncSave();
+    };
+    w.append(chip(p.name, p.text, p.text), del);
+    return w;
+  });
+  $("starters").replaceChildren(...EXAMPLES.map(([lbl, text]) => chip(lbl, text, text)), ...mine);
+  if (busy || viewing) document.querySelectorAll(".starter").forEach(b => b.disabled = true);
+  syncSave();
 }
 const storeSaved = () => fetch("/embed-texts", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(saved) })
   .then(r => { if (!r.ok) throw new Error("Could not save the list."); });
-$("saveText").innerHTML = ICON_SAVE;
-$("delText").innerHTML = ICON_DEL;
+$("saveText").addEventListener("mousedown", e => e.preventDefault());
 $("saveText").onclick = async () => {
-  const v = $("text").value;
-  if (!v.trim()) return;
-  let i = saved.findIndex(p => p.text === v);
-  if (i < 0) {
+  const v = $("text").value, b = $("saveText");
+  if (!v.trim() || busy || viewing || EXAMPLES.some(e => e[1] === v)) return;
+  const i = saved.findIndex(p => p.text === v);
+  if (i >= 0) {
+    const [gone] = saved.splice(i, 1);
+    try { await storeSaved(); } catch (e) { saved.splice(i, 0, gone); $("error").textContent = e.message; }
+  } else {
     saved.push({ name: short(v), text: v });
-    i = saved.length - 1;
-    try { await storeSaved(); } catch (e) { saved.pop(); $("error").textContent = e.message; return; }
+    try { await storeSaved(); } catch (e) { saved.pop(); $("error").textContent = e.message; }
   }
-  fillExamples("s" + i);
-  $("saveText").classList.add("done"); setTimeout(() => $("saveText").classList.remove("done"), 900);
+  renderStarters();
+  b.classList.add("done"); setTimeout(() => b.classList.remove("done"), 900);
 };
-$("delText").onclick = async () => {
-  const v = $("examples").value;
-  if (!v.startsWith("s")) return;
-  const [gone] = saved.splice(+v.slice(1), 1);
-  try { await storeSaved(); } catch (e) { saved.splice(+v.slice(1), 0, gone); $("error").textContent = e.message; return; }
-  fillExamples("");
-};
-$("examples").onchange = () => {
-  const v = $("examples").value;
-  $("delText").hidden = !v.startsWith("s");
-  if (!v || v === "c") return;
-  $("text").value = v.startsWith("s") ? saved[+v.slice(1)].text : EXAMPLES[+v.slice(1)][1];
-  fit($("text"));
-};
-$("text").addEventListener("input", () => { matchExample(); fit($("text")); });
-fillExamples();
-fetch("/embed-texts").then(r => r.json()).then(list => { saved = list.filter(p => typeof p.text === "string"); fillExamples($("examples").value); matchExample(); }).catch(() => {});
+$("text").addEventListener("input", () => { syncSave(); fit($("text")); });
+fetch("/embed-texts").then(r => r.json()).then(list => { saved = list.filter(p => typeof p.text === "string"); renderStarters(); }).catch(() => {});
 
-// ---- Reset: empty text and output.
+// ---- Archived runs: token-runs/<id>.json on the server, with the text, the model, the tokens, the embeddings
+// and the nearest tokens. Opening one shows the result again, also when LM Studio does not have the model loaded. Read only.
+let runId = null, viewing = null;
+const fmtWhen = ms => new Date(ms).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+async function saveRun(text, model) {
+  const now = Date.now();
+  runId = `${new Date(now).toISOString().slice(0, 19).replace(/[^0-9]/g, "")}-${Math.random().toString(36).slice(2, 6)}`;
+  const body = { id: runId, title: short(text, 120), created: now, updated: now, model, tokenCount: tokens.length, text, tokens, emb, near };
+  try {
+    const r = await fetch(`/token-runs/${runId}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  } catch (e) { $("error").textContent = `Run not archived: ${e.message}`; }
+}
+async function viewRun(id) {
+  if (busy) return;
+  try {
+    const r = await fetch(`/token-runs/${id}`);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const c = await r.json();
+    newRun();
+    runId = c.id; viewing = c;
+    $("text").value = c.text; fit($("text"));
+    const m = $("model");
+    if (c.model && [...m.options].some(o => o.value === c.model)) { m.value = c.model; chatPick.render(); }
+    tokens = c.tokens; emb = c.emb || { error: "This run has no embeddings." }; near = c.near || null;
+    sel = tokens.findIndex(p => !p.special);
+    render(); renderViewBar();
+  } catch (e) { $("error").textContent = `Run not loaded: ${e.message}`; }
+}
+function renderViewBar() {
+  const v = viewing, box = $("text");
+  box.disabled = !!v; $("run").disabled = !!v || busy;
+  chatPick.setDisabled(!!v || busy);
+  document.querySelector(".cbox").classList.toggle("archived", !!v);
+  const gone = v?.model && $("model").value !== v.model ? ` The model was ${esc(v.model)}, and LM Studio no longer lists it.` : "";
+  $("archNote").innerHTML = v ? `This run was archived on ${fmtWhen(v.created)} with ${esc(v.model || "")}. Read only.${gone} Click <b>New</b> to start a new run.` : "";
+  $("archNote").hidden = !v;
+  renderStarters();
+}
+async function renderRunsMenu() {
+  const m = $("runsMenu");
+  m.innerHTML = `<div class="hd">Archived runs</div><div class="none">Loading…</div>`;
+  let list = [];
+  try { list = await fetch("/token-runs").then(r => r.json()); } catch (e) { m.innerHTML = `<div class="hd">Archived runs</div><div class="none">${esc(e.message)}</div>`; return; }
+  m.innerHTML = `<div class="hd">Archived runs</div>` + (list.length ? list.map(c => `<div class="chat-row"${c.id === runId && viewing ? ' aria-current="true"' : ""}>`
+    + `<button type="button" role="menuitem" data-run="${esc(c.id)}"><span class="nm">${esc(c.title || "(no text)")}</span>`
+    + `<span class="d">${c.created ? fmtWhen(c.created) : ""} · ${esc(c.model || "")} · ${c.tokenCount || 0} ${c.tokenCount === 1 ? "token" : "tokens"}</span></button>`
+    + `<button type="button" class="chat-del" data-del-run="${esc(c.id)}" title="Delete this archived run" aria-label="Delete the archived run: ${esc(c.title || "")}">${ICON_DEL}</button></div>`).join("")
+    : `<div class="none">No archived runs yet. Each run is archived when Send finishes.</div>`);
+}
+function openRuns(open) {
+  $("runsMenu").hidden = !open; $("runsBtn").setAttribute("aria-expanded", open);
+  if (open) renderRunsMenu();
+}
+$("runsBtn").onclick = () => openRuns($("runsMenu").hidden);
+$("runsMenu").onclick = async e => {
+  const del = e.target.closest("[data-del-run]"), open = e.target.closest("[data-run]");
+  if (del) {
+    const id = del.dataset.delRun;
+    try { await fetch(`/token-runs/${id}`, { method: "DELETE", headers: { "Content-Type": "application/json" } }); } catch (err) { $("error").textContent = err.message; }
+    if (id === runId && viewing) newRun();
+    renderRunsMenu();
+  } else if (open) { openRuns(false); viewRun(open.dataset.run); }
+};
+document.addEventListener("click", e => { if (!$("runsMenu").hidden && !e.target.closest(".chats-wrap")) openRuns(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("runsMenu").hidden) { openRuns(false); $("runsBtn").focus(); } });
+
+// ---- New (and Reset all): empty text and output. The model stays.
 const EMPTY = Object.fromEntries(["tokBody", "vecBody"].map(id => [id, $(id).innerHTML]));
-$("resetAll").onclick = () => {
-  $("text").value = ""; fit($("text")); fillExamples("");
-  tokens = []; emb = null; sel = -1;
+function newRun() {
+  runId = null; viewing = null;
+  $("text").value = ""; fit($("text"));
+  tokens = []; emb = null; near = null; sel = -1;
   for (const [id, html] of Object.entries(EMPTY)) $(id).innerHTML = html;
   $("tokSub").textContent = "text → token IDs"; $("vecSub").textContent = "token ID → list of numbers";
   $("stats").innerHTML = ""; $("error").textContent = "";
-  $("text").focus();
-};
-
+  renderViewBar();
+}
+$("newRun").onclick = $("resetAll").onclick = () => { if (busy) return; newRun(); $("text").focus(); };
 // Remember which steps are open.
 ["secTok", "secVec"].forEach(id => {
   try { const v = localStorage.getItem("open:" + id); if (v !== null) $(id).open = v === "1"; } catch {}
@@ -788,7 +894,7 @@ document.getElementById("theme").onclick = () => setTheme(document.documentEleme
 setTheme(document.documentElement.dataset.theme, false);
 document.querySelectorAll("button").forEach(b => b.addEventListener("mousedown", e => e.preventDefault()));
 
-$("text").value = EXAMPLES[0][1]; fit($("text")); matchExample();
+$("text").value = EXAMPLES[0][1]; fit($("text")); renderStarters();
 loadModels();
 </script>
 <script src="/lms-status.js"></script>
