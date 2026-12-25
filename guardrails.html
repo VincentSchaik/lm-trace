@@ -734,7 +734,7 @@
   .more-btn { width: 34px; height: 34px; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--ink-3); cursor: pointer; font-size: 18px; line-height: 1; }
   .more-btn:hover, .more-btn[aria-expanded="true"] { background: var(--paper-2); color: var(--ink); }
   .perm-menu.more-menu { top: calc(100% + 4px); bottom: auto; right: 0; left: auto; width: 160px; z-index: 30; }
-  .more-menu .danger-item { color: var(--danger); }
+  .more-menu .danger-item, #actMenu .danger-item { color: var(--danger); }
   .perm-menu button[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
   .perm-menu button[aria-disabled="true"]:hover { background: transparent; }
   .srv-bd { padding: 8px 14px 12px; display: grid; gap: 4px; }
@@ -964,7 +964,7 @@
   <section class="panel" aria-label="Guardrails">
     <div class="panel-head" id="grHead"><h2 id="grCount">Guardrails</h2><span class="sub">The Chat tab uses the guardrail that is in use.</span>
       <div class="head-actions"><div class="act-wrap"><button type="button" class="btn ghost" id="actBtn" aria-haspopup="menu" aria-expanded="false" disabled>Actions <span aria-hidden="true">▾</span></button>
-        <div class="perm-menu" id="actMenu" role="menu" aria-label="Actions" hidden><button type="button" role="menuitem" data-act-use>Use in Chat</button><button type="button" role="menuitem" data-act-edit>Edit</button><button type="button" role="menuitem" data-act-dup>Duplicate</button><div class="sep"></div><button type="button" role="menuitem" class="danger-item" data-act-del>Delete</button></div></div>
+        <div class="perm-menu" id="actMenu" role="menu" aria-label="Actions" hidden></div></div>
         <button type="button" class="btn dark" id="newBtn">Quick create guardrail</button></div></div>
     <div class="find" id="grFind"><input class="field" id="grQ" type="search" placeholder="Find guardrail" aria-label="Find guardrail"></div>
     <div class="srv-list" id="grList"></div>
@@ -1183,6 +1183,8 @@ function renderList() {
     </tbody></table></div>` : `<p class="hint">${GR.length ? "No guardrail matches." : "No guardrails yet. Click Quick create guardrail."}</p>`;
 }
 $("grQ").oninput = () => renderList();
+$("actMenu").innerHTML = `<button type="button" role="menuitem" data-act-use>${ICON_SHIELD}<span>Use in Chat</span></button><button type="button" role="menuitem" data-act-edit>${ICON_EDIT}<span>Edit</span></button>`
+  + `<button type="button" role="menuitem" data-act-dup>${ICON_COPY}<span>Duplicate</span></button><div class="sep"></div><button type="button" role="menuitem" class="danger-item" data-act-del>${ICON_DEL}<span>Delete</span></button>`;
 function openAct(open) { $("actMenu").hidden = !open; $("actBtn").setAttribute("aria-expanded", open); }
 $("actBtn").onclick = e => { e.stopPropagation(); openAct($("actMenu").hidden); };
 document.addEventListener("click", e => { if (!$("actMenu").hidden && !e.target.closest(".act-wrap")) openAct(false); });
