@@ -766,13 +766,7 @@
   .fgrid .field { height: 34px; font-size: 13.5px; }
   .tgrid { display: grid; grid-template-columns: minmax(0, 1fr) 140px 30px; gap: 8px 10px; align-items: center; }
   .tgrid .th { font-size: 12px; color: var(--ink-3); }
-  .tname { justify-self: start; border: 0; background: none; padding: 2px 0; font: 14px var(--sans); color: var(--ink); cursor: pointer; text-align: left; border-bottom: 1px dashed var(--stone-2); }
-  .tname:hover { border-bottom-color: var(--ink); }
-  .tname.empty { color: var(--ink-3); font-style: italic; }
-  .tedit { grid-column: 1 / -1; display: grid; gap: 6px; padding: 4px 0 8px; }
-  .tedit .row-end { display: flex; justify-content: flex-end; }
-  .tedit .btn { height: 30px; padding: 0 12px; font-size: 13px; }
-  .topic { display: grid; grid-template-columns: minmax(0, 1fr) 130px 30px; gap: 6px; align-items: start; padding: 10px 0; }
+  .tname { justify-self: start; padding: 2px 0; font: 14px var(--sans); color: var(--ink); cursor: help; border-bottom: 1px dashed var(--stone-2); }
   .topic + .topic { border-top: 1px solid var(--paper-2); }
   .topic .tf { display: grid; gap: 6px; min-width: 0; }
   .piirow { display: grid; grid-template-columns: minmax(0, 1fr) 140px 30px; gap: 6px; align-items: center; font-size: 14px; }
@@ -1115,13 +1109,11 @@ const ROWS = [["contentFilters", "Content filters"], ["deniedTopics", "Denied to
 // ---- The form: New, Edit and Duplicate open it (as Add and Edit on the MCP page). Changes count only after Save.
 let form = null;   // { draft, uid: the guardrail it edits (null = new), title, error }
 const ICON_BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>';
-function openForm(draft, uid, title) { form = { draft: JSON.parse(JSON.stringify(draft)), uid, title, error: "", tpl: uid ? null : "", open: new Set(), topic: null }; moreOpen = null; renderDetails(); scrollTo(0, 0); }
+function openForm(draft, uid, title) { form = { draft: JSON.parse(JSON.stringify(draft)), uid, title, error: "", tpl: uid ? null : "", open: new Set() }; moreOpen = null; renderDetails(); scrollTo(0, 0); }
 function closeForm() { form = null; renderDetails(); }
 function saveForm() {
   const d = form.draft, name = (d.name || "").trim();
   if (!name) { form.error = "Give the guardrail a name."; return renderForm(); }
-  const bad = d.deniedTopics.topics.findIndex(t => !t.name.trim() || !t.definition.trim());
-  if (bad >= 0) { form.error = "Each denied topic needs a name and a definition."; form.topic = bad; form.open.add("deniedTopics"); return renderForm(); }
   if (GR.some(x => x.name === name && x.uid !== form.uid)) { form.error = `A guardrail with the name ${name} exists. Use another name.`; return renderForm(); }
   d.name = name; d.description = (d.description || "").trim(); d.updated = Date.now(); if (!d.created || !form.uid) d.created = d.updated;
   if (form.uid) GR[GR.findIndex(x => x.uid === form.uid)] = d;
@@ -1153,16 +1145,11 @@ function renderForm() {
       <div class="frow2" style="padding:10px 0 12px"><label for="fName">Name</label><input id="fName" class="field" data-name value="${esc(g.name)}" maxlength="50" spellcheck="false" autocomplete="off"></div>
       <div class="frow2" style="padding:0 0 12px"><label for="fDesc">Description <span class="hint-s">· optional</span></label><input id="fDesc" class="field" data-desc value="${esc(g.description || "")}" maxlength="200" autocomplete="off"></div>
       ${qrow("contentFilters", "Content filters", 6, c.enabled, `<div class="fgrid"><span class="th">Category</span><span class="th">Action</span><span class="th">Threshold</span>${[...G.CATEGORIES, "PROMPT_ATTACK"].map(cat).join("")}</div>`)}
-      ${qrow("deniedTopics", "Denied topics", g.deniedTopics.topics.length, g.deniedTopics.enabled, (g.deniedTopics.topics.length ? `<div class="tgrid"><span class="th">Topic</span><span class="th">Input and output action</span><span></span>`
-        + g.deniedTopics.topics.map((x, i) => `<button type="button" class="tname${x.name ? "" : " empty"}" data-tedit="${i}" data-tip-title="${esc(x.name || "New topic")}" data-tip="${esc((x.definition || "No definition yet.") + (x.examples?.length ? "\nExamples: " + x.examples.join(" · ") : ""))}">${esc(x.name || "New topic")}</button>
-          ${sel(`data-tp="${i}" data-k="action" aria-label="Action"`, ACTIONS, x.action)}
-          <button type="button" class="rm" data-del-tp="${i}" aria-label="Delete ${esc(x.name)}" title="Delete this topic">${ICON_DEL}</button>
-          ${form.topic === i ? `<div class="tedit">
-            <input class="field" data-tp="${i}" data-k="name" value="${esc(x.name)}" maxlength="100" placeholder="Topic name" aria-label="Topic name">
-            <textarea class="input" rows="1" data-tp="${i}" data-k="definition" maxlength="200" placeholder="Definition: what the topic is about, 200 characters at most" aria-label="Definition">${esc(x.definition)}</textarea>
-            <textarea class="input" rows="1" data-tp="${i}" data-k="examples" placeholder="Sample phrases, one per line, 5 at most (optional)" aria-label="Sample phrases">${esc((x.examples || []).join("\n"))}</textarea>
-            <div class="row-end"><button type="button" class="btn ghost" data-tdone>Done</button></div></div>` : ""}`).join("") + `</div>` : "")
-        + `<button type="button" class="addrow" data-add-topic${g.deniedTopics.topics.length >= 30 ? " disabled" : ""}>+ Add topic</button>`)}
+      ${qrow("deniedTopics", "Denied topics", g.deniedTopics.topics.length, g.deniedTopics.enabled, g.deniedTopics.topics.length ? `<div class="tgrid"><span class="th">Topic</span><span class="th">Input and output action</span><span></span>`
+        + g.deniedTopics.topics.map((x, i) => `<span class="tname" tabindex="0" data-tip-title="${esc(x.name)}" data-tip="${esc(x.definition)}">${esc(x.name)}</span>
+          ${sel(`data-tp="${i}" data-k="action" aria-label="${esc(x.name)} action"`, ACTIONS, x.action)}
+          <button type="button" class="rm" data-del-tp="${i}" aria-label="Delete ${esc(x.name)}" title="Delete this topic">${ICON_DEL}</button>`).join("") + `</div>`
+        : `<span class="hint-s">No denied topics. A starter template adds them.</span>`)}
       ${qrow("pii", "Personally identifiable information (PII)", g.pii.types.length, g.pii.enabled, g.pii.types.map((x, i) => `<div class="piirow"><span>${esc(G.piiName(x.type))}</span>${sel(`data-pi="${i}" aria-label="${esc(G.piiName(x.type))} action"`, PII_ACTIONS, x.action)}<button type="button" class="rm" data-del-pi="${i}" aria-label="Delete ${esc(G.piiName(x.type))}" title="Delete this PII type">${ICON_DEL}</button></div>`).join("")
         + `<select class="field" data-add-pii aria-label="Add PII type" style="max-width:320px"><option value="">+ Add PII type</option>${addPii}</select>`
         + (PII.installed === false ? `<span class="error">${esc(PII.error?.message || "Presidio is not installed.")}</span>` : ""))}
@@ -1247,11 +1234,9 @@ pane.addEventListener("click", e => {
     if (hit('[data-act="reset"]')) return applyTpl(form.tpl || "default");
     if (hit("[data-q]")) { const k = hit("[data-q]").dataset.q; form.open.has(k) ? form.open.delete(k) : form.open.add(k); return renderForm(); }
     if (hit("label.check")) return;
-    if (hit("[data-del-tp]")) { g.deniedTopics.topics.splice(+hit("[data-del-tp]").dataset.delTp, 1); form.topic = null; renderForm(); }
+    if (hit("[data-del-tp]")) { g.deniedTopics.topics.splice(+hit("[data-del-tp]").dataset.delTp, 1); renderForm(); }
     else if (hit("[data-del-pi]")) { g.pii.types.splice(+hit("[data-del-pi]").dataset.delPi, 1); renderForm(); }
-    else if (hit("[data-add-topic]")) { g.deniedTopics.topics.push({ name: "", definition: "", examples: [], action: "BLOCK" }); form.topic = g.deniedTopics.topics.length - 1; form.open.add("deniedTopics"); renderForm(); $("grForm").querySelector('.tedit input')?.focus(); }
-    else if (hit("[data-tedit]")) { const i = +hit("[data-tedit]").dataset.tedit; form.topic = form.topic === i ? null : i; renderForm(); }
-    else if (hit("[data-tdone]")) { form.topic = null; renderForm(); }
+
     return;
   }
   const g = byUid(e.target.closest("[data-card]")?.dataset.card); if (!g) return;
