@@ -739,6 +739,52 @@
   .perm-menu button[aria-disabled="true"]:hover { background: transparent; }
   .srv-bd { padding: 8px 14px 12px; display: grid; gap: 4px; }
   .srv-bd.edit { padding: 6px 16px; display: block; }
+  .back { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; color: var(--ink-3); font: 500 13px var(--sans); cursor: pointer; padding: 0; justify-self: start; }
+  .back:hover { color: var(--ink); }
+  .back svg { width: 15px; height: 15px; }
+  .form-wrap { padding: 16px 18px 18px; display: grid; gap: 14px; max-width: 860px; }
+  .form-wrap h3 { margin: 0; font: 600 18px var(--sans); color: var(--ink); }
+  .fcard { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 12px; background: var(--field); }
+  .frow2 { display: grid; gap: 6px; }
+  .frow2 + .frow2 { border-top: 1px solid var(--paper-2); padding-top: 12px; }
+  .frow2 > label, .frow2 > .lb, .typerow > .lb { font: 600 13.5px var(--sans); color: var(--ink); }
+  .frow2 .field { width: 100%; height: 38px; font-size: 14px; min-width: 0; font-weight: 400; }
+  .frow2 textarea.input { width: 100%; min-height: 38px; font-size: 14px; padding: 8px 12px; display: block; resize: vertical; }
+  .frow2 .hint-s { font-size: 12.5px; color: var(--ink-3); margin-top: -2px; }
+  .typerow { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .rm { width: 30px; height: 30px; border: 0; background: none; color: var(--ink-3); cursor: pointer; display: grid; place-items: center; border-radius: 6px; }
+  .rm:hover { color: var(--danger); background: var(--paper); }
+  .rm svg { width: 15px; height: 15px; }
+  .addrow { height: 34px; border: 0; border-radius: 8px; background: var(--paper-2); color: var(--ink-2); font: 500 13px var(--sans); cursor: pointer; }
+  .addrow:hover { color: var(--ink); background: var(--line); }
+  .addrow:disabled { opacity: .5; cursor: default; }
+  .form-foot { display: flex; align-items: center; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+  .form-foot .btn { height: 36px; padding: 0 18px; font-size: 14px; }
+  .form-foot .error { padding: 0; margin-right: auto; }
+  .fgrid { display: grid; grid-template-columns: minmax(120px, 1fr) 140px 140px; gap: 8px 10px; align-items: center; }
+  .fgrid .th { font-size: 12px; color: var(--ink-3); }
+  .fgrid .field { height: 34px; font-size: 13.5px; }
+  .topic { display: grid; grid-template-columns: minmax(0, 1fr) 130px 30px; gap: 6px; align-items: start; padding: 10px 0; }
+  .topic + .topic { border-top: 1px solid var(--paper-2); }
+  .topic .tf { display: grid; gap: 6px; min-width: 0; }
+  .piirow { display: grid; grid-template-columns: minmax(0, 1fr) 140px 30px; gap: 6px; align-items: center; font-size: 14px; }
+  .check { display: inline-flex; gap: 8px; align-items: center; font-size: 14px; color: var(--ink); }
+  .check input { accent-color: var(--primary); width: 15px; height: 15px; margin: 0; }
+  #grHead[hidden], #grList[hidden], #grForm[hidden] { display: none; }
+  #grForm select.field { min-width: 0; width: 100%; height: 34px; font-size: 13.5px; font-weight: 400; }
+  .tpl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .tpl { text-align: left; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); padding: 10px 12px; cursor: pointer; font: inherit; display: grid; gap: 3px; }
+  .tpl:hover { border-color: var(--stone-2); }
+  .tpl[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink) inset; }
+  .tpl b { font-size: 13.5px; font-weight: 600; } .tpl span { color: var(--ink-3); font-size: 12.5px; line-height: 1.4; }
+  .fhead { display: flex; align-items: center; gap: 10px; } .fhead .lb { font: 600 13.5px var(--sans); color: var(--ink); } .fhead .btn { margin-left: auto; height: 30px; padding: 0 12px; font-size: 13px; }
+  .qrow { border-top: 1px solid var(--paper-2); }
+  .qrow > .qh { display: flex; align-items: center; gap: 10px; padding: 10px 0; }
+  .qrow > .qh > button { flex: 1; display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 0; cursor: pointer; font: 600 13.5px var(--sans); color: var(--ink); text-align: left; }
+  .qrow > .qh .cnt { font-weight: 400; color: var(--ink-3); }
+  .qrow.open > .qh .chev { transform: rotate(90deg); }
+  .qrow > .qb { display: grid; gap: 8px; padding: 0 0 12px 24px; }
+  @media (max-width: 760px) { .tpl-grid { grid-template-columns: 1fr; } }
   .ml-th { font: 600 12px var(--sans); color: var(--ink-3); text-transform: uppercase; letter-spacing: .05em; padding: 4px 0; }
   .pl { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 4px 0; font-size: 13px; }
   .pl .pn { color: var(--ink); font-weight: 500; flex: none; min-width: 120px; }
@@ -901,10 +947,10 @@
 
   <div class="tabpane" id="pane-details" role="tabpanel" hidden>
   <section class="panel" aria-label="Guardrails">
-    <div class="panel-head"><h2>Guardrails</h2><span class="sub">Checks around the chat model. The guardrail that is on checks each message in the Chat tab.</span>
-      <div class="head-actions"><div class="add-wrap"><button type="button" class="btn dark" id="newBtn" aria-haspopup="menu" aria-expanded="false">New <span aria-hidden="true">▾</span></button>
-        <div class="perm-menu" id="newMenu" role="menu" aria-label="New guardrail" hidden></div></div></div></div>
+    <div class="panel-head" id="grHead"><h2>Guardrails</h2><span class="sub">Checks around the chat model. The guardrail that is on checks each message in the Chat tab.</span>
+      <div class="head-actions"><button type="button" class="btn dark" id="newBtn">New guardrail</button></div></div>
     <div class="srv-list" id="grList"></div>
+    <div id="grForm" hidden></div>
   </section>
   </div>
   </div>
@@ -931,7 +977,6 @@ delete S.g; delete S.tpl;  // from the first build of the page
 const keep = () => { try { localStorage.setItem("grPage", JSON.stringify(S)); } catch {} };
 
 let GR = [];          // the saved guardrails
-let editing = null;   // the uid of the row in edit mode
 const opened = new Set();   // the rows that show their policies
 let moreOpen = null;  // the row whose ··· menu is open
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -972,7 +1017,7 @@ async function loadGuardrails() {
 let PII = { installed: null, types: [] };
 async function loadPii() {
   try { const r = await fetch("/pii"); PII = await r.json(); } catch (e) { PII = { installed: false, error: { message: e.message } }; }
-  renderList();
+  if (form) renderForm(); else renderList();
 }
 
 // ---- Models: the chat model (message box) and the decision model (Chat > Guardrail).
@@ -994,23 +1039,9 @@ $("chatModel").addEventListener("change", () => { try { localStorage.setItem("gr
 $("decModel").onchange = e => { S.decisionModel = e.target.value; keep(); renderChatRows(); };
 Composer.setSend($("sendBtn"), false, { key: "Enter" });
 
-// ---- Details: New guardrail (blank or from a template)
-function renderNewMenu() {
-  $("newMenu").innerHTML = [["default", "Blank", "Every content filter on. No topics."], ...G.TEMPLATES.filter(t => t.id !== "default").map(t => [t.id, t.title, t.summary])]
-    .map(([id, t, d]) => `<button type="button" role="menuitem" data-new="${id}">${ICON_SHIELD}<span>${esc(t)}</span><span></span><span class="d">${esc(d)}</span></button>`).join("");
-}
-function openNew(open) { $("newMenu").hidden = !open; $("newBtn").setAttribute("aria-expanded", open); }
-$("newBtn").onclick = () => openNew($("newMenu").hidden);
-$("newMenu").onclick = e => {
-  const b = e.target.closest("[data-new]"); if (!b) return;
-  const g = fromTemplate(b.dataset.new);
-  GR.unshift(g); editing = g.uid; opened.add(g.uid); useGuardrail(g.uid); save(); openNew(false); renderList(); renderChatRows();
-};
-document.addEventListener("click", e => {
-  if (!$("newMenu").hidden && !e.target.closest(".add-wrap")) openNew(false);
-  if (moreOpen && !e.target.closest(".more-wrap")) { moreOpen = null; renderList(); }
-});
-document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("newMenu").hidden) { openNew(false); $("newBtn").focus(); } });
+// ---- Details: New guardrail opens Quick create
+$("newBtn").onclick = () => openForm(fromTemplate("default"), null, "Quick create a guardrail");
+document.addEventListener("click", e => { if (moreOpen && !e.target.closest(".more-wrap")) { moreOpen = null; renderList(); } });
 
 // ---- Details: the list of guardrails, one card each (as the tools on the Tools page)
 const ICON_DEL = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>';
@@ -1054,113 +1085,137 @@ function viewBody(g) {
     + `<div class="ml-note"><b>Blocked message</b> · ${esc(g.blockedInput)}</div>`;
 }
 
-// The fields, in edit mode
-function contentEdit(g) {
-  const c = g.contentFilters;
-  const row = k => `<span>${G.CATEGORY_NAME[k]}</span>${sel(`data-cf="${k}" data-k="action" aria-label="${G.CATEGORY_NAME[k]} action"`, ACTIONS, c[k].action)}${sel(`data-cf="${k}" data-k="strength" aria-label="${G.CATEGORY_NAME[k]} threshold"`, STRENGTHS, c[k].strength)}<span>${k === "PROMPT_ATTACK" ? '<span class="small-note">your message only</span>' : ""}</span>`;
-  return `<div class="pol-table"><span class="th">Category</span><span class="th">Action</span><span class="th">Threshold</span><span></span>${[...G.CATEGORIES, "PROMPT_ATTACK"].map(row).join("")}</div>`;
+// ---- The form: New, Edit and Duplicate open it (as Add and Edit on the MCP page). Changes count only after Save.
+let form = null;   // { draft, uid: the guardrail it edits (null = new), title, error }
+const ICON_BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>';
+function openForm(draft, uid, title) { form = { draft: JSON.parse(JSON.stringify(draft)), uid, title, error: "", tpl: uid ? null : "", open: new Set() }; moreOpen = null; renderDetails(); scrollTo(0, 0); }
+function closeForm() { form = null; renderDetails(); }
+function saveForm() {
+  const d = form.draft, name = (d.name || "").trim();
+  if (!name) { form.error = "Give the guardrail a name."; return renderForm(); }
+  if (GR.some(x => x.name === name && x.uid !== form.uid)) { form.error = `A guardrail with the name ${name} exists. Use another name.`; return renderForm(); }
+  d.name = name;
+  if (form.uid) GR[GR.findIndex(x => x.uid === form.uid)] = d;
+  else { GR.unshift(d); useGuardrail(d.uid); }
+  opened.add(d.uid); save(); form = null; renderDetails(); renderChatRows();
 }
-function topicsEdit(g) {
-  const t = g.deniedTopics.topics;
-  return (t.length ? `<div class="pol-table topics"><span class="th">Topic</span><span class="th">Definition and sample phrases (one per line)</span><span class="th">Action</span><span></span>
-    ${t.map((x, i) => `<input class="field" data-tp="${i}" data-k="name" value="${esc(x.name)}" maxlength="100" aria-label="Topic name">
-      <div><textarea class="input" rows="1" data-tp="${i}" data-k="definition" maxlength="200" placeholder="Definition, 200 characters at most" aria-label="Definition">${esc(x.definition)}</textarea>
-        <textarea class="input" rows="1" data-tp="${i}" data-k="examples" placeholder="Sample phrases, one per line, 5 at most" aria-label="Sample phrases">${esc((x.examples || []).join("\n"))}</textarea></div>
-      ${sel(`data-tp="${i}" data-k="action" aria-label="Action"`, ACTIONS, x.action)}
-      <button type="button" class="copy del" data-del-tp="${i}" title="Delete this topic" aria-label="Delete ${esc(x.name)}">${ICON_DEL}</button>`).join("")}</div>` : "")
-    + `<div class="row-add"><button type="button" class="btn ghost small" data-add-topic${t.length >= 30 ? " disabled" : ""}>Add topic</button></div>`;
+function applyTpl(id) {   // a starter template fills the draft (Quick create)
+  const keepUid = form.draft.uid; form.draft = fromTemplate(id); form.draft.uid = keepUid; form.tpl = id === "default" ? "" : id; form.error = ""; renderForm();
 }
-function wordsEdit(g) {
-  const w = g.wordFilters;
-  return `<label class="check"><input type="checkbox" data-profanity${w.profanity ? " checked" : ""}> Profanity</label>
-    <textarea class="input" rows="2" data-words placeholder="Your words and phrases, one per line, up to 3 words each">${esc((w.words || []).join("\n"))}</textarea>`;
+const qrow = (key, title, count, on, body) => {
+  const open = form.open.has(key);
+  return `<div class="qrow${open ? " open" : ""}"><div class="qh"><button type="button" data-q="${key}" aria-expanded="${open}"><span class="chev"></span>${title}${count != null ? ` <span class="cnt">(${count})</span>` : ""}</button>
+    ${on == null ? "" : `<label class="check">${sw(key, on, title)} Enable</label>`}</div>${open ? `<div class="qb">${body}</div>` : ""}</div>`;
+};
+function renderForm() {
+  const g = form.draft, c = g.contentFilters, same = !g.blockedOutput || g.blockedOutput === g.blockedInput, isNew = !form.uid;
+  const cat = k => `<span>${G.CATEGORY_NAME[k]}</span>${sel(`data-cf="${k}" data-k="action" aria-label="${G.CATEGORY_NAME[k]} action"`, ACTIONS, c[k].action)}${sel(`data-cf="${k}" data-k="strength" aria-label="${G.CATEGORY_NAME[k]} threshold"`, STRENGTHS, c[k].strength)}`;
+  const can = new Set(PII.installed ? PII.types : G.PII_TYPES.map(t => t.type)), have = new Set(g.pii.types.map(x => x.type));
+  const addPii = G.PII_GROUPS.map(gr => { const o = G.PII_TYPES.filter(t => t.group === gr && can.has(t.type) && !have.has(t.type));
+    return o.length ? `<optgroup label="${gr}">${o.map(t => `<option value="${t.type}">${esc(t.name)}</option>`).join("")}</optgroup>` : ""; }).join("");
+  const tpls = G.TEMPLATES.filter(t => t.id !== "default");
+  $("grForm").innerHTML = `<div class="form-wrap">
+    <button type="button" class="back" data-act="back">${ICON_BACK}Back</button>
+    <h3>${esc(form.title)}</h3>
+    ${isNew ? `<div class="fcard"><span class="lb" style="font:600 13.5px var(--sans)">Starter templates <span class="hint-s">· optional</span></span>
+      <div class="tpl-grid">${tpls.map(t => `<button type="button" class="tpl" data-tpl="${t.id}" aria-pressed="${form.tpl === t.id}"><b>${esc(t.title)}</b><span>${esc(t.summary)}</span></button>`).join("")}</div></div>` : ""}
+    <div class="fcard" style="gap:0">
+      <div class="fhead"><span class="lb">Guardrail details${form.tpl ? `: ${esc(G.TEMPLATES.find(t => t.id === form.tpl).title)}` : ""}</span>${isNew ? '<button type="button" class="btn ghost" data-act="reset">Reset</button>' : ""}</div>
+      <div class="frow2" style="padding:10px 0 12px"><label for="fName">Name</label><input id="fName" class="field" data-name value="${esc(g.name)}" maxlength="50" spellcheck="false" autocomplete="off"></div>
+      ${qrow("contentFilters", "Content filters", 6, c.enabled, `<div class="fgrid"><span class="th">Category</span><span class="th">Action</span><span class="th">Threshold</span>${[...G.CATEGORIES, "PROMPT_ATTACK"].map(cat).join("")}</div>`)}
+      ${qrow("deniedTopics", "Denied topics", g.deniedTopics.topics.length, g.deniedTopics.enabled, g.deniedTopics.topics.map((x, i) => `<div class="topic"><div class="tf">
+          <input class="field" data-tp="${i}" data-k="name" value="${esc(x.name)}" maxlength="100" placeholder="Topic name" aria-label="Topic name">
+          <textarea class="input" rows="1" data-tp="${i}" data-k="definition" maxlength="200" placeholder="Definition, 200 characters at most" aria-label="Definition">${esc(x.definition)}</textarea>
+          <textarea class="input" rows="1" data-tp="${i}" data-k="examples" placeholder="Sample phrases, one per line, 5 at most" aria-label="Sample phrases">${esc((x.examples || []).join("\n"))}</textarea></div>
+          ${sel(`data-tp="${i}" data-k="action" aria-label="Action"`, ACTIONS, x.action)}
+          <button type="button" class="rm" data-del-tp="${i}" aria-label="Delete ${esc(x.name)}" title="Delete this topic">${ICON_DEL}</button></div>`).join("")
+        + `<button type="button" class="addrow" data-add-topic${g.deniedTopics.topics.length >= 30 ? " disabled" : ""}>+ Add topic</button>`)}
+      ${qrow("pii", "Personally identifiable information (PII)", g.pii.types.length, g.pii.enabled, g.pii.types.map((x, i) => `<div class="piirow"><span>${esc(G.piiName(x.type))}</span>${sel(`data-pi="${i}" aria-label="${esc(G.piiName(x.type))} action"`, PII_ACTIONS, x.action)}<button type="button" class="rm" data-del-pi="${i}" aria-label="Delete ${esc(G.piiName(x.type))}" title="Delete this PII type">${ICON_DEL}</button></div>`).join("")
+        + `<select class="field" data-add-pii aria-label="Add PII type" style="max-width:320px"><option value="">+ Add PII type</option>${addPii}</select>`
+        + (PII.installed === false ? `<span class="error">${esc(PII.error?.message || "Presidio is not installed.")}</span>` : ""))}
+      ${qrow("blocked", "Blocked messaging", null, null, `<textarea class="input" rows="1" data-blk="in" maxlength="500" aria-label="Message for blocked prompts and answers">${esc(g.blockedInput)}</textarea>
+        <label class="check"><input type="checkbox" data-blk-same${same ? " checked" : ""}> Same message for blocked answers</label>
+        ${same ? "" : `<textarea class="input" rows="1" data-blk="out" maxlength="500" aria-label="Message for blocked answers">${esc(g.blockedOutput)}</textarea>`}`)}
+    </div>
+    <p class="hint-s" style="margin:0">Word filters: ${g.wordFilters.enabled && g.wordFilters.profanity ? "profanity is filtered" : "off"}.</p>
+    <div class="form-foot"><span class="error">${esc(form.error)}</span><button type="button" class="btn ghost" data-act="back">Cancel</button><button type="button" class="btn" data-act="save">${isNew ? "Create guardrail" : "Save"}</button></div>
+  </div>`;
+  document.querySelectorAll("#grForm textarea.input").forEach(t => fit(t, 200));
 }
-function piiEdit(g) {
-  const p = g.pii.types;
-  const can = new Set(PII.installed ? PII.types : G.PII_TYPES.map(t => t.type)), have = new Set(p.map(x => x.type));
-  const add = G.PII_GROUPS.map(gr => { const opts = G.PII_TYPES.filter(t => t.group === gr && can.has(t.type) && !have.has(t.type));
-    return opts.length ? `<optgroup label="${gr}">${opts.map(t => `<option value="${t.type}">${esc(t.name)}</option>`).join("")}</optgroup>` : ""; }).join("");
-  return (p.length ? `<div class="pol-table pii"><span class="th">PII type</span><span class="th">Action</span><span></span>
-    ${p.map((x, i) => `<span>${esc(G.piiName(x.type))}</span>${sel(`data-pi="${i}" aria-label="${esc(G.piiName(x.type))} action"`, PII_ACTIONS, x.action)}<button type="button" class="copy del" data-del-pi="${i}" title="Delete this PII type" aria-label="Delete ${esc(G.piiName(x.type))}">${ICON_DEL}</button>`).join("")}</div>` : "")
-    + `<div class="row-add"><select class="field" id="addPii" data-add-pii aria-label="Add PII type"><option value="">Add PII type</option>${add}</select>`
-    + (PII.installed === false ? `<span class="warn">${esc(PII.error?.message || "Presidio is not installed.")}</span>` : "") + `</div>`;
+function renderDetails() {
+  const f = !!form;
+  $("grHead").hidden = f; $("grList").hidden = f; $("grForm").hidden = !f;
+  if (f) renderForm(); else renderList();
 }
-function editBody(g) {
-  const same = !g.blockedOutput || g.blockedOutput === g.blockedInput;
-  const row = (k, t, body) => `<div class="tv-row"><span class="tv-lbl">${t}</span><div class="tv-val">${sw(k, g[k].enabled, t)}<div class="grow">${body}</div></div></div>`;
-  return `<div class="tv-row"><span class="tv-lbl">Name</span><div class="tv-val"><div class="grow"><input class="field" data-name value="${esc(g.name)}" maxlength="50" spellcheck="false" aria-label="Name"></div></div></div>`
-    + row("contentFilters", "Content filters", contentEdit(g)) + row("deniedTopics", "Denied topics", topicsEdit(g))
-    + row("wordFilters", "Word filters", wordsEdit(g)) + row("pii", "PII", piiEdit(g))
-    + `<div class="tv-row"><span class="tv-lbl">Blocked message</span><div class="tv-val"><div class="grow">
-      <textarea class="input" rows="1" data-blk="in" maxlength="500" aria-label="Message for blocked messages">${esc(g.blockedInput)}</textarea>
-      <label class="check"><input type="checkbox" data-blk-same${same ? " checked" : ""}> Same message for blocked answers</label>
-      ${same ? "" : `<textarea class="input" rows="1" data-blk="out" maxlength="500" aria-label="Message for blocked answers">${esc(g.blockedOutput)}</textarea>`}</div></div></div>`;
-}
+
 function lineOf(g) {
   const n = policiesOn(g), t = g.deniedTopics.enabled ? g.deniedTopics.topics.length : 0, p = g.pii.enabled ? g.pii.types.length : 0;
   return [`${n} of 4 policies on`, t ? `${t} ${t === 1 ? "topic" : "topics"}` : "", p ? `${p} PII ${p === 1 ? "type" : "types"}` : ""].filter(Boolean).join(" · ");
 }
 function renderList() {
   $("grList").innerHTML = GR.map(g => {
-    const t = tplOf(g), ed = editing === g.uid, open = ed || opened.has(g.uid), on = S.inUse === g.uid;
+    const t = tplOf(g), open = opened.has(g.uid), on = S.inUse === g.uid;
     return `<div class="srv${open ? " open" : ""}" data-card="${g.uid}"><div class="srv-hd">
       <label class="on" title="${on ? "On: the Chat tab uses this guardrail" : "Off"}"><input type="checkbox" role="switch" data-use${on ? " checked" : ""} aria-label="Use ${esc(g.name)} in the Chat tab"><span class="sw"></span></label>
       <button type="button" class="srv-open" data-open aria-expanded="${open}" title="${open ? "Hide" : "Show"} the policies"><span class="av">${ICON_SHIELD}</span>
         <span class="nmw"><span class="nm">${esc(g.name)}${t ? ` <span class="badge">${esc(t.title.split(" ")[0])}</span>` : ""}</span><span class="ln">${esc(lineOf(g))}</span></span><span class="chev"></span></button>
-      <div class="right"><button type="button" class="btn ghost" data-edit>${ed ? "Done" : "Edit"}</button>
+      <div class="right"><button type="button" class="btn ghost" data-edit>Edit</button>
         <div class="more-wrap"><button type="button" class="more-btn" data-more aria-haspopup="menu" aria-expanded="${moreOpen === g.uid}" aria-label="More for ${esc(g.name)}">⋯</button>
           ${moreOpen === g.uid ? `<div class="perm-menu more-menu" role="menu"><button type="button" role="menuitem" data-dup>Duplicate</button><div class="sep"></div><button type="button" role="menuitem" class="danger-item" data-del${GR.length < 2 ? ' aria-disabled="true"' : ""}>Delete</button></div>` : ""}</div></div></div>
-      ${open ? `<div class="srv-bd${ed ? " edit" : ""}">${ed ? editBody(g) : viewBody(g)}</div>` : ""}</div>`;
-  }).join("");
-  document.querySelectorAll("#grList textarea.input").forEach(t => fit(t, 200));
+      ${open ? `<div class="srv-bd">${viewBody(g)}</div>` : ""}</div>`;
+  }).join("") || `<p class="hint">No guardrails yet. Click New to create one.</p>`;
 }
 
-// Edits: typing changes the state without a new render (the cursor stays); clicks, adds and deletes render again.
-const cardOf = el => byUid(el.closest("[data-card]")?.dataset.card);
-$("grList").addEventListener("input", e => {
-  const t = e.target, g = cardOf(t); if (!g) return;
+// Edits in the form change the draft. Typing does not render again (the cursor stays); the rest does.
+const pane = $("pane-details");
+pane.addEventListener("input", e => {
+  if (!form) return;
+  const t = e.target, g = form.draft;
   if (t.dataset.tp != null) { const tp = g.deniedTopics.topics[+t.dataset.tp], k = t.dataset.k; tp[k] = k === "examples" ? lines(t.value).slice(0, 5).map(x => x.slice(0, 100)) : t.value; }
-  else if (t.hasAttribute("data-name")) { g.name = t.value.trim() || "guardrail"; t.closest(".srv").querySelector(".nm").firstChild.textContent = g.name; }
+  else if (t.hasAttribute("data-name")) g.name = t.value;
   else if (t.hasAttribute("data-words")) g.wordFilters.words = lines(t.value).filter(w => w.split(/\s+/).length <= 3);
-  else if (t.dataset.blk === "in") { g.blockedInput = t.value; if (!g.blockedOutput || g.blockedOutput === g.blockedInput) g.blockedOutput = ""; }
+  else if (t.dataset.blk === "in") g.blockedInput = t.value;
   else if (t.dataset.blk === "out") g.blockedOutput = t.value;
-  else return;
   if (t.tagName === "TEXTAREA") fit(t, 200);
-  save(); renderChatRows();
 });
-$("grList").addEventListener("change", e => {
-  const t = e.target, g = cardOf(t); if (!g) return;
-  if (t.hasAttribute("data-use")) { useGuardrail(t.checked ? g.uid : ""); renderList(); renderChatRows(); return; }
-  if (t.dataset.en) g[t.dataset.en].enabled = t.checked;
-  else if (t.dataset.cf) g.contentFilters[t.dataset.cf][t.dataset.k] = t.value;
+pane.addEventListener("change", e => {
+  const t = e.target;
+  if (t.hasAttribute("data-use")) { const g = byUid(t.closest("[data-card]").dataset.card); useGuardrail(t.checked ? g.uid : ""); renderList(); renderChatRows(); return; }
+  const g = form ? form.draft : byUid(t.closest("[data-card]")?.dataset.card); if (!g) return;
+  if (t.dataset.en) { g[t.dataset.en].enabled = t.checked; if (!form) { save(); renderList(); renderChatRows(); } return; }
+  if (!form) return;
+  if (t.dataset.cf) g.contentFilters[t.dataset.cf][t.dataset.k] = t.value;
   else if (t.dataset.tp != null && t.dataset.k === "action") g.deniedTopics.topics[+t.dataset.tp].action = t.value;
   else if (t.dataset.pi != null) g.pii.types[+t.dataset.pi].action = t.value;
-  else if (t.hasAttribute("data-add-pii") && t.value) g.pii.types.push({ type: t.value, action: "MASK" });
+  else if (t.hasAttribute("data-add-pii") && t.value) { g.pii.types.push({ type: t.value, action: "MASK" }); renderForm(); }
   else if (t.hasAttribute("data-profanity")) g.wordFilters.profanity = t.checked;
-  else if (t.hasAttribute("data-blk-same")) g.blockedOutput = t.checked ? "" : g.blockedInput;
-  else return;
-  save(); if (t.type !== "text" && t.tagName !== "TEXTAREA") renderList(); renderChatRows();
+  else if (t.hasAttribute("data-blk-same")) { g.blockedOutput = t.checked ? "" : g.blockedInput; renderForm(); }
 });
-$("grList").addEventListener("click", e => {
-  const g = cardOf(e.target); if (!g) return;
-  const hit = sel => e.target.closest(sel);
-  if (hit("[data-use]") || hit("label.on")) return;   // the switch: the change event
-  if (hit("[data-open]")) { if (editing === g.uid) return; opened.has(g.uid) ? opened.delete(g.uid) : opened.add(g.uid); }
-  else if (hit("[data-edit]")) { editing = editing === g.uid ? null : g.uid; if (editing) opened.add(g.uid); }
+pane.addEventListener("click", e => {
+  const hit = q => e.target.closest(q);
+  if (form) {
+    const g = form.draft;
+    if (hit('[data-act="back"]')) return closeForm();
+    if (hit('[data-act="save"]')) return saveForm();
+    if (hit("[data-tpl]")) return applyTpl(hit("[data-tpl]").dataset.tpl);
+    if (hit('[data-act="reset"]')) return applyTpl(form.tpl || "default");
+    if (hit("[data-q]")) { const k = hit("[data-q]").dataset.q; form.open.has(k) ? form.open.delete(k) : form.open.add(k); return renderForm(); }
+    if (hit("label.check")) return;
+    if (hit("[data-del-tp]")) { g.deniedTopics.topics.splice(+hit("[data-del-tp]").dataset.delTp, 1); renderForm(); }
+    else if (hit("[data-del-pi]")) { g.pii.types.splice(+hit("[data-del-pi]").dataset.delPi, 1); renderForm(); }
+    else if (hit("[data-add-topic]")) { g.deniedTopics.topics.push({ name: "", definition: "", examples: [], action: "BLOCK" }); form.open.add("deniedTopics"); renderForm(); }
+    return;
+  }
+  const g = byUid(e.target.closest("[data-card]")?.dataset.card); if (!g) return;
+  if (hit("label.on")) return;   // a switch: the change event
+  if (hit("[data-open]")) opened.has(g.uid) ? opened.delete(g.uid) : opened.add(g.uid);
+  else if (hit("[data-edit]")) return openForm(g, g.uid, `Edit ${g.name}`);
   else if (hit("[data-more]")) { e.stopPropagation(); moreOpen = moreOpen === g.uid ? null : g.uid; }
-  else if (hit("[data-dup]")) {
-    const c = JSON.parse(JSON.stringify(g)); c.uid = newId(); c.name = uniqueName(`${g.name}-copy`);
-    GR.splice(GR.indexOf(g) + 1, 0, c); moreOpen = null; editing = c.uid; opened.add(c.uid); save();
-  }
+  else if (hit("[data-dup]")) { const c = JSON.parse(JSON.stringify(g)); c.uid = newId(); c.name = uniqueName(`${g.name}-copy`); openForm(c, null, "Duplicate guardrail"); form.tpl = c.tpl || ""; return renderForm(); }
   else if (hit("[data-del]")) {
-    moreOpen = null; if (GR.length < 2) { renderList(); return; }
-    GR = GR.filter(x => x !== g); if (editing === g.uid) editing = null;
-    if (S.inUse === g.uid) useGuardrail("");
-    save();
+    moreOpen = null;
+    if (GR.length > 1) { GR = GR.filter(x => x !== g); opened.delete(g.uid); if (S.inUse === g.uid) useGuardrail(""); save(); }
   }
-  else if (hit("[data-del-tp]")) { g.deniedTopics.topics.splice(+hit("[data-del-tp]").dataset.delTp, 1); save(); }
-  else if (hit("[data-del-pi]")) { g.pii.types.splice(+hit("[data-del-pi]").dataset.delPi, 1); save(); }
-  else if (hit("[data-add-topic]")) { g.deniedTopics.topics.push({ name: "New topic", definition: "", examples: [], action: "BLOCK" }); save(); }
   else return;
   renderList(); renderChatRows();
 });
@@ -1303,7 +1358,7 @@ const systemBox = (function systemPrompt() {
   fetch("/system-prompts").then(r => r.json()).then(list => { if (Array.isArray(list)) { saved = list.filter(p => p && typeof p.text === "string"); fill(); sync(); } }).catch(() => {});
   return { set(v) { box.value = v; sync(); } };
 })();
-function renderAll() { renderNewMenu(); renderList(); renderChatRows(); }
+function renderAll() { renderDetails(); renderChatRows(); }
 
 // The chat fills the window above the message box. guardrails.html?capture: no inner scroll, for a full-page screenshot.
 var CAPTURE = new URLSearchParams(location.search).has("capture");
@@ -1325,7 +1380,7 @@ function setTab(v) {
   S.tab = v; keep();
   document.querySelectorAll(".tabs [data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === v));
   $("pane-chat").hidden = v !== "chat"; $("pane-details").hidden = v !== "details";
-  if (v === "details") renderList(); else sizeChat();
+  if (v === "details") renderDetails(); else sizeChat();
 }
 document.querySelectorAll(".tabs [data-tab]").forEach(b => b.onclick = () => setTab(b.dataset.tab));
 
