@@ -804,6 +804,13 @@
   @media (max-width: 760px) { .tpl-grid { grid-template-columns: 1fr; } }
   #log .ev > summary, #log .ev-row { grid-template-columns: 112px minmax(0, 1fr) auto 70px; }
   #log .ev-bd { padding-left: calc(14px + 112px + 12px); }
+  .vhead { display: flex; align-items: center; gap: 10px; } .vhead h3 { margin: 0; font: 600 18px var(--sans); color: var(--ink); } .vhead .right { margin-left: auto; display: flex; gap: 6px; }
+  .vhead .copy { width: 30px; height: 30px; margin: 0; } .vhead .copy.del:hover { color: var(--danger); }
+  .ro { font-size: 14px; color: var(--ink-2); line-height: 1.5; }
+  .tgrid.ro3 { grid-template-columns: minmax(0, 1fr) 160px; }
+  .piirow.ro2 { grid-template-columns: minmax(0, 1fr) 160px; min-height: 30px; }
+  .fgrid > span { font-size: 14px; }
+  .qh label.check input:disabled + .sw { opacity: .8; }
   .bubble.assistant.blocked { border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); color: var(--ink-2); }
   .ml-th { font: 600 12px var(--sans); color: var(--ink-3); text-transform: uppercase; letter-spacing: .05em; padding: 4px 0; }
   .pl { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 4px 0; font-size: 13px; }
@@ -1113,7 +1120,7 @@ const ROWS = [["contentFilters", "Content filters"], ["deniedTopics", "Denied to
 // ---- The form: New, Edit and Duplicate open it (as Add and Edit on the MCP page). Changes count only after Save.
 let form = null;   // { draft, uid: the guardrail it edits (null = new), title, error }
 const ICON_BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>';
-function openForm(draft, uid, title) { form = { draft: JSON.parse(JSON.stringify(draft)), uid, title, error: "", tpl: uid ? null : "", open: new Set() }; moreOpen = null; renderDetails(); scrollTo(0, 0); }
+function openForm(draft, uid, title) { form = { draft: JSON.parse(JSON.stringify(draft)), uid, title, error: "", tpl: uid ? null : "", open: new Set(), edit: !uid }; moreOpen = null; renderDetails(); scrollTo(0, 0); }
 function closeForm() { form = null; renderDetails(); }
 function saveForm() {
   const d = form.draft, name = (d.name || "").trim();
@@ -1122,7 +1129,10 @@ function saveForm() {
   d.name = name; d.description = (d.description || "").trim(); d.updated = Date.now(); if (!d.created || !form.uid) d.created = d.updated;
   if (form.uid) GR[GR.findIndex(x => x.uid === form.uid)] = d;
   else { GR.unshift(d); useGuardrail(d.uid); }
-  picked = d.uid; save(); form = null; renderDetails(); renderChatRows();
+  picked = d.uid; save();
+  if (form.uid) { form.edit = false; form.error = ""; form.draft = JSON.parse(JSON.stringify(d)); form.title = d.name; renderForm(); }
+  else { form = null; renderDetails(); }
+  renderChatRows();
 }
 function applyTpl(id) {   // a starter template fills the draft (Quick create)
   const keepUid = form.draft.uid; form.draft = fromTemplate(id); form.draft.uid = keepUid; form.tpl = id === "default" ? "" : id; form.error = ""; renderForm();
@@ -1132,7 +1142,31 @@ const qrow = (key, title, count, on, body) => {
   return `<div class="qrow${open ? " open" : ""}"><div class="qh"><button type="button" data-q="${key}" aria-expanded="${open}"><span class="chev"></span>${title}${count != null ? ` <span class="cnt">(${count})</span>` : ""}</button>
     ${on == null ? "" : `<label class="check">${sw(key, on, title)} Enable</label>`}</div>${open ? `<div class="qb">${body}</div>` : ""}</div>`;
 };
+const LV = x => x[0] + x.slice(1).toLowerCase();
+function renderView() {
+  const g = form.draft, c = g.contentFilters;
+  const swRO = (on, label) => `<label class="check"><label class="on"><input type="checkbox" role="switch" disabled${on ? " checked" : ""} aria-label="${label}"><span class="sw"></span></label> ${on ? "Enabled" : "Off"}</label>`;
+  const vrow = (key, title, count, on, body) => { const open = form.open.has(key);
+    return `<div class="qrow${open ? " open" : ""}"><div class="qh"><button type="button" data-q="${key}" aria-expanded="${open}"><span class="chev"></span>${title}${count != null ? ` <span class="cnt">(${count})</span>` : ""}</button>${on == null ? "" : swRO(on, title)}</div>${open ? `<div class="qb">${body}</div>` : ""}</div>`; };
+  $("grForm").innerHTML = `<div class="form-wrap">
+    <button type="button" class="back" data-act="back">${ICON_BACK}Back</button>
+    <div class="vhead"><h3>${esc(g.name)}</h3><span class="right">
+      <button type="button" class="copy" data-act="pen" title="Edit this guardrail" aria-label="Edit ${esc(g.name)}">${ICON_EDIT}</button>
+      <button type="button" class="copy del" data-act="delete" title="Delete this guardrail" aria-label="Delete ${esc(g.name)}">${ICON_DEL}</button></span></div>
+    <div class="fcard" style="gap:0">
+      <div class="fhead"><span class="lb">Guardrail details</span></div>
+      <div class="frow2" style="padding:10px 0 12px"><span class="lb">Name</span><span class="ro">${esc(g.name)}</span></div>
+      <div class="frow2" style="padding:0 0 12px"><span class="lb">Description</span><span class="ro">${esc(g.description || "—")}</span></div>
+      ${vrow("contentFilters", "Content filters", 6, c.enabled, `<div class="fgrid"><span class="th">Category</span><span class="th">Action</span><span class="th">Threshold</span>${[...G.CATEGORIES, "PROMPT_ATTACK"].map(k => `<span>${G.CATEGORY_NAME[k]}</span><span>${LV(c[k].action)}</span><span>${LV(c[k].strength)}</span>`).join("")}</div>`)}
+      ${vrow("deniedTopics", "Denied topics", g.deniedTopics.topics.length, g.deniedTopics.enabled, g.deniedTopics.topics.length ? `<div class="tgrid ro3"><span class="th">Topic</span><span class="th">Input and output action</span>${g.deniedTopics.topics.map(x => `<span class="tname" tabindex="0" data-tip-title="${esc(x.name)}" data-tip="${esc(x.definition)}">${esc(x.name)}</span><span>${LV(x.action)}</span>`).join("")}</div>` : '<span class="hint-s">No denied topics.</span>')}
+      ${vrow("pii", "Personally identifiable information (PII)", g.pii.types.length, g.pii.enabled, g.pii.types.map(x => `<div class="piirow ro2"><span>${esc(G.piiName(x.type))}</span><span>${LV(x.action)}</span></div>`).join("") || '<span class="hint-s">No PII types.</span>')}
+      ${vrow("blocked", "Blocked messaging", null, null, `<span class="ro">${esc(g.blockedInput)}</span>${g.blockedOutput && g.blockedOutput !== g.blockedInput ? `<span class="hint-s">For blocked answers: ${esc(g.blockedOutput)}</span>` : ""}`)}
+    </div>
+    <p class="hint-s" style="margin:0">Word filters: ${g.wordFilters.enabled && g.wordFilters.profanity ? "profanity is filtered" : "off"}.</p>
+  </div>`;
+}
 function renderForm() {
+  if (!form.edit) return renderView();
   const g = form.draft, c = g.contentFilters, same = !g.blockedOutput || g.blockedOutput === g.blockedInput, isNew = !form.uid;
   const cat = k => `<span>${G.CATEGORY_NAME[k]}</span>${sel(`data-cf="${k}" data-k="action" aria-label="${G.CATEGORY_NAME[k]} action"`, ACTIONS, c[k].action)}${sel(`data-cf="${k}" data-k="strength" aria-label="${G.CATEGORY_NAME[k]} threshold"`, STRENGTHS, c[k].strength)}`;
   const can = new Set(PII.installed ? PII.types : G.PII_TYPES.map(t => t.type)), have = new Set(g.pii.types.map(x => x.type));
@@ -1195,7 +1229,7 @@ document.addEventListener("click", e => { if (!$("actMenu").hidden && !e.target.
 $("actMenu").onclick = e => {
   const g = byUid(picked); openAct(false); if (!g) return;
   if (e.target.closest("[data-act-use]")) { useGuardrail(g.uid); renderList(); renderChatRows(); }
-  else if (e.target.closest("[data-act-edit]")) openForm(g, g.uid, `Edit ${g.name}`);
+  else if (e.target.closest("[data-act-edit]")) { openForm(g, g.uid, g.name); form.edit = true; form.title = `Edit ${g.name}`; renderForm(); }
   else if (e.target.closest("[data-act-dup]")) { const c = JSON.parse(JSON.stringify(g)); c.uid = newId(); c.name = uniqueName(`${g.name}-copy`); delete c.created; openForm(c, null, "Duplicate guardrail"); form.tpl = c.tpl || ""; renderForm(); }
   else if (e.target.closest("[data-act-del]")) {
     GR = GR.filter(x => x !== g); picked = null; if (S.inUse === g.uid) useGuardrail("");
@@ -1232,6 +1266,11 @@ pane.addEventListener("click", e => {
   const hit = q => e.target.closest(q);
   if (form) {
     const g = form.draft;
+    if (hit('[data-act="pen"]')) { form.edit = true; form.title = `Edit ${g.name}`; return renderForm(); }
+    if (hit('[data-act="delete"]')) {
+      GR = GR.filter(x => x.uid !== form.uid); if (S.inUse === form.uid) useGuardrail(""); picked = null; save(); renderChatRows(); return closeForm();
+    }
+    if (hit('.form-foot [data-act="back"]') && form.uid) { const orig = byUid(form.uid); form.draft = JSON.parse(JSON.stringify(orig)); form.edit = false; form.error = ""; form.title = orig.name; return renderForm(); }
     if (hit('[data-act="back"]')) return closeForm();
     if (hit('[data-act="save"]')) return saveForm();
     if (hit("[data-tpl]")) return applyTpl(hit("[data-tpl]").dataset.tpl);
@@ -1244,7 +1283,7 @@ pane.addEventListener("click", e => {
     return;
   }
   const g = byUid(e.target.closest("[data-card]")?.dataset.card); if (!g) return;
-  if (hit("[data-edit]")) return openForm(g, g.uid, `Edit ${g.name}`);
+  if (hit("[data-edit]")) return openForm(g, g.uid, g.name);
   picked = g.uid; renderList();
 });
 
