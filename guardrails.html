@@ -518,7 +518,6 @@
   @media (prefers-reduced-motion: reduce) { .ev.new { animation: none; } }
   .sysrow { margin: 0; padding: 0 18px; border-top: 0; border-bottom: 1px solid var(--paper-2); }
   .sysrow .opt-body { grid-template-columns: 260px 1fr; }
-  .sysrow .opt-body.one { grid-template-columns: 1fr; }
   .opt-state.on { color: var(--red); }
   @media (max-width: 640px) { .sysrow .opt-body { grid-template-columns: 1fr; } .sysrow .opt-body > :nth-child(2) { display: none; } }
   /* Sliders: as on the Trace page (.ctl), the label above the slider */
@@ -822,8 +821,11 @@
     <div class="opts sysrow">
       <details class="opt" id="optSystem">
         <summary><span class="chev"></span><span class="opt-title">System prompt</span><span class="opt-state" id="stSystem"></span></summary>
-        <div class="opt-body one">
-          <div class="input-wrap"><textarea id="system" class="input" rows="2" placeholder="Instructions for the chat model."></textarea></div>
+        <div class="opt-body">
+          <label for="sysExamples" class="lbl-s">Examples</label>
+          <div class="lbl-s">Instructions for the model, sent before the conversation in every model call</div>
+          <select id="sysExamples" class="field ex"></select>
+          <div class="input-wrap"><textarea id="system" class="input" rows="1" placeholder="Instructions for the model, for example: Answer in one sentence."></textarea><div class="input-tools"><button type="button" class="copy" id="delSystem" title="Delete saved system prompt" aria-label="Delete saved system prompt" hidden></button><button type="button" class="copy" id="saveSystem" title="Save system prompt to the list" aria-label="Save system prompt to the list"></button><button type="button" class="copy" id="copySystem" title="Copy system prompt" aria-label="Copy system prompt"></button></div></div>
         </div>
       </details>
     </div>
@@ -839,7 +841,7 @@
     </div>
     <div class="opts sysrow">
       <details class="opt" id="optInf">
-        <summary><span class="chev"></span><span class="opt-title">Inference parameters</span><span class="opt-state" id="stInf"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Inference parameters" data-tip="For the chat model only. The decision model always runs at temperature 0 and writes one token.">i</span></span></summary>
+        <summary><span class="chev"></span><span class="opt-title">Inference parameters</span><span class="opt-state" id="stInf"></span><span class="sum-ctl"><span class="info" tabindex="0" data-tip-title="Inference parameters" data-tip="Temperature and Max tokens go with each request (temperature, max_tokens) and can change for every message. Context length is set when LM Studio loads the model: a new length needs a reload (↻).">i</span></span></summary>
         <div class="sampling">
           <div class="ctl">
             <div class="ctl-label"><label for="temp">Temperature</label><span class="info" tabindex="0" data-tip-title="Temperature" data-tip="How random the choice of the next token is.&#10;0|The model always picks the most likely token, so each run is the same.&#10;Higher|More random.">i</span></div>
@@ -847,7 +849,11 @@
           </div>
           <div class="ctl">
             <div class="ctl-label"><label for="maxTok">Max tokens</label><span class="info" tabindex="0" data-tip-title="Max tokens" data-tip="The most tokens the model can write in one reply, its thinking included. A low limit cuts the reply.">i</span></div>
-            <div class="ctl-row"><input type="range" id="maxTok" min="0" max="8" step="1" aria-describedby="maxTokV"><output id="maxTokV"></output></div>
+            <div class="ctl-row"><input type="range" id="maxTok" min="0" max="12" step="1" aria-describedby="maxTokV"><output id="maxTokV"></output></div>
+          </div>
+          <div class="ctl">
+            <div class="ctl-label"><label for="ctxLen">Context length</label><span class="info" tabindex="0" data-tip-title="Context length" data-tip="The most tokens that fit in one model call: the prompt (system prompt and messages) and the reply. It is a load setting: LM Studio must unload the model and load it again (POST /api/v1/models/load). A larger context uses more memory.">i</span></div>
+            <div class="ctl-row"><input type="range" id="ctxLen" min="0" max="6" step="1" aria-describedby="ctxLenV"><output id="ctxLenV"></output><button type="button" class="icon-btn" id="ctxReload" hidden></button></div>
           </div>
         </div>
       </details>
@@ -890,9 +896,12 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const fit = (t, max = 160) => { t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight + 2, max) + "px"; };
 const G = window.Guardrail;
+const post = (url, body, signal) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal })
+  .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(j.error?.message || j.error || `Error ${r.status}`); e.status = r.status; throw e; } return j; });
+const short = (t, max = 90) => { t = String(t ?? "").replace(/\s+/g, " ").trim(); return t.length > max ? t.slice(0, max - 1) + "…" : t; };
 
 // ---- State. The saved guardrails: guardrails.json on the server (GET/PUT /guardrails). The page settings: this browser.
-const TOK_STEPS = [256, 512, 1000, 1500, 2000, 3000, 4000, 6000, 8000];
+const TOK_STEPS = [16, 32, 64, 128, 256, 512, 1024, 1500, 2048, 4096, 8192, 16384, 32768];
 const S_DEFAULT = { tab: "chat", inUse: "", temp: 0, maxTokens: 1500, decisionModel: "", system: null };
 let S = { ...S_DEFAULT };
 try { const v = JSON.parse(localStorage.getItem("grPage") || "null"); if (v && typeof v === "object") S = { ...S, ...v }; } catch {}
@@ -930,7 +939,7 @@ async function loadGuardrails() {
   if (!GR.length) { GR = [fromTemplate("banking")]; save(); }
   if (!byUid(S.inUse)) { S.inUse = GR[0].uid; S.system = null; keep(); }
   if (S.system == null) S.system = cur().system || "";
-  $("system").value = S.system; fit($("system"));
+  systemBox.set(S.system);
   renderAll();
 }
 
@@ -953,10 +962,10 @@ async function loadModels() {
   if (!list.includes(S.decisionModel)) S.decisionModel = list.find(k => k.toLowerCase().includes(DECISION_HINT)) || "";
   $("decModel").innerHTML = list.length ? list.map(k => `<option>${esc(k)}</option>`).join("") : "<option value=''>No models</option>";
   $("decModel").value = S.decisionModel;
-  keep(); chatPick.render(); renderChatRows();
+  keep(); chatPick.render(); renderChatRows(); renderCtx();
 }
 const chatPick = Composer.picker({ select: $("chatModel"), mount: $("chatPick"), label: "Chat model", isBusy: () => false, onError: m => { $("error").textContent = m; } });
-$("chatModel").addEventListener("change", () => { try { localStorage.setItem("grChatModel", $("chatModel").value); } catch {} });
+$("chatModel").addEventListener("change", () => { try { localStorage.setItem("grChatModel", $("chatModel").value); } catch {} ctxWant = null; renderCtx(); });
 $("decModel").onchange = e => { S.decisionModel = e.target.value; keep(); renderChatRows(); };
 Composer.setSend($("sendBtn"), false, { key: "Enter" });
 
@@ -979,6 +988,15 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("newMen
 const ICON_DEL = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>';
 const ICON_EDIT = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
 const ICON_DONE = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+const ICON_SAVE = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/><path d="M12 7v6M9 10h6"/></svg>';
+const ICON_COPY = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>';
+async function copyText(b, text) {
+  if (!text) return;
+  try { await navigator.clipboard.writeText(text); }
+  catch { const ta = Object.assign(document.createElement("textarea"), { value: text }); document.body.append(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
+  b.innerHTML = ICON_DONE; b.classList.add("done"); clearTimeout(b._t);
+  b._t = setTimeout(() => { b.innerHTML = ICON_COPY; b.classList.remove("done"); }, 1000);
+}
 const ICON_SHIELD = '<svg class="gi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6l-8-3z"/><path d="m9 12 2 2 4-4"/></svg>';
 const sel = (attrs, opts, cur) => `<select class="field" ${attrs}>${opts.map(([v, t]) => `<option value="${v}"${v === cur ? " selected" : ""}>${t}</option>`).join("")}</select>`;
 const ACTIONS = [["BLOCK", "Block"], ["DETECT", "Detect"]];
@@ -1113,7 +1131,7 @@ $("grList").addEventListener("click", e => {
 // ---- Chat tab: the Guardrail row and the examples. The run (input check, model, output check) comes in the next step.
 function useGuardrail(uid) {
   S.inUse = uid; S.system = byUid(uid)?.system ?? ""; keep();
-  $("system").value = S.system; fit($("system"));
+  systemBox.set(S.system);
 }
 function policiesOn(x) {
   return ROWS.filter(([k]) => x[k].enabled && (k !== "deniedTopics" || x.deniedTopics.topics.length) && (k !== "pii" || x.pii.types.length)).length;
@@ -1121,7 +1139,6 @@ function policiesOn(x) {
 function renderChatRows() {
   const x = cur(); if (!x) return;
   const n = policiesOn(x);
-  $("stSystem").textContent = $("system").value.trim().split("\n")[0].slice(0, 90);
   $("stGuard").textContent = `${x.name} · ${n} ${n === 1 ? "policy" : "policies"} on`;
   $("grPick").innerHTML = GR.map(g => `<option value="${g.uid}"${g.uid === x.uid ? " selected" : ""}>${esc(g.name)}</option>`).join("");
   const dm = S.decisionModel;
@@ -1129,19 +1146,63 @@ function renderChatRows() {
   renderStarters();
 }
 $("grPick").onchange = e => { useGuardrail(e.target.value); renderList(); renderChatRows(); };
-$("system").oninput = e => { S.system = e.target.value; fit(e.target); keep(); renderChatRows(); };
 function renderStarters() {
   const t = tplOf(cur()) || G.TEMPLATES[0];
   $("starters").innerHTML = t.examples.map(ex => `<button type="button" class="starter" title="${esc(ex)}">${esc(ex.length > 44 ? ex.slice(0, 42) + "…" : ex)}</button>`).join("");
 }
 $("starters").onclick = e => { const b = e.target.closest(".starter"); if (!b) return; $("msg").value = b.title; fit($("msg")); $("msg").focus(); };
 function renderSampling() {
-  $("temp").value = S.temp; $("tempV").textContent = S.temp.toFixed(1);
-  $("maxTok").value = Math.max(0, TOK_STEPS.indexOf(S.maxTokens)); $("maxTokV").textContent = S.maxTokens.toLocaleString();
-  $("stInf").textContent = `Temperature ${S.temp.toFixed(1)} · Max tokens ${S.maxTokens.toLocaleString()}`;
+  const t = $("temp"), m = $("maxTok");
+  t.value = S.temp; t.style.setProperty("--fill", (S.temp / 2 * 100) + "%"); $("tempV").textContent = (+S.temp).toFixed(1);
+  const i = Math.max(0, TOK_STEPS.indexOf(S.maxTokens)); m.value = i; m.style.setProperty("--fill", (i / (TOK_STEPS.length - 1) * 100) + "%"); $("maxTokV").textContent = TOK_STEPS[i].toLocaleString();
+  renderRowStates();
 }
+var ctxSummary = "";
+function renderRowStates() { $("stInf").textContent = [`Temperature ${(+S.temp).toFixed(1)}`, `Max tokens ${S.maxTokens.toLocaleString()}`, ctxSummary].filter(Boolean).join(" · "); }
 $("temp").oninput = e => { S.temp = Math.round(+e.target.value * 10) / 10; keep(); renderSampling(); };
 $("maxTok").oninput = e => { S.maxTokens = TOK_STEPS[+e.target.value]; keep(); renderSampling(); };
+// Context length: a load setting of LM Studio (as on the other chat pages).
+let busy = false, viewing = null;
+function setBusy() { renderCtx(); }
+const CTX_STEPS = [4096, 8192, 16384, 32768, 65536, 131072, 262144];
+const RELOAD_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
+let ctxWant = null, ctxJob = null;
+const loadedCtx = k => Composer.info(k)?.loaded_instances?.[0]?.config?.context_length || null;
+function ctxSteps(k) { const max = Composer.info(k)?.max_context_length; return CTX_STEPS.filter(x => !max || x <= max); }
+function renderCtx() {
+  const k = $("chatModel").value, steps = ctxSteps(k), loaded = loadedCtx(k), r = $("ctxLen");
+  const want = ctxJob?.n ?? ctxWant ?? loaded ?? steps.find(x => x >= 8192) ?? steps[0];
+  let i = steps.indexOf(want); if (i < 0) i = steps.findIndex(x => x >= want); if (i < 0) i = steps.length - 1;
+  r.max = steps.length - 1; r.value = i; r.style.setProperty("--fill", (i / Math.max(1, steps.length - 1) * 100) + "%");
+  $("ctxLenV").textContent = (steps[i] || 0).toLocaleString();
+  const b = $("ctxReload"), job = ctxJob, change = !loaded || steps[i] !== loaded;
+  b.classList.toggle("spin", !!job && !job.end);
+  b.classList.toggle("go", change && !job);
+  ctxSummary = `Context length ${(steps[i] || 0).toLocaleString()}${job && !job.end ? " (loading…)" : loaded && steps[i] !== loaded ? " (not loaded yet)" : ""}`; renderRowStates();
+  b.hidden = !!viewing; if (!b.innerHTML) b.innerHTML = RELOAD_ICON; b.disabled = busy || !!viewing || !change;
+  b.title = job && !job.end ? `Loading ${k} with ${job.n.toLocaleString()} tokens…` : change ? `${loaded ? "Reload" : "Load"} ${k} with a context length of ${(steps[i] || 0).toLocaleString()} tokens` : `${k} is loaded with ${loaded.toLocaleString()} tokens. Move the slider to change it.`;
+  b.setAttribute("aria-label", b.title);
+}
+$("ctxLen").oninput = e => { ctxWant = ctxSteps($("chatModel").value)[+e.target.value]; renderCtx(); };
+$("ctxReload").onclick = () => reloadCtx($("chatModel").value, ctxSteps($("chatModel").value)[+$("ctxLen").value]);
+async function reloadCtx(model, n) {
+  if (busy || !model || !n) return;
+  busy = true; $("error").textContent = "";
+  ctxJob = { phase: "Unloading", n, t0: Date.now() }; setBusy();
+  try {
+    for (const inst of Composer.info(model)?.loaded_instances || []) await post("/api/v1/models/unload", { instance_id: inst.id });
+    ctxJob.phase = "Loading"; renderCtx();
+    await post("/api/v1/models/load", { model, context_length: n });
+    await Composer.load(); Composer.renderAll?.();
+    ctxWant = null;
+    ctxJob = { end: "done", n, ms: Date.now() - ctxJob.t0 };
+  } catch (e) {
+    ctxJob = { end: "error", ms: Date.now() - ctxJob.t0 };
+    $("error").textContent = `Model not loaded: ${e.message}`; await Composer.load();
+  }
+  busy = false; ctxJob = null; setBusy();
+}
+
 function renderChat() {
   $("log").innerHTML = `<span class="empty">Send a message, or select an example, to test the guardrail.</span>`;
   $("stats").textContent = "";
@@ -1155,6 +1216,57 @@ $("resetAll").onclick = () => {
   useGuardrail(cur().uid); renderSampling(); renderChat(); renderAll();
 };
 
+const SYSTEM_EXAMPLES = [...G.TEMPLATES.filter(t => t.id !== "default").map(t => [t.title, t.system]), ["Helpful assistant", "You are a helpful assistant.", "General"]];
+// ---- System prompt: an Examples menu (your saved prompts, the examples), save, delete and copy (/system-prompts).
+const systemBox = (function systemPrompt() {
+  const box = $("system"), select = $("sysExamples"), saveBtn = $("saveSystem"), delBtn = $("delSystem"), copyBtn = $("copySystem");
+  saveBtn.innerHTML = ICON_SAVE; delBtn.innerHTML = ICON_DEL; copyBtn.innerHTML = ICON_COPY;
+  [saveBtn, delBtn, copyBtn].forEach(b => b.addEventListener("mousedown", e => e.preventDefault()));
+  let saved = [];
+  const fill = (value = "") => {
+    select.innerHTML = `<option value="">No system prompt</option><option value="c" hidden>Custom</option>`;
+    if (saved.length) { const g = Object.assign(document.createElement("optgroup"), { label: "Saved" }); saved.forEach((p, i) => g.append(new Option(p.name, "s" + i))); select.append(g); }
+    const groups = new Map();
+    SYSTEM_EXAMPLES.forEach(([lbl, , grp = "Examples"], i) => {
+      if (!groups.has(grp)) { groups.set(grp, Object.assign(document.createElement("optgroup"), { label: grp })); select.append(groups.get(grp)); }
+      groups.get(grp).append(new Option(lbl, "e" + i));
+    });
+    select.value = value;
+    delBtn.hidden = !value.startsWith("s");
+  };
+  const sync = () => {
+    const v = box.value.trim();
+    const si = v ? saved.findIndex(p => p.text.trim() === v) : -1, ei = v && si < 0 ? SYSTEM_EXAMPLES.findIndex(e => e[1] === v) : -1;
+    select.value = !v ? "" : si >= 0 ? "s" + si : ei >= 0 ? "e" + ei : "c";
+    delBtn.hidden = si < 0;
+    const st = $("stSystem");
+    st.textContent = !v ? "Off" : si >= 0 ? saved[si].name : ei >= 0 ? SYSTEM_EXAMPLES[ei][0] : short(v, 40);
+    st.classList.toggle("on", !!v); st.title = v;
+    fit(box, 240);
+  };
+  const store = async () => { const r = await fetch("/system-prompts", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(saved) }); if (!r.ok) throw new Error("Could not save the list."); };
+  saveBtn.onclick = async () => {
+    const v = box.value.trim(); if (!v) return;
+    if (!saved.some(p => p.text.trim() === v)) { saved.push({ name: short(v, 40), text: v }); try { await store(); } catch (e) { saved.pop(); $("error").textContent = e.message; return; } }
+    fill(); sync(); saveBtn.classList.add("done"); setTimeout(() => saveBtn.classList.remove("done"), 1000);
+  };
+  delBtn.onclick = async () => {
+    const v = select.value; if (!v.startsWith("s")) return;
+    const i = +v.slice(1), [gone] = saved.splice(i, 1);
+    try { await store(); } catch (e) { saved.splice(i, 0, gone); $("error").textContent = e.message; return; }
+    fill(); sync();
+  };
+  copyBtn.onclick = e => { e.preventDefault(); e.stopPropagation(); copyText(copyBtn, box.value); };
+  select.onchange = () => {
+    const v = select.value; if (v === "c") return;
+    box.value = v === "" ? "" : v.startsWith("s") ? saved[+v.slice(1)].text : SYSTEM_EXAMPLES[+v.slice(1)][1];
+    sync(); box.focus(); S.system = box.value; keep();
+  };
+  box.addEventListener("input", () => { sync(); S.system = box.value; keep(); });
+  fill(); sync();
+  fetch("/system-prompts").then(r => r.json()).then(list => { if (Array.isArray(list)) { saved = list.filter(p => p && typeof p.text === "string"); fill(); sync(); } }).catch(() => {});
+  return { set(v) { box.value = v; sync(); } };
+})();
 function renderAll() { renderNewMenu(); renderList(); renderChatRows(); }
 
 // The chat fills the window above the message box. guardrails.html?capture: no inner scroll, for a full-page screenshot.
