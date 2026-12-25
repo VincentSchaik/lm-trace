@@ -133,3 +133,11 @@ test("templates: the Bedrock Quick create values", () => {
   const a = G.template("banking"); a.name = "changed";
   assert.equal(G.template("banking").name, "banking-customer-assistant");   // a copy, not the original
 });
+
+test("PII types: every template type is in the list, with a group of the list", () => {
+  const known = new Set(G.PII_TYPES.map(t => t.type));
+  for (const t of G.TEMPLATES) for (const x of t.pii.types) assert.ok(known.has(x.type), `${t.id}: ${x.type}`);
+  assert.ok(G.PII_TYPES.every(t => G.PII_GROUPS.includes(t.group)));
+  assert.equal(G.piiName("CA_SOCIAL_INSURANCE_NUMBER"), "Canadian social insurance number (SIN)");
+  assert.ok(G.TEMPLATES.every(t => t.system));
+});
