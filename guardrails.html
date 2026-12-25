@@ -807,6 +807,7 @@
   .ioc { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: grid; gap: 6px; } .ioc h5 { margin: 0; font: 600 14px var(--sans); }
   .ioc select.field { width: 100%; min-width: 0; height: 34px; font-size: 13.5px; font-weight: 400; }
   .phr { display: grid; grid-template-columns: minmax(0, 1fr) 30px; gap: 6px; align-items: center; }
+  .wtbl .res select.field { min-width: 100px; height: 32px; font-size: 13px; }
   .soon { border: 1px dashed var(--line); border-radius: 10px; padding: 18px; color: var(--ink-3); font-size: 14px; }
   @media (max-width: 900px) { .wiz { grid-template-columns: 1fr; } }
   .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
@@ -1717,7 +1718,8 @@ function blankAdvanced() {
   g.contentFilters = { enabled: false, harmful: false, attack: false, sameResp: true, ...Object.fromEntries(G.CATEGORIES.map(k => [k, sideOf("HIGH")])),
     PROMPT_ATTACK: { input: { enabled: false, action: "BLOCK", strength: "MEDIUM" } } };
   g.deniedTopics = { enabled: true, topics: [] };
-  g.wordFilters = { enabled: true, profanity: false, words: [] }; g.pii = { enabled: true, types: [], regex: [] };
+  g.wordFilters = { enabled: true, profanity: false, profanityRule: { input: { enabled: true, action: "BLOCK" }, output: { enabled: true, action: "BLOCK" } }, words: [] };
+  g.pii = { enabled: true, types: [], regex: [] };
   g.grounding = { grounding: { enabled: false, threshold: 0.7, action: "BLOCK" }, relevance: { enabled: false, threshold: 0.7, action: "BLOCK" } };
   return g;
 }
@@ -1733,6 +1735,7 @@ function wizCheck(step) {   // what must be right before the next step
   return "";
 }
 function wizGo(step) {
+  if (wiz.draft.wordFilters) wiz.draft.wordFilters.words = wiz.draft.wordFilters.words.filter(x => x.text.trim());
   if (step > wiz.step) for (let s = wiz.step; s < step; s++) { const e = wizCheck(s); if (e) { wiz.error = e; wiz.step = s; return renderWizard(); } }
   wiz.step = step; wiz.error = ""; wiz.seen.add(step); renderWizard(); scrollTo(0, 0);
 }
@@ -1854,11 +1857,48 @@ $("grDlg").addEventListener("click", e => { if (!dlg) return; const a = e.target
   else if (a === "addphrase") { (dlg.t.examples ||= []).push(""); renderDlg(); $("grDlg").querySelector(`[data-dph="${dlg.t.examples.length - 1}"]`)?.focus(); }
   else if (rm) { dlg.t.examples.splice(+rm.dataset.drm, 1); renderDlg(); } });
 $("grDlg").addEventListener("close", () => { dlg = null; });
+
+// Step 4: word filters. The profanity list with its input and output rule; your words in a table (manual or from a file).
+const WORD_OK = w => w.length <= 100 && w.split(/\s+/).filter(Boolean).length >= 1 && w.split(/\s+/).filter(Boolean).length <= 3;
+const newWord = text => ({ text, input: { enabled: true, action: "BLOCK" }, output: { enabled: true, action: "BLOCK" } });
+function wizStep4(d) {
+  const w = d.wordFilters, r = w.profanityRule, q = (wiz.wfind || "").toLowerCase(), wsel = wiz.wsel || (wiz.wsel = new Set());
+  const io = (k, title, what) => `<div class="ioc"><h5>${title}</h5><label class="check"><input type="checkbox" data-wpr="${k}"${r[k].enabled ? " checked" : ""}${w.profanity ? "" : " disabled"}> Enable</label>
+    <span class="lb" style="font:600 13px var(--sans)">${title} action</span><span class="hint-s">${what}</span>${sel(`data-wpra="${k}" aria-label="Profanity ${title.toLowerCase()} action"${w.profanity && r[k].enabled ? "" : " disabled"}`, ACTIONS, r[k].action)}</div>`;
+  const rows = w.words.map((x, i) => [x, i]).filter(([x]) => !q || x.text.toLowerCase().includes(q));
+  return `<h3>Add word filters - <i>optional</i></h3>
+    <p class="lede2">Block certain words and phrases in your messages and in the chatbot's answers. Code checks them: whole words and phrases, not case-sensitive.</p>
+    <div class="fcard"><h4>Profanity filter</h4>
+      <label class="check"><input type="checkbox" data-wprof${w.profanity ? " checked" : ""}> Filter profanity</label>
+      <span class="hint-s" style="margin-top:-8px">Block profane words in messages and answers. LM Trace uses a small built-in list; Bedrock's managed list is not published.</span>
+      ${io("input", "Input", "What the guardrail does with your message before it reaches the chatbot.")}${io("output", "Output", "What the guardrail does with the chatbot's answer before you see it.")}</div>
+    <div class="fcard"><h4>Add custom words and phrases</h4><p class="sub2">Up to 10,000 words or phrases (3 words and 100 characters at most each). A blocked message shows when a message or an answer contains one.</p>
+      <label class="check"><input type="radio" name="wsrc" data-wsrc="manual"${wiz.wsrc !== "file" ? " checked" : ""}> Add words and phrases manually</label>
+      <label class="check"><input type="radio" name="wsrc" data-wsrc="file"${wiz.wsrc === "file" ? " checked" : ""}> Upload from a local file</label>
+      ${wiz.wsrc === "file" ? `<div class="frow2"><label class="btn ghost small" style="justify-self:start;cursor:pointer">Choose a .txt or .csv file<input type="file" accept=".txt,.csv" data-wfile hidden></label><span class="hint-s">One word or phrase per line, or separated by commas. They are added to the table below.</span></div>` : ""}
+      ${wiz.wmsg ? `<span class="hint-s">${esc(wiz.wmsg)}</span>` : ""}</div>
+    <div class="fcard wtbl"><div class="wtbl-head"><h4>View and edit words and phrases (${w.words.length})</h4>
+        <button type="button" class="btn ghost" data-ww="delete"${wsel.size ? "" : " disabled"}>Delete</button><button type="button" class="btn ghost" data-ww="add">Add</button></div>
+      ${w.words.length ? `<input class="field" data-wwfind type="search" placeholder="Find words and phrases" value="${esc(wiz.wfind || "")}" aria-label="Find words and phrases" style="max-width:420px;height:34px;font-size:13.5px">
+      <div class="tbl-wrap"><table class="res"><thead><tr><th style="width:34px"></th><th>Word or phrase</th><th>Enable input</th><th>Input action</th><th>Enable output</th><th>Output action</th><th>Status</th></tr></thead><tbody>
+        ${rows.map(([x, i]) => `<tr><td><input type="checkbox" data-wwsel="${i}"${wsel.has(i) ? " checked" : ""} aria-label="Select ${esc(x.text || "new word")}"></td>
+          <td>${x.text && wiz.wedit !== i ? esc(x.text) : `<input class="field" data-wwtext="${i}" value="${esc(x.text)}" maxlength="100" placeholder="Word or phrase" style="height:32px;font-size:13.5px;min-width:180px">`}</td>
+          <td><input type="checkbox" data-wwio="${i}" data-k="input"${x.input.enabled ? " checked" : ""} aria-label="Enable input"></td><td>${sel(`data-wwa="${i}" data-k="input" aria-label="Input action"${x.input.enabled ? "" : " disabled"}`, ACTIONS, x.input.action)}</td>
+          <td><input type="checkbox" data-wwio="${i}" data-k="output"${x.output.enabled ? " checked" : ""} aria-label="Enable output"></td><td>${sel(`data-wwa="${i}" data-k="output" aria-label="Output action"${x.output.enabled ? "" : " disabled"}`, ACTIONS, x.output.action)}</td>
+          <td class="nw">${x.input.enabled || x.output.enabled ? '<span class="badge blue">Enabled</span>' : '<span class="badge">Disabled</span>'}</td></tr>`).join("")}
+      </tbody></table></div>` : `<div class="wempty"><b>No words or phrases added</b><span>Upload from a file, or add them one by one.</span><button type="button" class="btn ghost" data-ww="add">Add a word or phrase</button></div>`}</div>`;
+}
+function addWords(list) {
+  const w = wiz.draft.wordFilters, have = new Set(w.words.map(x => x.text.toLowerCase()));
+  let added = 0, bad = 0;
+  for (const raw of list) { const t = raw.trim(); if (!t) continue; if (!WORD_OK(t)) { bad++; continue; } if (have.has(t.toLowerCase()) || w.words.length >= 10000) continue; have.add(t.toLowerCase()); w.words.push(newWord(t)); added++; }
+  return { added, bad };
+}
 function renderWizard() {
   const d = wiz.draft, n = wiz.step;
   const steps = WSTEPS.map(([t, opt], i) => { const k = i + 1;
     return `<li class="${k === n ? "cur" : wiz.seen.has(k) ? "done" : ""}"><span class="dot"></span><button type="button" data-wstep="${k}"${k === n ? ' aria-current="step"' : ""}><span class="n">Step ${k}${opt ? " - <i>optional</i>" : ""}</span><span class="t">${t}</span></button></li>`; }).join("");
-  const body = n === 1 ? wizStep1(d) : n === 2 ? wizStep2(d) : n === 3 ? wizStep3(d)
+  const body = n === 1 ? wizStep1(d) : n === 2 ? wizStep2(d) : n === 3 ? wizStep3(d) : n === 4 ? wizStep4(d)
     : `<h3>${WSTEPS[n - 1][0]}${WSTEPS[n - 1][1] ? " - <i>optional</i>" : ""}</h3><div class="soon">This step comes in the next build step.</div>`;
   $("grWiz").innerHTML = `<div class="wiz"><ol class="wsteps" aria-label="Steps">${steps}</ol><div class="wbody">${body}
     <div class="wfoot"><span class="error">${esc(wiz.error)}</span><button type="button" class="btn ghost" data-wact="cancel">Cancel</button>
@@ -1868,9 +1908,27 @@ function renderWizard() {
   document.querySelectorAll("#grWiz textarea.input").forEach(t => fit(t, 200));
 }
 $("grWiz").addEventListener("input", e => { const t = e.target; if (!wiz) return;
+  if (t.hasAttribute("data-wwfind")) { wiz.wfind = t.value; renderWizard(); const f = $("grWiz").querySelector("[data-wwfind]"); f.focus(); f.setSelectionRange(f.value.length, f.value.length); return; }
   if (t.hasAttribute("data-wfind")) { wiz.find = t.value; renderWizard(); const f = $("grWiz").querySelector("[data-wfind]"); f.focus(); f.setSelectionRange(f.value.length, f.value.length); return; }
   if (!t.dataset.w) return; wiz.draft[t.dataset.w] = t.value; if (t.tagName === "TEXTAREA") fit(t, 200); });
 $("grWiz").addEventListener("change", e => { const t = e.target; if (!wiz) return;
+  const W = wiz.draft.wordFilters;
+  if (t.hasAttribute("data-wprof")) { W.profanity = t.checked; return renderWizard(); }
+  if (t.dataset.wpr) { W.profanityRule[t.dataset.wpr].enabled = t.checked; return renderWizard(); }
+  if (t.dataset.wpra) { W.profanityRule[t.dataset.wpra].action = t.value; return; }
+  if (t.dataset.wsrc) { wiz.wsrc = t.dataset.wsrc; wiz.wmsg = ""; return renderWizard(); }
+  if (t.hasAttribute("data-wfile") && t.files[0]) {
+    const f = t.files[0];
+    if (f.size > 2e6) { wiz.wmsg = "The file is larger than 2 MB."; return renderWizard(); }
+    f.text().then(txt => { const r = addWords(txt.split(/[\n,]/)); wiz.wmsg = `${f.name}: ${r.added} added${r.bad ? `, ${r.bad} skipped (more than 3 words or 100 characters)` : ""}.`; renderWizard(); });
+    return;
+  }
+  if (t.dataset.wwsel != null) { const i = +t.dataset.wwsel; t.checked ? wiz.wsel.add(i) : wiz.wsel.delete(i); return renderWizard(); }
+  if (t.dataset.wwio != null) { W.words[+t.dataset.wwio][t.dataset.k].enabled = t.checked; return renderWizard(); }
+  if (t.dataset.wwa != null) { W.words[+t.dataset.wwa][t.dataset.k].action = t.value; return; }
+  if (t.dataset.wwtext != null) { const i = +t.dataset.wwtext, v = t.value.trim();
+    if (v && !WORD_OK(v)) { wiz.error = "A word or phrase can have 3 words and 100 characters at most."; return renderWizard(); }
+    W.words[i].text = v; wiz.wedit = null; wiz.error = ""; return renderWizard(); }
   if (t.dataset.wsel != null) { const i = +t.dataset.wsel; t.checked ? wiz.sel.add(i) : wiz.sel.delete(i); return renderWizard(); }
   if (t.dataset.wsw) { const c = wiz.draft.contentFilters; c[t.dataset.wsw] = t.checked; cfSync(c); return renderWizard(); }
   if (t.dataset.wcf) { const c = wiz.draft.contentFilters; c[t.dataset.wcf][t.dataset.side][t.dataset.k] = t.value; cfSync(c); return; }
@@ -1881,6 +1939,9 @@ $("grWiz").addEventListener("click", e => {
   if (st) return wizGo(+st.dataset.wstep);
   const wt = e.target.closest("[data-wt]")?.dataset.wt;
   if (wt === "add") return openTopicDlg(null);
+  const ww = e.target.closest("[data-ww]")?.dataset.ww;
+  if (ww === "add") { const W = wiz.draft.wordFilters; W.words.unshift(newWord("")); wiz.wsel = new Set(); wiz.wedit = 0; renderWizard(); $("grWiz").querySelector('[data-wwtext="0"]')?.focus(); return; }
+  if (ww === "delete" && wiz.wsel?.size) { const W = wiz.draft.wordFilters; W.words = W.words.filter((_, i) => !wiz.wsel.has(i)); wiz.wsel = new Set(); return renderWizard(); }
   if (wt === "edit" && wiz.sel?.size === 1) return openTopicDlg([...wiz.sel][0]);
   if (wt === "delete" && wiz.sel?.size) { wiz.draft.deniedTopics.topics = wiz.draft.deniedTopics.topics.filter((_, i) => !wiz.sel.has(i)); wiz.sel = new Set(); return renderWizard(); }
   if (a === "cancel") { wiz = null; renderDetails(); }
