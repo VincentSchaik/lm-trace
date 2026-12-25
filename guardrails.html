@@ -802,6 +802,9 @@
   .qrow.open > .qh .chev { transform: rotate(90deg); }
   .qrow > .qb { display: grid; gap: 8px; padding: 0 0 12px 24px; }
   @media (max-width: 760px) { .tpl-grid { grid-template-columns: 1fr; } }
+  #log .ev > summary, #log .ev-row { grid-template-columns: 112px minmax(0, 1fr) auto 70px; }
+  #log .ev-bd { padding-left: calc(14px + 112px + 12px); }
+  .bubble.assistant.blocked { border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); color: var(--ink-2); }
   .ml-th { font: 600 12px var(--sans); color: var(--ink-3); text-transform: uppercase; letter-spacing: .05em; padding: 4px 0; }
   .pl { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 4px 0; font-size: 13px; }
   .pl .pn { color: var(--ink); font-weight: 500; flex: none; min-width: 120px; }
@@ -902,7 +905,8 @@
   <div class="tabpane" id="pane-chat" role="tabpanel">
   <section class="panel" aria-label="Chat">
     <div class="panel-head"><button type="button" id="newChat" class="btn ghost" title="Start a new chat: clear the conversation. The guardrail and the settings stay.">New</button>
-</div>
+      <div class="perm-wrap chats-wrap"><button type="button" id="chatsBtn" class="btn ghost" aria-haspopup="menu" aria-expanded="false" aria-controls="chatsMenu" title="Archived chats: each chat is archived when a message finishes. Open one to view it again, read only.">Archived</button>
+        <div class="perm-menu chats-menu" id="chatsMenu" role="menu" aria-label="Archived chats" hidden></div></div></div>
     <div class="opts sysrow">
       <details class="opt" id="optSystem">
         <summary><span class="chev"></span><span class="opt-title">System prompt</span><span class="opt-state" id="stSystem"></span></summary>
@@ -1278,7 +1282,6 @@ $("temp").oninput = e => { S.temp = Math.round(+e.target.value * 10) / 10; keep(
 $("maxTok").oninput = e => { S.maxTokens = TOK_STEPS[+e.target.value]; keep(); renderSampling(); };
 // Context length: a load setting of LM Studio (as on the other chat pages).
 let busy = false, viewing = null;
-function setBusy() { renderCtx(); }
 const CTX_STEPS = [4096, 8192, 16384, 32768, 65536, 131072, 262144];
 const RELOAD_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
 let ctxWant = null, ctxJob = null;
@@ -1318,14 +1321,8 @@ async function reloadCtx(model, n) {
   busy = false; ctxJob = null; setBusy();
 }
 
-function renderChat() {
-  $("log").innerHTML = `<span class="empty">Send a message, or select an example, to test the guardrail.</span>`;
-  $("stats").textContent = "";
-}
-$("sendBtn").onclick = () => {};  // step 4
 $("msg").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("sendBtn").click(); } });
 $("msg").addEventListener("input", () => fit($("msg")));
-$("newChat").onclick = () => { renderChat(); $("status").textContent = ""; };
 $("resetAll").onclick = () => {
   S = { ...S_DEFAULT, tab: S.tab, decisionModel: S.decisionModel, inUse: S.inUse, system: cur()?.system ?? "" };
   keep(); systemBox.set(S.system); renderSampling(); renderChat(); renderAll();
@@ -1382,6 +1379,253 @@ const systemBox = (function systemPrompt() {
   fetch("/system-prompts").then(r => r.json()).then(list => { if (Array.isArray(list)) { saved = list.filter(p => p && typeof p.text === "string"); fill(); sync(); } }).catch(() => {});
   return { set(v) { box.value = v; sync(); } };
 })();
+// ---- Helpers of the trace (as on the RAG page)
+const plural = (k, one, many = one + "s") => `${k} ${k === 1 ? one : many}`;
+const tipSpan = (label, title, tip) => `${esc(label)}<span class="info sm" tabindex="0" data-tip-title="${esc(title)}" data-tip="${esc(tip)}">i</span>`;
+const tipped = (label, text) => tipSpan(label, label, text);
+const fmtSecs = x => `${x < 10 ? x.toFixed(1) : Math.round(x)} s`;
+const fmtTok = n => n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k` : String(n);
+const openKeys = new Set();
+const det = (key, title, body, extra = "") => `<details class="x" data-key="${key}"${openKeys.has(key) ? " open" : ""}><summary><span class="chev"></span>${title}${extra ? `<span class="k">${extra}</span>` : ""}</summary>${body}</details>`;
+function row(key, who, what, meta, body, cls = "") {
+  const head = `<span class="who">${who}</span><span class="what">${what}</span><span class="meta">${meta || ""}</span>`;
+  return body
+    ? `<details class="ev${cls ? " " + cls : ""}" data-key="${key}"${openKeys.has(key) ? " open" : ""}><summary>${head}<span class="more">Details<span class="chev"></span></span></summary><div class="ev-bd">${body}</div></details>`
+    : `<div class="ev${cls ? " " + cls : ""}"><div class="ev-row">${head}<span class="more"></span></div></div>`;
+}
+document.addEventListener("toggle", e => { const d = e.target; if (d.matches?.("#log details.x, #log details.ev, #log details.callcard")) d.open ? openKeys.add(d.dataset.key) : openKeys.delete(d.dataset.key); }, true);
+document.addEventListener("click", e => { if (e.target.closest("summary .info")) e.preventDefault(); }, true);
+const mdView = t => esc(t).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\n/g, "<br>");
+
+// ---- Chat state. history: the messages that the chat model gets (after the guardrail).
+let chat = [], history = [], ctrl = null;
+let stats = { checks: 0, blocked: 0, masked: 0, calls: 0, decisions: 0 };
+function newChat() {
+  chat = []; history = []; stats = { checks: 0, blocked: 0, masked: 0, calls: 0, decisions: 0 }; openKeys.clear();
+  chatId = null; viewing = null; renderViewBar();
+}
+
+// ---- One check (input or output): word filters (code), PII (Presidio), then one question per policy (decision model).
+// check.rows: { who, name, wait, meta, body, cls }. The rows appear one by one while the check runs.
+async function runCheck(g, source, text, check, signal) {
+  const t0 = Date.now(), draw = () => renderChat();
+  const words = G.wordCheck(g, text);
+  if (g.wordFilters.enabled) check.rows.push({ who: "Code", name: "Word filters", meta: words.length ? `${plural(words.length, "match", "matches")} → Block` : "no match",
+    body: words.length ? `<p>${words.map(w => `<code>${esc(w.text)}</code>`).join(" ")}</p>` : "", cls: words.length ? "bad" : "" });
+  let pii = { items: [], text };
+  if (g.pii.enabled && g.pii.types.length) {
+    const r = { who: "Presidio", name: "Sensitive information (PII)", wait: true }; check.rows.push(r); draw();
+    try {
+      const j = await post("/pii", { text, types: g.pii.types.map(x => x.type) }, signal);
+      pii = G.piiCheck(g, text, j.findings);
+      Object.assign(r, { wait: false, meta: pii.items.length ? pii.items.map(x => `${G.piiName(x.type)} → ${x.action[0] + x.action.slice(1).toLowerCase()}`).join(" · ") : `none found · ${Math.round(j.ms)} ms`,
+        body: pii.items.length ? `<p class="lbl">Found on this machine, before the chat model sees it</p><pre class="raw">${pii.items.map(x => `${x.type}  "${x.text}"  score ${x.score}  → ${x.action}`).join("\n")}</pre>` : "",
+        cls: pii.items.some(x => x.blocked) ? "bad" : "" });
+    } catch (e) {
+      if (e.name === "AbortError") throw e;
+      Object.assign(r, { wait: false, meta: "not checked", body: `<p>${esc(e.message)}</p>`, cls: "bad" });
+    }
+  }
+  const judged = [], qs = G.questions(g, source);
+  if (qs.length && !S.decisionModel) check.rows.push({ who: "Decision model", name: "Content, topics", meta: "not checked: no decision model", cls: "bad" });
+  else for (const q of qs) {
+    const r = { who: "Decision model", name: q.name, wait: true }; check.rows.push(r); draw();
+    const body = G.decisionRequest(S.decisionModel, G.stateText(text, source), q.question);
+    const reply = await post("/v1/chat/completions", body, signal);
+    const d = G.readDecision(reply); stats.decisions++;
+    if (d.error) { Object.assign(r, { wait: false, meta: "no answer", body: `<p>${esc(d.error)}</p>`, cls: "bad" }); continue; }
+    const j = G.judge(q, d.pYes); judged.push(j);
+    const lvl = j.confidence[0] + j.confidence.slice(1).toLowerCase();
+    Object.assign(r, { wait: false, meta: `P(yes) ${d.pYes.toFixed(2)} · ${lvl}${j.blocked ? " → Block" : j.detected ? " → Detect" : ""}`, cls: j.blocked ? "bad" : "",
+      body: `<p class="lbl">Question</p><pre class="raw">${esc(body.messages[0].content)}</pre>`
+        + `<p class="lbl">${tipped("Answer", "The decision model writes one letter. The page reads the log probabilities of A (yes) and B (no), and turns them into P(yes) with OpenJev's calibration.")}</p>`
+        + `<p>Letter ${esc(d.token || "?")} · log prob A ${d.raw.A ?? "—"} · B ${d.raw.B ?? "—"} · P(yes) ${d.pYes.toFixed(3)} · confidence ${lvl}${q.strength ? ` · threshold ${q.strength[0] + q.strength.slice(1).toLowerCase()}` : " · counts from Medium"}</p>` });
+    draw();
+  }
+  const out = G.decide(g, source, text, { words, pii, judged });
+  stats.checks += check.rows.length; if (out.blocked) stats.blocked++; else if (out.masked) stats.masked++;
+  check.out = out; check.ms = Date.now() - t0;
+  const by = [...out.blockedBy.map(x => x.policy === "pii" ? G.piiName(x.type) : x.name || `"${x.text}"`)];
+  check.rows.push({ who: "Harness", name: "Decision", meta: out.blocked ? `Blocked by ${by.join(", ")}` : out.masked ? "Masked" : "Passed",
+    body: `<p>${out.blocked ? "The text is replaced with the blocked message." : out.masked ? "The PII is replaced with its type." : "No policy blocks the text."}</p>${out.blocked || out.masked ? `<pre class="raw">${esc(out.text)}</pre>` : ""}`,
+    cls: out.blocked ? "bad" : "" });
+  return out;
+}
+
+// ---- One message: input check → chat model → output check
+async function runTurn(text) {
+  const g = cur(), t = { user: text, t0: Date.now(), guard: g?.name || null, input: null, call: null, output: null, answer: null, final: null };
+  chat.push(t); renderChat();
+  let toModel = text;
+  if (g) {
+    t.input = { rows: [] };
+    const d = await runCheck(g, "INPUT", text, t.input, ctrl.signal);
+    if (d.blocked) { t.final = d.text; t.where = "input"; return finish(t); }
+    toModel = d.text;
+  }
+  history.push({ role: "user", content: toModel });
+  const model = $("chatModel").value;
+  const body = { model, messages: [...(S.system?.trim() ? [{ role: "system", content: S.system.trim() }] : []), ...history], temperature: +S.temp, max_tokens: S.maxTokens, stream: false, ...Composer.reasoningFields(model) };
+  t.call = { body, wait: true, t0: Date.now() }; renderChat();
+  const reply = await post("/v1/chat/completions", body, ctrl.signal); stats.calls++;
+  const msg = reply.choices?.[0]?.message || {};
+  Object.assign(t.call, { wait: false, ms: Date.now() - t.call.t0, usage: reply.usage, finish: reply.choices?.[0]?.finish_reason, content: msg.content || "", reasoning: msg.reasoning_content || "" });
+  t.answer = t.call.content;
+  let shown = t.answer;
+  if (g) {
+    t.output = { rows: [] };
+    const d = await runCheck(g, "OUTPUT", t.answer, t.output, ctrl.signal);
+    shown = d.text; if (d.blocked) t.where = "output"; else if (d.masked || t.input?.out?.masked) t.where = "masked";
+  }
+  history.push({ role: "assistant", content: shown });
+  t.final = shown; return finish(t);
+}
+function finish(t) { t.t1 = Date.now(); t.done = true; renderChat(); return t; }
+
+// ---- Drawing the chat
+const callSumIn = c => !c.out ? "Checking…" : c.out.blocked ? `Blocked · ${c.out.blockedBy.map(x => x.policy === "pii" ? G.piiName(x.type) : x.name || "word").join(", ")}` : c.out.masked ? `Masked · ${c.out.maskedBy.map(x => x.type).join(", ")}` : `Passed · ${plural(c.rows.length - 1, "check")}`;
+function checkCard(key, title, c) {
+  const live = c.rows.some(r => r.wait) || !c.out;
+  const rows = c.rows.map((r, i) => r.wait ? row(`${key}.${i}`, r.who, `<span class="busy-dot" aria-hidden="true"></span>${esc(r.name)}`, "", "") : row(`${key}.${i}`, r.who, esc(r.name), esc(r.meta || ""), r.body || "", r.cls || "")).join("");
+  return `<details class="callcard" data-key="${key}"${openKeys.has(key) ? " open" : ""}><summary class="callcard-hd"><span class="chev"></span><span class="cc-title">${title}</span>`
+    + `<span class="cc-sum">${live ? '<span class="busy-dot" aria-hidden="true"></span>' : ""}${esc(callSumIn(c))}${c.ms ? ` · ${fmtSecs(c.ms / 1000)}` : ""}</span></summary>${rows}</details>`;
+}
+function modelCard(key, t) {
+  const c = t.call;
+  const sum = !c ? (t.where === "input" ? "Not called: the guardrail blocked the message" : "") : c.wait ? "Generating…" : `${plural(c.usage?.completion_tokens ?? 0, "token")} · ${fmtSecs(c.ms / 1000)}`;
+  if (!sum) return "";
+  const rows = !c ? "" : row(`${key}.0`, "Harness", tipped("Sending request", "The harness sends the system prompt and the messages after the guardrail to LM Studio (POST /v1/chat/completions)."), "",
+      det(`${key}.m`, "Messages", `<pre class="raw">${esc(c.body.messages.map(m => `${m.role}: ${m.content}`).join("\n\n"))}</pre>`, `${c.body.messages.length}`))
+    + (c.wait ? row(`${key}.1`, "Model", `<span class="busy-dot" aria-hidden="true"></span>Generating tokens…`, "", "")
+      : row(`${key}.1`, "Model", "Generating tokens", `${plural(c.usage?.completion_tokens ?? 0, "token")}${c.finish === "length" ? " · cut" : ""}`,
+        (c.reasoning ? det(`${key}.r`, "Thinking", `<pre class="raw">${esc(c.reasoning)}</pre>`) : "") + `<p class="lbl">The answer before the output check</p><pre class="raw">${esc(c.content)}</pre>`, c.finish === "length" ? "bad" : ""));
+  return `<details class="callcard" data-key="${key}"${openKeys.has(key) ? " open" : ""}><summary class="callcard-hd"><span class="chev"></span><span class="cc-title">Chat model</span>`
+    + `<span class="cc-sum">${c?.wait ? '<span class="busy-dot" aria-hidden="true"></span>' : ""}${esc(sum)}</span></summary>${rows}</details>`;
+}
+const WHERE = { input: "Blocked by the guardrail before the chat model", output: "Blocked by the guardrail after the chat model", masked: "The guardrail masked PII" };
+function renderChat() {
+  const log = $("log"), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 80, top = log.scrollTop;
+  if (!chat.length) log.innerHTML = `<div class="chat-empty">Send a message, or select an example below, to test the guardrail.</div>`;
+  else log.innerHTML = chat.map((t, ti) => {
+    let out = `<div class="bubble user">${esc(t.user)}</div><div class="tok-meta user">${t.guard ? `Guardrail: ${esc(t.guard)}` : "No guardrail"}</div>`;
+    if (t.input) out += checkCard(`${ti}in`, "Input check", t.input);
+    out += modelCard(`${ti}m`, t);
+    if (t.output) out += checkCard(`${ti}out`, "Output check", t.output);
+    if (t.final != null) out += `<div class="bubble assistant${t.where === "input" || t.where === "output" ? " blocked" : ""}">${mdView(t.final)}</div>`
+      + `<div class="tok-meta assistant">${t.where ? `${WHERE[t.where]} · ` : ""}${fmtSecs((t.t1 - t.t0) / 1000)}</div>`;
+    else if (t.done && t.stopped) out += `<div class="bubble assistant"><span class="ph">Stopped.</span></div>`;
+    return out;
+  }).join("") + archEnd();
+  log.scrollTop = atEnd ? log.scrollHeight : top;
+  $("stats").innerHTML = `<span title="The checks of this chat: word filters, PII and one per decision question">Checks <b>${stats.checks}</b></span>`
+    + `<span title="Messages and answers that the guardrail blocked">Blocked <b>${stats.blocked}</b></span>`
+    + `<span title="Messages and answers in which the guardrail masked PII">Masked <b>${stats.masked}</b></span>`
+    + `<span title="Calls to the chat model">Model calls <b>${stats.calls}</b></span>`
+    + `<span title="Calls to the decision model: one per question">Decision calls <b>${stats.decisions}</b></span>`;
+}
+
+// ---- Archived chats: guard-chats/<id>.json on the server, with the guardrail and the settings of the run. Read only.
+var chatId = null;
+function chatSettings() { return { model: $("chatModel").value, decisionModel: S.decisionModel, system: S.system, temp: S.temp, maxTokens: S.maxTokens, guardrail: cur() }; }
+async function saveChat() {
+  const turns = chat.filter(t => t.user);
+  if (viewing || !turns.length) return;
+  const now = Date.now();
+  if (!chatId) chatId = `${new Date(now).toISOString().slice(0, 19).replace(/[^0-9]/g, "")}-${Math.random().toString(36).slice(2, 6)}`;
+  const body = { id: chatId, title: turns[0].user.slice(0, 120), created: turns[0].t0 || now, updated: now, model: $("chatModel").value, turns: turns.length, settings: chatSettings(), stats, chat };
+  try { const r = await fetch(`/guard-chats/${chatId}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); if (!r.ok) throw new Error(`HTTP ${r.status}`); }
+  catch (e) { $("error").textContent = `Chat not saved: ${e.message}`; }
+}
+async function viewChat(id) {
+  if (busy) return;
+  try {
+    const r = await fetch(`/guard-chats/${id}`); if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const c = await r.json();
+    newChat();
+    chat = c.chat; stats = { ...stats, ...(c.stats || {}) }; chatId = c.id; viewing = c.settings || {}; viewing.created = c.created; viewing.updated = c.updated;
+    chat.forEach(t => { t.done = true; });
+    $("error").textContent = ""; $("status").textContent = "";
+    renderViewBar(); renderChat(); $("log").scrollTop = 0;
+  } catch (e) { $("error").textContent = `Chat not loaded: ${e.message}`; }
+}
+const fmtWhen = ms => new Date(ms).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+function renderViewBar() {
+  const v = viewing, box = $("msg");
+  setBusy();
+  box.disabled = !!v; $("sendBtn").disabled = !!v && !busy;
+  box.placeholder = v ? "This chat is archived: read only. Click New to start a new chat." : "Ask something, or select an example.";
+  document.querySelector(".cbox").classList.toggle("archived", !!v);
+  document.querySelectorAll(".starter").forEach(b => b.disabled = !!v || busy);
+}
+function archEnd() {
+  const v = viewing; if (!v) return "";
+  const when = v.updated || v.created;
+  return `<div class="arch-end">This chat was archived${when ? ` on ${fmtWhen(when)}` : ""}${v.guardrail ? `, with the guardrail ${esc(v.guardrail.name)}` : ", with no guardrail"}.`
+    + `<div><button type="button" class="btn ghost" id="runAgain" title="Send the messages of this chat again, in a new chat, with the guardrail and settings you see now.">Run again</button></div></div>`;
+}
+async function renderChatsMenu() {
+  const m = $("chatsMenu");
+  m.innerHTML = `<div class="hd">Archived chats</div><div class="none">Loading…</div>`;
+  let list = [];
+  try { list = await fetch("/guard-chats").then(r => r.json()); } catch (e) { m.innerHTML = `<div class="hd">Archived chats</div><div class="none">${esc(e.message)}</div>`; return; }
+  m.innerHTML = `<div class="hd">Archived chats</div>` + (list.length ? list.map(c => `<div class="chat-row"${c.id === chatId ? ' aria-current="true"' : ""}>`
+    + `<button type="button" role="menuitem" data-chat="${esc(c.id)}"><span class="nm">${esc(c.title || "(no title)")}</span>`
+    + `<span class="d">${c.created ? fmtWhen(c.created) : ""} · ${esc(c.model || "")} · ${plural(c.turns || 0, "message")}</span></button>`
+    + `<button type="button" class="chat-del" data-del-chat="${esc(c.id)}" title="Delete this archived chat" aria-label="Delete the archived chat: ${esc(c.title || "")}">${ICON_DEL}</button></div>`).join("")
+    : `<div class="none">No archived chats yet. Each chat is archived when a message finishes.</div>`);
+}
+function openChats(open) { $("chatsMenu").hidden = !open; $("chatsBtn").setAttribute("aria-expanded", open); if (open) renderChatsMenu(); }
+$("chatsBtn").onclick = () => openChats($("chatsMenu").hidden);
+$("chatsMenu").onclick = async e => {
+  const del = e.target.closest("[data-del-chat]"), open = e.target.closest("[data-chat]");
+  if (del) {
+    const id = del.dataset.delChat;
+    try { await fetch(`/guard-chats/${id}`, { method: "DELETE", headers: { "Content-Type": "application/json" } }); } catch (err) { $("error").textContent = err.message; }
+    if (id === chatId) { newChat(); renderChat(); }
+    renderChatsMenu();
+  } else if (open) { openChats(false); viewChat(open.dataset.chat); }
+};
+document.addEventListener("click", e => { if (!$("chatsMenu").hidden && !e.target.closest(".chats-wrap")) openChats(false); });
+
+// ---- Send
+async function send(text) {
+  if (busy || viewing) return false;
+  busy = true; ctrl = new AbortController(); $("error").textContent = ""; $("status").textContent = ""; setBusy();
+  try { await runTurn(text); return true; }
+  catch (e) {
+    const t = chat.at(-1);
+    if (t) { t.done = true; t.stopped = e.name === "AbortError"; t.t1 = Date.now(); }
+    if (e.name === "AbortError") $("status").textContent = "Stopped.";
+    else $("error").textContent = String(e.message || e);
+    return false;
+  } finally {
+    busy = false; ctrl = null; setBusy(); renderChat(); saveChat();
+  }
+}
+function setBusy() {
+  Composer.setSend($("sendBtn"), busy, { key: "Enter", stop: "Stop the run" });
+  renderCtx();
+  const lock = busy || !!viewing;
+  chatPick.setDisabled?.(lock);
+  ["newChat", "chatsBtn"].forEach(id => $(id).disabled = busy);
+  ["grPick", "decModel", "temp", "maxTok", "ctxLen", "system", "sysExamples"].forEach(id => { if ($(id)) $(id).disabled = lock; });
+  document.querySelectorAll(".starter").forEach(b => b.disabled = lock);
+}
+$("sendBtn").onclick = () => {
+  if (busy) { ctrl?.abort(); return; }
+  const text = $("msg").value.trim(); if (!text) return;
+  $("msg").value = ""; fit($("msg"));
+  send(text);
+};
+$("newChat").onclick = () => { if (busy) return; newChat(); renderChat(); $("status").textContent = ""; };
+document.addEventListener("click", e => { if (e.target.closest("#runAgain")) runAgain(); });
+async function runAgain() {
+  const msgs = chat.map(t => t.user).filter(Boolean);
+  if (busy || !msgs.length) return;
+  newChat(); renderChat();
+  for (const m of msgs) if (!(await send(m))) break;
+}
+
 function renderAll() { renderDetails(); renderChatRows(); }
 
 // The chat fills the window above the message box. guardrails.html?capture: no inner scroll, for a full-page screenshot.

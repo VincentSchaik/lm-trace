@@ -57,7 +57,7 @@ LISTS = {k: os.path.join(ROOT, k.strip("/") + ".json") for k in ("/prompts", "/s
 CHATS = os.path.join(ROOT, "chats")
 # Saved chats of the MCP page: the same format, in their own folder.
 CHAT_STORES = {"/chats/": CHATS, "/mcp-chats/": os.path.join(ROOT, "mcp-chats"), "/skill-chats/": os.path.join(ROOT, "skill-chats"),
-               "/rag-chats/": os.path.join(ROOT, "rag-chats"), "/plan-chats/": os.path.join(ROOT, "plan-chats")}
+               "/rag-chats/": os.path.join(ROOT, "rag-chats"), "/plan-chats/": os.path.join(ROOT, "plan-chats"), "/guard-chats/": os.path.join(ROOT, "guard-chats")}
 CHAT_ID = re.compile(r"^[0-9a-z-]{1,40}$")
 # The long-term memory of the Reflexion tab (Planning page): the lessons of the Self-Reflection model, one Markdown
 # file. The page reads and writes the whole text. Not in agent-memory/: those are facts about the user.
@@ -1115,9 +1115,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     return self._json(200, json.load(h))
             except (TypeError, FileNotFoundError, ValueError):
                 return self._json(404, {"error": "not found"})
-        if self.path in ("/chats", "/mcp-chats", "/skill-chats", "/rag-chats", "/plan-chats"):
+        if self.path in ("/chats", "/mcp-chats", "/skill-chats", "/rag-chats", "/plan-chats", "/guard-chats"):
             return self._json(200, chat_list(CHAT_STORES[self.path + "/"]))
-        if self.path.startswith(("/chats/", "/mcp-chats/", "/skill-chats/", "/rag-chats/", "/plan-chats/")):
+        if self.path.startswith(("/chats/", "/mcp-chats/", "/skill-chats/", "/rag-chats/", "/plan-chats/", "/guard-chats/")):
             f = chat_path(self.path)
             try:
                 with open(f) as h:
@@ -1236,7 +1236,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 json.dump(x, h, ensure_ascii=False, indent=1)
             os.replace(f + ".tmp", f)
             return self._json(200, {"ok": True})
-        if self.path.startswith(("/chats/", "/mcp-chats/", "/skill-chats/", "/rag-chats/", "/plan-chats/")):
+        if self.path.startswith(("/chats/", "/mcp-chats/", "/skill-chats/", "/rag-chats/", "/plan-chats/", "/guard-chats/")):
             f = chat_path(self.path)
             if not f:
                 return self._json(400, {"error": "bad chat id"})
