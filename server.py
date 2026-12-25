@@ -24,6 +24,7 @@ import atexit, datetime, decimal, glob, http.server, json, math, os, re, shutil,
 import mcp_lab  # the MCP page: mcp.json, the Inspect client, and the MCP server of LM Trace
 import skills_lab  # the Skills page: the skill folders, the three skill tools, import from GitHub
 import a2a_lab  # the Multi-agent page: a remote agent (A2A) on its own port
+import pii_lab  # the Guardrails page: PII detection with Presidio (optional: uv sync --extra guardrails)
 
 LMS = os.environ.get("LMS_URL", "http://localhost:1234")
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -1053,6 +1054,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
         if self._blocked():
             return
+        if self.path == "/pii":  # the Guardrails page: is Presidio installed, and which PII types can it find
+            if not pii_lab.available():
+                return self._json(200, {"installed": False, **pii_lab.NOT_INSTALLED})
+            return self._json(200, {"installed": True, "types": pii_lab.supported(), "threshold": pii_lab.THRESHOLD})
         if self.path == "/reflexion-lessons":
             try:
                 with open(LESSONS) as f:
@@ -1297,6 +1302,18 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self._mcp_server()
         if self.path.startswith("/mcp-"):
             return self._mcp_page(self.path[len("/mcp-"):])
+        if self.path == "/pii":  # the Guardrails page: find PII in a text, before or after the model
+            try:
+                req = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+                text, types, threshold = req["text"], req.get("types"), req.get("threshold", pii_lab.THRESHOLD)
+                if not isinstance(text, str) or len(text) > 20000 or not isinstance(threshold, (int, float)) or not 0 <= threshold <= 1 \
+                        or (types is not None and not (isinstance(types, list) and all(isinstance(t, str) for t in types))):
+                    raise ValueError
+            except (ValueError, KeyError, TypeError):
+                return self._json(400, {"error": {"message": 'expected {"text": str (20,000 characters at most), "types": [str] or null, "threshold": 0 to 1}'}})
+            if not pii_lab.available():
+                return self._json(501, pii_lab.NOT_INSTALLED)
+            return self._json(200, pii_lab.analyze(text, types, threshold))
         if self.path == "/tokenize":
             try:
                 req = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
