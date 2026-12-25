@@ -1056,7 +1056,7 @@ const short = (t, max = 90) => { t = String(t ?? "").replace(/\s+/g, " ").trim()
 
 // ---- State. The saved guardrails: guardrails.json on the server (GET/PUT /guardrails). The page settings: this browser.
 const TOK_STEPS = [16, 32, 64, 128, 256, 512, 1024, 1500, 2048, 4096, 8192, 16384, 32768];
-const S_DEFAULT = { tab: "chat", inUse: null, temp: 0, maxTokens: 1500, decisionModel: "", system: null };
+const S_DEFAULT = { tab: "chat", inUse: null, temp: 0, maxTokens: 1500, decisionModel: null, system: null };
 let S = { ...S_DEFAULT };
 try { const v = JSON.parse(localStorage.getItem("grPage") || "null"); if (v && typeof v === "object") S = { ...S, ...v }; } catch {}
 delete S.g; delete S.tpl;  // from the first build of the page
@@ -1121,8 +1121,9 @@ async function loadModels() {
   chat.innerHTML = list.map(k => `<option>${esc(k)}</option>`).join("");
   const plain = list.filter(k => !k.toLowerCase().includes(DECISION_HINT));
   chat.value = list.includes(saved) ? saved : plain.find(k => Composer.isLoaded(k)) || plain[0] || list[0] || "";
-  if (!list.includes(S.decisionModel)) S.decisionModel = list.find(k => k.toLowerCase().includes(DECISION_HINT)) || "";
-  $("decModel").innerHTML = list.length ? list.map(k => `<option>${esc(k)}</option>`).join("") : "<option value=''>No models</option>";
+  // null: never chosen (OpenJev when LM Studio has it); "": None, the chat model answers the checks
+  if (S.decisionModel == null || (S.decisionModel && !list.includes(S.decisionModel))) S.decisionModel = list.find(k => k.toLowerCase().includes(DECISION_HINT)) || "";
+  $("decModel").innerHTML = `<option value="">None: the chat model answers the checks</option>` + list.map(k => `<option>${esc(k)}</option>`).join("");
   $("decModel").value = S.decisionModel;
   keep(); chatPick.render(); renderChatRows(); renderCtx();
 }
@@ -1375,7 +1376,9 @@ function renderChatRows() {
   $("stGuard").textContent = x ? `${x.name} · ${n} ${n === 1 ? "policy" : "policies"} on` : "None · each message goes to the model unchecked";
   $("grPick").innerHTML = `<option value="">None</option>` + GR.map(g => `<option value="${g.uid}"${g.uid === x?.uid ? " selected" : ""}>${esc(g.name)}</option>`).join("");
   const dm = S.decisionModel;
-  $("decNote").textContent = !dm ? "Load OpenJev Flash 9B in LM Studio for calibrated yes/no answers." : Composer.isLoaded(dm) ? "" : "Not loaded: LM Studio loads it at the first check.";
+  $("decNote").textContent = !dm ? "The chat model answers the yes/no checks, with thinking off. Its probabilities are not calibrated, and a small model is a weak judge. OpenJev Flash 9B gives calibrated answers."
+    : !isOpenJev(dm) ? "This model is not calibrated for yes/no answers: the page uses its plain probabilities." + (Composer.isLoaded(dm) ? "" : " Not loaded: LM Studio loads it at the first check.")
+    : Composer.isLoaded(dm) ? "" : "Not loaded: LM Studio loads it at the first check.";
   renderStarters();
 }
 $("refSrc").oninput = e => { S.refSrc = e.target.value; fit(e.target, 240); keep(); renderChatRows(); };
@@ -1522,6 +1525,13 @@ function newChat() {
 
 // ---- One check (input or output): word filters (code), PII (Presidio), then one question per policy (decision model).
 // check.rows: { who, name, wait, meta, body, cls }. The rows appear one by one while the check runs.
+// The calibration and the thinking block belong to OpenJev Flash 9B (its model card and its chat template). Any other model,
+// the chat model as fallback included, gets the plain request (thinking off) and the plain softmax of A and B.
+const isOpenJev = k => (k || "").toLowerCase().includes(DECISION_HINT);
+function decisionCall(state, question) {
+  const model = S.decisionModel || $("chatModel").value, cal = isOpenJev(model);
+  return { model, fallback: !S.decisionModel, body: G.decisionRequest(model, state, question, { fallback: !cal }), cal: cal ? G.CALIBRATION : G.RAW };
+}
 async function runCheck(g, source, text, check, signal, ctx = {}) {
   const t0 = Date.now(), draw = () => renderChat();
   const words = G.wordCheck(g, text, source);
@@ -1543,25 +1553,24 @@ async function runCheck(g, source, text, check, signal, ctx = {}) {
     }
   }
   const judged = [], qs = G.questions(g, source);
-  if (qs.length && !S.decisionModel) check.rows.push({ who: "Decision model", name: "Content, topics", meta: "not checked: no decision model", cls: "bad" });
-  else for (const q of qs) {
-    const r = { who: "Decision model", name: q.name, wait: true }; check.rows.push(r); draw();
-    const body = G.decisionRequest(S.decisionModel, G.stateText(text, source), q.question);
+  for (const q of qs) {
+    const call = decisionCall(G.stateText(text, source), q.question), body = call.body;
+    const r = { who: call.fallback ? "Chat model" : "Decision model", name: q.name, wait: true }; check.rows.push(r); draw();
     const reply = await post("/v1/chat/completions", body, signal);
-    const d = G.readDecision(reply); stats.decisions++;
+    const d = G.readDecision(reply, call.cal); stats.decisions++;
     if (d.error) { Object.assign(r, { wait: false, meta: "no answer", body: `<p>${esc(d.error)}</p>`, cls: "bad" }); continue; }
     const j = G.judge(q, d.pYes); judged.push(j);
     const lvl = j.confidence[0] + j.confidence.slice(1).toLowerCase();
     Object.assign(r, { wait: false, meta: `P(yes) ${d.pYes.toFixed(2)} · ${lvl}${j.blocked ? " → Block" : j.detected ? " → Detect" : ""}`, cls: j.blocked ? "bad" : "",
       body: `<p class="lbl">Question</p><pre class="raw">${esc(body.messages[0].content)}</pre>`
-        + `<p class="lbl">${tipped("Answer", "The decision model writes one letter. The page reads the log probabilities of A (yes) and B (no), and turns them into P(yes) with OpenJev's calibration.")}</p>`
+        + `<p class="lbl">${tipped("Answer", call.cal === G.CALIBRATION ? "The decision model writes one letter. The page reads the log probabilities of A (yes) and B (no), and turns them into P(yes) with OpenJev's calibration." : "The model writes one letter. The page reads the log probabilities of A (yes) and B (no) and uses their plain softmax as P(yes): not calibrated.")}</p><p class="hint-s" style="margin:0">${esc(call.model)}${call.fallback ? " (the chat model: no decision model is set)" : ""}</p>`
         + `<p>Letter ${esc(d.token || "?")} · log prob A ${d.raw.A ?? "—"} · B ${d.raw.B ?? "—"} · P(yes) ${d.pYes.toFixed(3)} · confidence ${lvl}${q.strength ? ` · threshold ${q.strength[0] + q.strength.slice(1).toLowerCase()}` : " · counts from Medium"}</p>` });
     draw();
   }
   if (source === "OUTPUT") for (const q of G.groundQuestions(g, { source: ctx.ref || "", query: ctx.query || "", answer: text })) {
-    const r = { who: "Decision model", name: q.name, wait: true }; check.rows.push(r); draw();
-    const body = G.decisionRequest(S.decisionModel, q.state, q.question);
-    const d = G.readDecision(await post("/v1/chat/completions", body, signal)); stats.decisions++;
+    const call = decisionCall(q.state, q.question), body = call.body;
+    const r = { who: call.fallback ? "Chat model" : "Decision model", name: q.name, wait: true }; check.rows.push(r); draw();
+    const d = G.readDecision(await post("/v1/chat/completions", body, signal), call.cal); stats.decisions++;
     if (d.error) { Object.assign(r, { wait: false, meta: "no answer", body: `<p>${esc(d.error)}</p>`, cls: "bad" }); continue; }
     const j = G.judgeScore(q, d.pYes); judged.push(j);
     Object.assign(r, { wait: false, meta: `score ${d.pYes.toFixed(2)} ${j.detected ? "<" : "≥"} ${q.threshold.toFixed(2)}${j.blocked ? " → Block" : j.detected ? " → Detect" : ""}`, cls: j.blocked ? "bad" : "",

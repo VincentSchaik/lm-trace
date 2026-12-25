@@ -39,9 +39,9 @@ test("readDecision: same P(yes) as the step 0 probe on real LM Studio logprobs",
   assert.equal(no.pYes.toFixed(4), "0.0057");
 });
 
-test("readDecision: the exact letter wins over ' A'; a missing letter gets the floor; no logprobs is an error", () => {
+test("readDecision: the tokens of one letter add up (A, ' A'); a missing letter gets the floor; no logprobs is an error", () => {
   const r = G.readDecision(reply([{ token: " A", logprob: -9 }, { token: "A", logprob: 0 }, { token: "B", logprob: -2 }]));
-  assert.equal(r.raw.A, 0);
+  assert.ok(Math.abs(r.raw.A - Math.log(1 + Math.exp(-9))) < 1e-12);
   const missing = G.readDecision(reply([{ token: "A", logprob: 0 }]));
   assert.equal(missing.raw.B, null);
   assert.ok(missing.pYes > 0.99);
@@ -197,4 +197,20 @@ test("groundQuestions and judgeScore: below the threshold blocks; grounding need
 test("regexFind: strict mode, so an unfinished quantifier is an error and not text", () => {
   assert.deepEqual(G.regexFind([{ name: "A", pattern: "ORD-\\d{6" }], "ORD-123456 ORD-\\d{6"), []);
   assert.deepEqual(G.regexFind([{ name: "A", pattern: "ORD-\\d{6}" }], "x ORD-123456 y").map(m => [m.start, m.end]), [[2, 12]]);
+});
+
+test("decisionRequest fallback: no thinking block, thinking off; readDecision reads [A and B] tokens", () => {
+  const r = G.decisionRequest("gemma", "User message: hi", "Is this a greeting?", { fallback: true });
+  assert.equal(r.messages.length, 1);
+  assert.equal(r.reasoning_effort, "none");
+  assert.equal(G.decisionRequest("openjev", "s", "q").messages.length, 2);
+  const d = G.readDecision(reply([{ token: "[B", logprob: -0.25 }, { token: "The", logprob: -2.5 }, { token: "[A", logprob: -3.25 }], "[B"), G.RAW);
+  assert.deepEqual(d.raw, { A: -3.25, B: -0.25 });
+  assert.equal(d.pYes.toFixed(3), (1 / (1 + Math.exp(3))).toFixed(3));
+});
+
+test("readDecision: a likely [B is not hidden by an unlikely bare B (Qwen3 fallback)", () => {
+  const d = G.readDecision(reply([{ token: "[B", logprob: -0.2 }, { token: "[A", logprob: -1.9 }, { token: "A", logprob: -14.1 }, { token: "B", logprob: -12.5 }], "[B"), G.RAW);
+  assert.ok(d.raw.B > -0.21 && d.raw.A > -1.91);
+  assert.ok(d.pYes < 0.2);
 });

@@ -37,12 +37,17 @@
   // LM Studio files the first token of this model as reasoning and then returns no logprobs. An empty thinking block
   // at the start of the reply makes the letter a normal token (tested with LM Studio and openjev-flash-9b-mlx).
   const PREFILL = "<think>\n\n</think>\n\n";
-  function decisionRequest(model, state, question) {
-    return { model, messages: [{ role: "user", content: decisionPrompt(state, question) }, { role: "assistant", content: PREFILL }],
-             max_tokens: 1, temperature: 0, logprobs: true, top_logprobs: 10 };  // LM Studio allows 10 at most
+  // fallback: the chat model answers the questions (no decision model set). No thinking block (it is OpenJev's
+  // template; Gemma writes stray tokens after it), and thinking off with reasoning_effort "none".
+  function decisionRequest(model, state, question, { fallback = false } = {}) {
+    const messages = [{ role: "user", content: decisionPrompt(state, question) }];
+    if (!fallback) messages.push({ role: "assistant", content: PREFILL });
+    return { model, messages, max_tokens: 1, temperature: 0, logprobs: true, top_logprobs: 10,  // LM Studio allows 10 at most
+             ...(fallback ? { reasoning_effort: "none" } : {}) };
   }
   // OpenJev Flash 9B calibration (its model card): letter temperature, then a yes/no slope and bias.
   const CALIBRATION = { T: 1.07, noulT: 1.074766, bias: 0 };
+  const RAW = { T: 1, noulT: 1, bias: 0 };   // another model: no calibration, the plain softmax of A and B
   const FLOOR = -30;  // a letter outside the top logprobs (as in the helper)
   // response: a chat completion. Returns { pYes, raw: {A, B}, token } or { error }.
   function readDecision(response, cal = CALIBRATION) {
@@ -50,9 +55,12 @@
     const top = c?.logprobs?.content?.[0]?.top_logprobs;
     if (!Array.isArray(top)) return { error: "no logprobs in the reply", token: c?.message?.content ?? null };
     const lp = {};
-    for (const t of top) {  // the exact letter wins over a look-alike with a space (" A")
-      const k = t.token === "A" || t.token === "B" ? t.token : String(t.token).trim();
-      if ((k === "A" || k === "B") && (!(k in lp) || t.token === k)) lp[k] = t.logprob;
+    // Every token that means the letter counts: "A", " A", and "[A" / "A]" (one token in Qwen3). Their probabilities add up
+    // (log-sum-exp), so a likely "[A" is not hidden by an unlikely bare "A".
+    const lse = (x, y) => x == null ? y : Math.max(x, y) + Math.log1p(Math.exp(-Math.abs(x - y)));
+    for (const t of top) {
+      const k = String(t.token).trim().replace(/^[[(]/, "").replace(/[\])]$/, "");
+      if (k === "A" || k === "B") lp[k] = lse(lp[k], t.logprob);
     }
     const a = lp.A ?? FLOOR, b = lp.B ?? FLOOR;
     const za = a / cal.T, zb = b / cal.T, m = Math.max(za, zb);
@@ -268,7 +276,7 @@
   ];
   const template = id => JSON.parse(JSON.stringify(TEMPLATES.find(t => t.id === id) || TEMPLATES[0]));
 
-  const api = { CATEGORIES, CATEGORY_NAME, LEVELS, BANDS, confidence, exceeds, side, GROUNDING_Q, RELEVANCE_Q, groundQuestions, judgeScore, regexFind, YES, NO, decisionPrompt, PREFILL, decisionRequest, CALIBRATION, readDecision,
+  const api = { CATEGORIES, CATEGORY_NAME, LEVELS, BANDS, confidence, exceeds, side, GROUNDING_Q, RELEVANCE_Q, groundQuestions, judgeScore, regexFind, YES, NO, decisionPrompt, PREFILL, decisionRequest, CALIBRATION, RAW, readDecision,
     QUESTIONS, topicQuestion, stateText, questions, judge, PROFANITY, wordMatches, wordCheck, PII_GROUPS, PII_TYPES, piiName, piiCheck, decide, BLOCKED, TEMPLATES, template };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.Guardrail = api;
