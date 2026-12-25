@@ -793,6 +793,20 @@
   .fcard .sub2 { margin: -6px 0 0; color: var(--ink-3); font-size: 13px; line-height: 1.5; }
   .wfoot { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; } .wfoot .btn { height: 36px; padding: 0 16px; font-size: 14px; } .wfoot .error { margin-right: auto; padding: 0; }
   .wbody .fgrid { max-width: 560px; } .wbody label.check { font-size: 14px; }
+  .wtbl-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .wtbl-head h4 { margin: 0 auto 0 0; }
+  .wtbl-head .btn { height: 32px; padding: 0 12px; font-size: 13px; }
+  .wtbl .res td { white-space: normal; vertical-align: top; } .wtbl .res td.nw { white-space: nowrap; }
+  .wtbl .res input[type=checkbox] { accent-color: var(--primary); width: 15px; height: 15px; margin: 0; cursor: pointer; }
+  .wempty { text-align: center; padding: 18px 0 6px; display: grid; gap: 10px; justify-items: center; color: var(--ink-2); font-size: 14px; } .wempty b { color: var(--ink); }
+  dialog.gdlg { border: 1px solid var(--line); border-radius: 12px; padding: 0; width: min(660px, 94vw); max-height: 90vh; background: var(--field); color: var(--ink); box-shadow: 0 12px 40px rgba(var(--shadow-rgb), .25); }
+  dialog.gdlg::backdrop { background: rgba(0, 0, 0, .35); }
+  .dlg-hd { display: flex; align-items: center; padding: 16px 18px 6px; } .dlg-hd h3 { margin: 0; font: 600 17px var(--sans); }
+  .dlg-hd .x { margin-left: auto; border: 0; background: none; color: var(--ink-3); font-size: 22px; line-height: 1; cursor: pointer; width: 30px; height: 30px; border-radius: 6px; } .dlg-hd .x:hover { background: var(--paper-2); color: var(--ink); }
+  .dlg-bd { padding: 6px 18px 14px; display: grid; gap: 14px; overflow: auto; max-height: calc(90vh - 130px); }
+  .dlg-ft { display: flex; justify-content: flex-end; align-items: center; gap: 10px; padding: 12px 18px; border-top: 1px solid var(--paper-2); } .dlg-ft .btn { height: 34px; padding: 0 16px; } .dlg-ft .error { margin-right: auto; padding: 0; }
+  .ioc { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: grid; gap: 6px; } .ioc h5 { margin: 0; font: 600 14px var(--sans); }
+  .ioc select.field { width: 100%; min-width: 0; height: 34px; font-size: 13.5px; font-weight: 400; }
+  .phr { display: grid; grid-template-columns: minmax(0, 1fr) 30px; gap: 6px; align-items: center; }
   .soon { border: 1px dashed var(--line); border-radius: 10px; padding: 18px; color: var(--ink-3); font-size: 14px; }
   @media (max-width: 900px) { .wiz { grid-template-columns: 1fr; } }
   .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
@@ -1006,6 +1020,7 @@
     <div class="srv-list" id="grList"></div>
     <div id="grForm" hidden></div>
     <div id="grWiz" hidden></div>
+    <dialog class="gdlg" id="grDlg" aria-labelledby="dlgTitle"></dialog>
   </section>
   </div>
   </div>
@@ -1769,11 +1784,81 @@ function wizStep2(d) {
       ${swLabel('data-wsw="attack"', c.attack, "Configure prompt attacks filter")}
       ${c.attack ? `<div class="fgrid"><span class="th">Category</span><span class="th">Action</span><span class="th">Threshold</span><span>Prompt attack</span>${sel('data-wcf="PROMPT_ATTACK" data-side="input" data-k="action" aria-label="Prompt attack action"', ACTIONS, pa.action)}${sel('data-wcf="PROMPT_ATTACK" data-side="input" data-k="strength" aria-label="Prompt attack threshold"', STRENGTHS, pa.strength)}</div>` : ""}</div>`;
 }
+
+// Step 3: denied topics in a table; Add denied topic and Edit open a dialog.
+const TOPIC_NAME = /^[A-Za-z0-9_\- !?.]{1,100}$/;
+const LVa = a => a === "DETECT" ? "Detect" : "Block";
+function wizStep3(d) {
+  const t = d.deniedTopics.topics, q = (wiz.find || "").toLowerCase(), sel = wiz.sel || (wiz.sel = new Set());
+  const rows = t.map((x, i) => [x, i]).filter(([x]) => !q || x.name.toLowerCase().includes(q) || x.definition.toLowerCase().includes(q));
+  const side = (x, k) => { const s = G.side(x, k); return s.enabled ? LVa(s.action) : "Off"; };
+  return `<h3>Add denied topics - <i>optional</i></h3>
+    <p class="lede2">Add up to 30 denied topics to block messages or answers about the topic. The decision model reads the definition and the sample phrases, and judges the meaning, not the exact words.</p>
+    <div class="fcard wtbl"><div class="wtbl-head"><h4>Denied topics (${t.length})</h4>
+        <button type="button" class="btn ghost" data-wt="edit"${sel.size === 1 ? "" : " disabled"}>Edit</button><button type="button" class="btn ghost" data-wt="delete"${sel.size ? "" : " disabled"}>Delete</button>
+        <button type="button" class="btn ghost" data-wt="add"${t.length >= 30 ? " disabled" : ""}>Add denied topic</button></div>
+      ${t.length ? `<input class="field" data-wfind type="search" placeholder="Find topics" value="${esc(wiz.find || "")}" aria-label="Find topics" style="max-width:420px;height:34px;font-size:13.5px">
+      <div class="tbl-wrap"><table class="res"><thead><tr><th style="width:34px"></th><th>Name</th><th>Definition</th><th>Sample phrases</th><th>Input action</th><th>Output action</th><th>Status</th></tr></thead><tbody>
+        ${rows.map(([x, i]) => `<tr><td><input type="checkbox" data-wsel="${i}"${sel.has(i) ? " checked" : ""} aria-label="Select ${esc(x.name)}"></td><td class="nw">${esc(x.name)}</td><td>${esc(x.definition)}</td>
+          <td>${(x.examples || []).length ? esc(x.examples.join(" · ")) : "—"}</td><td class="nw">${side(x, "INPUT")}</td><td class="nw">${side(x, "OUTPUT")}</td>
+          <td class="nw">${G.side(x, "INPUT").enabled || G.side(x, "OUTPUT").enabled ? '<span class="badge blue">Enabled</span>' : '<span class="badge">Disabled</span>'}</td></tr>`).join("")}
+      </tbody></table></div>` : `<div class="wempty"><b>No denied topics added</b><button type="button" class="btn ghost" data-wt="add">Add denied topic</button></div>`}</div>`;
+}
+// The dialog: one topic. dlg = { i: index or null (new), t: the draft topic, err }
+let dlg = null;
+function openTopicDlg(i) {
+  const src = i == null ? { name: "", definition: "", examples: [], input: { enabled: true, action: "BLOCK" }, output: { enabled: true, action: "BLOCK" } } : wiz.draft.deniedTopics.topics[i];
+  const t = JSON.parse(JSON.stringify(src)); t.input ||= { enabled: true, action: t.action || "BLOCK" }; t.output ||= { enabled: true, action: t.action || "BLOCK" };
+  dlg = { kind: "topic", i, t, err: "", phrases: (t.examples || []).length > 0 }; renderDlg(); $("grDlg").showModal();
+  $("grDlg").querySelector("input")?.focus();
+}
+function topicDlgHtml() {
+  const t = dlg.t, io = (k, title, what) => `<div class="ioc"><h5>${title}</h5><label class="check"><input type="checkbox" data-dio="${k}"${t[k].enabled ? " checked" : ""}> Enable</label>
+      <span class="lb" style="font:600 13px var(--sans)">${title} action</span><span class="hint-s">${what}</span>${sel(`data-dact="${k}" aria-label="${title} action"${t[k].enabled ? "" : " disabled"}`, ACTIONS, t[k].action)}</div>`;
+  return `<div class="dlg-hd"><h3 id="dlgTitle">${dlg.i == null ? "Add denied topic" : "Edit denied topic"}</h3><button type="button" class="x" data-dlg="close" aria-label="Close">×</button></div>
+    <div class="dlg-bd">
+      <div class="frow2"><label for="dName">Name</label><input id="dName" class="field" data-dt="name" value="${esc(t.name)}" maxlength="100" placeholder="Enter name" autocomplete="off">
+        <span class="hint-s">Valid characters are a-z, A-Z, 0-9, underscore (_), hyphen (-), space, exclamation point (!), question mark (?) and period (.). The name can have up to 100 characters.</span></div>
+      <div class="frow2"><label for="dDef">Definition</label><span class="hint-s">A clear definition of what the topic covers. Avoid starting with "don't".</span>
+        <textarea id="dDef" class="input" rows="3" data-dt="definition" maxlength="200" placeholder="Example: Investment advice refers to inquiries, guidance or recommendations about managing or allocating funds or assets to generate returns.">${esc(t.definition)}</textarea>
+        <span class="hint-s">The definition can have up to 200 characters.</span></div>
+      ${io("input", "Input", "What the guardrail does with your message before it reaches the chatbot.")}
+      ${io("output", "Output", "What the guardrail does with the chatbot's answer before you see it.")}
+      <div class="qrow${dlg.phrases ? " open" : ""}" style="border-top:0"><div class="qh"><button type="button" data-dlg="phrases" aria-expanded="${dlg.phrases}"><span class="chev"></span>Add sample phrases <span class="cnt">· optional</span></button></div>
+        ${dlg.phrases ? `<div class="qb"><span class="hint-s">Phrases that refer to the topic, as a message or as an answer. Up to 5 phrases, 100 characters each.</span>
+          ${(t.examples || []).map((x, j) => `<div class="phr"><input class="field" data-dph="${j}" value="${esc(x)}" maxlength="100" placeholder="Example: Where should I invest my money?" aria-label="Sample phrase ${j + 1}"><button type="button" class="rm" data-drm="${j}" aria-label="Remove phrase ${j + 1}">${ICON_DEL}</button></div>`).join("")}
+          <div><button type="button" class="btn ghost small" data-dlg="addphrase"${(t.examples || []).length >= 5 ? " disabled" : ""}>Add phrase</button></div></div>` : ""}</div>
+    </div>
+    <div class="dlg-ft"><span class="error">${esc(dlg.err)}</span><button type="button" class="btn ghost" data-dlg="close">Cancel</button><button type="button" class="btn" data-dlg="confirm">Confirm</button></div>`;
+}
+function renderDlg() { if (dlg?.kind === "topic") $("grDlg").innerHTML = topicDlgHtml(); $("grDlg").querySelectorAll("textarea.input").forEach(x => fit(x, 200)); }
+function confirmTopic() {
+  const t = dlg.t, list = wiz.draft.deniedTopics.topics;
+  t.name = t.name.trim(); t.definition = t.definition.trim(); t.examples = (t.examples || []).map(x => x.trim()).filter(Boolean).slice(0, 5);
+  const err = !TOPIC_NAME.test(t.name) ? "Enter a name with the valid characters, up to 100." : list.some((x, j) => x.name === t.name && j !== dlg.i) ? `A topic with the name ${t.name} exists.`
+    : !t.definition ? "Enter a definition." : "";
+  if (err) { dlg.err = err; return renderDlg(); }
+  delete t.action;
+  if (dlg.i == null) list.push(t); else list[dlg.i] = t;
+  dlg = null; $("grDlg").close(); wiz.sel = new Set(); renderWizard();
+}
+$("grDlg").addEventListener("input", e => { const x = e.target; if (!dlg) return;
+  if (x.dataset.dt) dlg.t[x.dataset.dt] = x.value; else if (x.dataset.dph != null) dlg.t.examples[+x.dataset.dph] = x.value;
+  if (x.tagName === "TEXTAREA") fit(x, 200); });
+$("grDlg").addEventListener("change", e => { const x = e.target; if (!dlg) return;
+  if (x.dataset.dio) { dlg.t[x.dataset.dio].enabled = x.checked; renderDlg(); } else if (x.dataset.dact) dlg.t[x.dataset.dact].action = x.value; });
+$("grDlg").addEventListener("click", e => { if (!dlg) return; const a = e.target.closest("[data-dlg]")?.dataset.dlg, rm = e.target.closest("[data-drm]");
+  if (a === "close") { dlg = null; $("grDlg").close(); }
+  else if (a === "confirm") confirmTopic();
+  else if (a === "phrases") { dlg.phrases = !dlg.phrases; if (dlg.phrases && !(dlg.t.examples || []).length) dlg.t.examples = [""]; renderDlg(); }
+  else if (a === "addphrase") { (dlg.t.examples ||= []).push(""); renderDlg(); $("grDlg").querySelector(`[data-dph="${dlg.t.examples.length - 1}"]`)?.focus(); }
+  else if (rm) { dlg.t.examples.splice(+rm.dataset.drm, 1); renderDlg(); } });
+$("grDlg").addEventListener("close", () => { dlg = null; });
 function renderWizard() {
   const d = wiz.draft, n = wiz.step;
   const steps = WSTEPS.map(([t, opt], i) => { const k = i + 1;
     return `<li class="${k === n ? "cur" : wiz.seen.has(k) ? "done" : ""}"><span class="dot"></span><button type="button" data-wstep="${k}"${k === n ? ' aria-current="step"' : ""}><span class="n">Step ${k}${opt ? " - <i>optional</i>" : ""}</span><span class="t">${t}</span></button></li>`; }).join("");
-  const body = n === 1 ? wizStep1(d) : n === 2 ? wizStep2(d)
+  const body = n === 1 ? wizStep1(d) : n === 2 ? wizStep2(d) : n === 3 ? wizStep3(d)
     : `<h3>${WSTEPS[n - 1][0]}${WSTEPS[n - 1][1] ? " - <i>optional</i>" : ""}</h3><div class="soon">This step comes in the next build step.</div>`;
   $("grWiz").innerHTML = `<div class="wiz"><ol class="wsteps" aria-label="Steps">${steps}</ol><div class="wbody">${body}
     <div class="wfoot"><span class="error">${esc(wiz.error)}</span><button type="button" class="btn ghost" data-wact="cancel">Cancel</button>
@@ -1782,8 +1867,11 @@ function renderWizard() {
       ${n < 8 ? '<button type="button" class="btn" data-wact="next">Next</button>' : '<button type="button" class="btn" data-wact="create">Create guardrail</button>'}</div></div></div>`;
   document.querySelectorAll("#grWiz textarea.input").forEach(t => fit(t, 200));
 }
-$("grWiz").addEventListener("input", e => { const t = e.target; if (!wiz || !t.dataset.w) return; wiz.draft[t.dataset.w] = t.value; if (t.tagName === "TEXTAREA") fit(t, 200); });
+$("grWiz").addEventListener("input", e => { const t = e.target; if (!wiz) return;
+  if (t.hasAttribute("data-wfind")) { wiz.find = t.value; renderWizard(); const f = $("grWiz").querySelector("[data-wfind]"); f.focus(); f.setSelectionRange(f.value.length, f.value.length); return; }
+  if (!t.dataset.w) return; wiz.draft[t.dataset.w] = t.value; if (t.tagName === "TEXTAREA") fit(t, 200); });
 $("grWiz").addEventListener("change", e => { const t = e.target; if (!wiz) return;
+  if (t.dataset.wsel != null) { const i = +t.dataset.wsel; t.checked ? wiz.sel.add(i) : wiz.sel.delete(i); return renderWizard(); }
   if (t.dataset.wsw) { const c = wiz.draft.contentFilters; c[t.dataset.wsw] = t.checked; cfSync(c); return renderWizard(); }
   if (t.dataset.wcf) { const c = wiz.draft.contentFilters; c[t.dataset.wcf][t.dataset.side][t.dataset.k] = t.value; cfSync(c); return; }
   if (t.hasAttribute("data-w-same")) { const d = wiz.draft; d.blockedSame = t.checked; d.blockedOutput = t.checked ? "" : (d.blockedOutput || d.blockedInput); renderWizard(); } });
@@ -1791,6 +1879,10 @@ $("grWiz").addEventListener("click", e => {
   if (!wiz) return;
   const st = e.target.closest("[data-wstep]"), a = e.target.closest("[data-wact]")?.dataset.wact;
   if (st) return wizGo(+st.dataset.wstep);
+  const wt = e.target.closest("[data-wt]")?.dataset.wt;
+  if (wt === "add") return openTopicDlg(null);
+  if (wt === "edit" && wiz.sel?.size === 1) return openTopicDlg([...wiz.sel][0]);
+  if (wt === "delete" && wiz.sel?.size) { wiz.draft.deniedTopics.topics = wiz.draft.deniedTopics.topics.filter((_, i) => !wiz.sel.has(i)); wiz.sel = new Set(); return renderWizard(); }
   if (a === "cancel") { wiz = null; renderDetails(); }
   else if (a === "next") wizGo(wiz.step + 1);
   else if (a === "prev") wizGo(wiz.step - 1);
