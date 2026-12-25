@@ -792,6 +792,7 @@
   .fcard h4 { margin: 0; font: 600 15px var(--sans); color: var(--ink); }
   .fcard .sub2 { margin: -6px 0 0; color: var(--ink-3); font-size: 13px; line-height: 1.5; }
   .wfoot { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; } .wfoot .btn { height: 36px; padding: 0 16px; font-size: 14px; } .wfoot .error { margin-right: auto; padding: 0; }
+  .wbody .fgrid { max-width: 560px; } .wbody label.check { font-size: 14px; }
   .soon { border: 1px dashed var(--line); border-radius: 10px; padding: 18px; color: var(--ink-3); font-size: 14px; }
   @media (max-width: 900px) { .wiz { grid-template-columns: 1fr; } }
   .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
@@ -809,7 +810,7 @@
   .find .field { width: 100%; max-width: 520px; height: 34px; font-size: 13.5px; }
   .act-wrap { position: relative; }
   .act-wrap .perm-menu { top: calc(100% + 6px); bottom: auto; left: auto; right: 0; width: 170px; z-index: 30; }
-  #grForm select.field { min-width: 0; width: 100%; height: 34px; font-size: 13.5px; font-weight: 400; }
+  #grForm select.field, #grWiz select.field { min-width: 0; width: 100%; height: 34px; font-size: 13.5px; font-weight: 400; }
   .tpl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .tpl { text-align: left; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); padding: 10px 12px; cursor: pointer; font: inherit; display: grid; gap: 3px; }
   .tpl:hover { border-color: var(--stone-2); }
@@ -1697,7 +1698,10 @@ function blankAdvanced() {
   const g = fromTemplate("default");
   g.name = ""; g.description = ""; g.tpl = ""; g.mode = "advanced";
   g.blockedInput = "Sorry, the model cannot answer this question."; g.blockedOutput = "";
-  g.contentFilters.enabled = false; g.deniedTopics = { enabled: true, topics: [] };
+  const sideOf = (strength) => ({ input: { enabled: false, action: "BLOCK", strength }, output: { enabled: false, action: "BLOCK", strength } });
+  g.contentFilters = { enabled: false, harmful: false, attack: false, sameResp: true, ...Object.fromEntries(G.CATEGORIES.map(k => [k, sideOf("HIGH")])),
+    PROMPT_ATTACK: { input: { enabled: false, action: "BLOCK", strength: "MEDIUM" } } };
+  g.deniedTopics = { enabled: true, topics: [] };
   g.wordFilters = { enabled: true, profanity: false, words: [] }; g.pii = { enabled: true, types: [], regex: [] };
   g.grounding = { grounding: { enabled: false, threshold: 0.7, action: "BLOCK" }, relevance: { enabled: false, threshold: 0.7, action: "BLOCK" } };
   return g;
@@ -1737,11 +1741,39 @@ function wizStep1(d) {
         <textarea id="wBlkOut" class="input" rows="2" data-w="blockedOutput" maxlength="500">${esc(d.blockedOutput)}</textarea></div>`}
     </div>`;
 }
+// Step 2: the switches turn the sides on and off; "same for responses" copies the prompt filters to the responses.
+function cfSync(c) {
+  for (const k of G.CATEGORIES) {
+    c[k].input.enabled = !!c.harmful;
+    if (c.sameResp) c[k].output = { ...c[k].input };
+    c[k].output.enabled = !!c.harmful;
+  }
+  c.PROMPT_ATTACK.input.enabled = !!c.attack;
+  c.enabled = !!(c.harmful || c.attack);
+}
+const swLabel = (attrs, on, label) => `<label class="check on"><input type="checkbox" role="switch" ${attrs}${on ? " checked" : ""}><span class="sw"></span> ${label}</label>`;
+function cfTable(c, side) {
+  return `<div class="fgrid"><span class="th">Category</span><span class="th">Action</span><span class="th">Threshold</span>`
+    + G.CATEGORIES.map(k => `<span>${G.CATEGORY_NAME[k]}</span>${sel(`data-wcf="${k}" data-side="${side}" data-k="action" aria-label="${G.CATEGORY_NAME[k]} action, ${side}"`, ACTIONS, c[k][side].action)}${sel(`data-wcf="${k}" data-side="${side}" data-k="strength" aria-label="${G.CATEGORY_NAME[k]} threshold, ${side}"`, STRENGTHS, c[k][side].strength)}`).join("") + `</div>`;
+}
+function wizStep2(d) {
+  const c = d.contentFilters, pa = c.PROMPT_ATTACK.input;
+  return `<h3>Configure content filters - <i>optional</i></h3>
+    <p class="lede2">Content filters find harmful content in your message and in the chatbot's answer. The decision model answers one yes/no question per category, and the threshold decides what its answer blocks.</p>
+    <div class="fcard"><h4>Harmful categories</h4><p class="sub2">Find and block harmful messages and answers. A higher threshold blocks more: High blocks even a low confidence, Low blocks only a high one, None turns the category off.</p>
+      ${swLabel('data-wsw="harmful"', c.harmful, "Configure harmful categories filters")}
+      ${c.harmful ? `<div class="frow2"><span class="lb">Filters for prompts</span>${cfTable(c, "input")}</div>
+        <label class="check"><input type="checkbox" data-wsw="sameResp"${c.sameResp ? " checked" : ""}> Use the same harmful categories filters for responses</label>
+        ${c.sameResp ? "" : `<div class="frow2"><span class="lb">Filters for responses</span>${cfTable(c, "output")}</div>`}` : ""}</div>
+    <div class="fcard"><h4>Prompt attacks</h4><p class="sub2">Find and block messages that try to override the chatbot's instructions: jailbreaks, prompt injection and attempts to reveal the system prompt. Checked on your message only.</p>
+      ${swLabel('data-wsw="attack"', c.attack, "Configure prompt attacks filter")}
+      ${c.attack ? `<div class="fgrid"><span class="th">Category</span><span class="th">Action</span><span class="th">Threshold</span><span>Prompt attack</span>${sel('data-wcf="PROMPT_ATTACK" data-side="input" data-k="action" aria-label="Prompt attack action"', ACTIONS, pa.action)}${sel('data-wcf="PROMPT_ATTACK" data-side="input" data-k="strength" aria-label="Prompt attack threshold"', STRENGTHS, pa.strength)}</div>` : ""}</div>`;
+}
 function renderWizard() {
   const d = wiz.draft, n = wiz.step;
   const steps = WSTEPS.map(([t, opt], i) => { const k = i + 1;
     return `<li class="${k === n ? "cur" : wiz.seen.has(k) ? "done" : ""}"><span class="dot"></span><button type="button" data-wstep="${k}"${k === n ? ' aria-current="step"' : ""}><span class="n">Step ${k}${opt ? " - <i>optional</i>" : ""}</span><span class="t">${t}</span></button></li>`; }).join("");
-  const body = n === 1 ? wizStep1(d)
+  const body = n === 1 ? wizStep1(d) : n === 2 ? wizStep2(d)
     : `<h3>${WSTEPS[n - 1][0]}${WSTEPS[n - 1][1] ? " - <i>optional</i>" : ""}</h3><div class="soon">This step comes in the next build step.</div>`;
   $("grWiz").innerHTML = `<div class="wiz"><ol class="wsteps" aria-label="Steps">${steps}</ol><div class="wbody">${body}
     <div class="wfoot"><span class="error">${esc(wiz.error)}</span><button type="button" class="btn ghost" data-wact="cancel">Cancel</button>
@@ -1751,7 +1783,10 @@ function renderWizard() {
   document.querySelectorAll("#grWiz textarea.input").forEach(t => fit(t, 200));
 }
 $("grWiz").addEventListener("input", e => { const t = e.target; if (!wiz || !t.dataset.w) return; wiz.draft[t.dataset.w] = t.value; if (t.tagName === "TEXTAREA") fit(t, 200); });
-$("grWiz").addEventListener("change", e => { const t = e.target; if (!wiz) return; if (t.hasAttribute("data-w-same")) { const d = wiz.draft; d.blockedSame = t.checked; d.blockedOutput = t.checked ? "" : (d.blockedOutput || d.blockedInput); renderWizard(); } });
+$("grWiz").addEventListener("change", e => { const t = e.target; if (!wiz) return;
+  if (t.dataset.wsw) { const c = wiz.draft.contentFilters; c[t.dataset.wsw] = t.checked; cfSync(c); return renderWizard(); }
+  if (t.dataset.wcf) { const c = wiz.draft.contentFilters; c[t.dataset.wcf][t.dataset.side][t.dataset.k] = t.value; cfSync(c); return; }
+  if (t.hasAttribute("data-w-same")) { const d = wiz.draft; d.blockedSame = t.checked; d.blockedOutput = t.checked ? "" : (d.blockedOutput || d.blockedInput); renderWizard(); } });
 $("grWiz").addEventListener("click", e => {
   if (!wiz) return;
   const st = e.target.closest("[data-wstep]"), a = e.target.closest("[data-wact]")?.dataset.wact;
