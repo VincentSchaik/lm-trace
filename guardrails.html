@@ -978,7 +978,7 @@
     <div class="opts sysrow" id="refRow" hidden>
       <details class="opt" id="optRef">
         <summary><span class="chev"></span><span class="opt-title">Reference source</span><span class="opt-state" id="stRef"></span></summary>
-        <div class="opt-body"><div class="lbl-s">The text that the answer must be based on. The grounding check compares the answer with it.</div>
+        <div class="opt-body"><div class="lbl-s">The text that the answer must be based on. The chatbot gets it after the system prompt, and the grounding check compares the answer with it.</div>
           <div class="input-wrap"><textarea id="refSrc" class="input" rows="3" placeholder="Paste the reference source, for example a policy or a product page."></textarea></div></div>
       </details>
     </div>
@@ -1575,7 +1575,10 @@ async function runTurn(text) {
   }
   history.push({ role: "user", content: toModel });
   const model = $("chatModel").value;
-  const body = { model, messages: [...(S.system?.trim() ? [{ role: "system", content: S.system.trim() }] : []), ...history], temperature: +S.temp, max_tokens: S.maxTokens, stream: false, ...Composer.reasoningFields(model) };
+  // With grounding or relevance on, the chatbot gets the reference source after the system prompt (as in a RAG app).
+  const refOn = !!(g?.grounding?.grounding?.enabled || g?.grounding?.relevance?.enabled) && (S.refSrc || "").trim();
+  const sys = [S.system?.trim(), refOn ? `Reference source:\n${S.refSrc.trim()}` : ""].filter(Boolean).join("\n\n");
+  const body = { model, messages: [...(sys ? [{ role: "system", content: sys }] : []), ...history], temperature: +S.temp, max_tokens: S.maxTokens, stream: false, ...Composer.reasoningFields(model) };
   t.call = { body, wait: true, t0: Date.now() }; renderChat();
   const reply = await post("/v1/chat/completions", body, ctrl.signal); stats.calls++;
   const msg = reply.choices?.[0]?.message || {};
