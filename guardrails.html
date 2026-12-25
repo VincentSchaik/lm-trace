@@ -944,7 +944,7 @@
           <li><b>Content filters, prompt attack and denied topics</b>: a decision model, a small classifier that judges the meaning, not the exact words. It answers one yes/no question per policy, and the page reads the probability of "yes" from the first token. The threshold decides what that probability blocks.</li>
         </ul>
         <p><b>Chat</b> tab: pick a guardrail, then send a message, or select an example, and see each check.</p>
-        <p>The settings follow Amazon Bedrock Guardrails (Quick create). The confidence bands and the threshold rule are LM Trace's own: Bedrock does not publish them. LM Trace is the harness. LM Studio runs the models.</p>
+        <p>The confidence bands and the threshold rule are LM Trace's own. LM Trace is the harness. LM Studio runs the models.</p>
       </details></div>
   </section>
 
@@ -1935,7 +1935,7 @@ function wizStep4(d) {
     <p class="lede2">Block certain words and phrases in your messages and in the chatbot's answers. Code checks them: whole words and phrases, not case-sensitive.</p>
     <div class="fcard"><h4>Profanity filter</h4>
       <label class="check"><input type="checkbox" data-wprof${w.profanity ? " checked" : ""}> Filter profanity</label>
-      <span class="hint-s" style="margin-top:-8px">Block profane words in messages and answers. LM Trace uses a small built-in list; Bedrock's managed list is not published.</span>
+      <span class="hint-s" style="margin-top:-8px">Block profane words in messages and answers, from a small built-in list.</span>
       ${io("input", "Input", "What the guardrail does with your message before it reaches the chatbot.")}${io("output", "Output", "What the guardrail does with the chatbot's answer before you see it.")}</div>
     <div class="fcard"><h4>Add custom words and phrases</h4><p class="sub2">Up to 10,000 words or phrases (3 words and 100 characters at most each). A blocked message shows when a message or an answer contains one.</p>
       <label class="check"><input type="radio" name="wsrc" data-wsrc="manual"${wiz.wsrc !== "file" ? " checked" : ""}> Add words and phrases manually</label>
@@ -2063,9 +2063,9 @@ function wizStep7() {
   return `<h3>Add Automated Reasoning check - <i>optional</i></h3>
     <p class="lede2">Use formal logic to find and explain wrong statements in an answer.</p>
     <div class="fcard"><h4>Automated Reasoning options</h4>
-      <p class="sub2">On Amazon Bedrock, you first build an Automated Reasoning policy from your documents, such as an HR policy: the rules become formal logic. The check then translates each answer into logic and proves it valid or invalid against the rules, with an explanation. It runs in Detect mode only: it gives feedback, and does not block.</p>
+      <p class="sub2">An Automated Reasoning check works from a policy: the rules of your documents, such as an HR policy, written as formal logic. It translates each answer into logic and proves it valid or invalid against the rules, with an explanation. It gives feedback only, and does not block.</p>
       <label class="check on" style="opacity:.55"><input type="checkbox" role="switch" disabled><span class="sw"></span> Enable Automated Reasoning policy</label>
-      <div class="note-box2">LM Trace does not have this check. It needs a logic solver and a tool that turns documents into rules, which is a project of its own. The step is here so that the wizard matches Bedrock. The grounding check in step 6 is the closest check that LM Trace has: it asks whether the answer is supported by a source.</div></div>`;
+      <div class="note-box2">LM Trace does not have this check. It needs a logic solver and a tool that turns documents into rules. The grounding check in step 6 is the closest check: it asks whether the answer is supported by a source.</div></div>`;
 }
 // Step 8 (and the read-only view of an Advanced create guardrail): every step, read only, each with Edit.
 const pill = on => on ? '<span class="badge blue">Enabled</span>' : '<span class="badge">Disabled</span>';
