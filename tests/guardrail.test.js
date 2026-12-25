@@ -193,3 +193,8 @@ test("groundQuestions and judgeScore: below the threshold blocks; grounding need
   assert.deepEqual([G.judgeScore(qs[1], 0.2).blocked, G.judgeScore(qs[1], 0.2).detected], [false, true]);   // Detect never blocks
   assert.deepEqual(G.groundQuestions(g, { source: "", query: "q", answer: "a" }).map(q => q.id), ["RELEVANCE"]);
 });
+
+test("regexFind: strict mode, so an unfinished quantifier is an error and not text", () => {
+  assert.deepEqual(G.regexFind([{ name: "A", pattern: "ORD-\\d{6" }], "ORD-123456 ORD-\\d{6"), []);
+  assert.deepEqual(G.regexFind([{ name: "A", pattern: "ORD-\\d{6}" }], "x ORD-123456 y").map(m => [m.start, m.end]), [[2, 12]]);
+});

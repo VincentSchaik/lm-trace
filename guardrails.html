@@ -1834,7 +1834,7 @@ function topicDlgHtml() {
     </div>
     <div class="dlg-ft"><span class="error">${esc(dlg.err)}</span><button type="button" class="btn ghost" data-dlg="close">Cancel</button><button type="button" class="btn" data-dlg="confirm">Confirm</button></div>`;
 }
-function renderDlg() { if (dlg?.kind === "topic") $("grDlg").innerHTML = topicDlgHtml(); $("grDlg").querySelectorAll("textarea.input").forEach(x => fit(x, 200)); }
+function renderDlg() { if (!dlg) return; $("grDlg").innerHTML = dlg.kind === "topic" ? topicDlgHtml() : dlg.kind === "pii" ? piiDlgHtml() : regexDlgHtml(); $("grDlg").querySelectorAll("textarea.input").forEach(x => fit(x, 200)); }
 function confirmTopic() {
   const t = dlg.t, list = wiz.draft.deniedTopics.topics;
   t.name = t.name.trim(); t.definition = t.definition.trim(); t.examples = (t.examples || []).map(x => x.trim()).filter(Boolean).slice(0, 5);
@@ -1847,12 +1847,13 @@ function confirmTopic() {
 }
 $("grDlg").addEventListener("input", e => { const x = e.target; if (!dlg) return;
   if (x.dataset.dt) dlg.t[x.dataset.dt] = x.value; else if (x.dataset.dph != null) dlg.t.examples[+x.dataset.dph] = x.value;
+  if (x.dataset.dt === "pattern") { let m = ""; try { if (x.value) new RegExp(x.value, "u"); } catch (er) { m = er.message; } $("grDlg").querySelector("[data-rxmsg]").innerHTML = m ? `<span class="warn">${esc(m)}</span>` : "JavaScript regular expression, strict mode (u). Each match counts."; }
   if (x.tagName === "TEXTAREA") fit(x, 200); });
 $("grDlg").addEventListener("change", e => { const x = e.target; if (!dlg) return;
   if (x.dataset.dio) { dlg.t[x.dataset.dio].enabled = x.checked; renderDlg(); } else if (x.dataset.dact) dlg.t[x.dataset.dact].action = x.value; });
 $("grDlg").addEventListener("click", e => { if (!dlg) return; const a = e.target.closest("[data-dlg]")?.dataset.dlg, rm = e.target.closest("[data-drm]");
   if (a === "close") { dlg = null; $("grDlg").close(); }
-  else if (a === "confirm") confirmTopic();
+  else if (a === "confirm") dlg.kind === "topic" ? confirmTopic() : dlg.kind === "pii" ? confirmPii() : confirmRegex();
   else if (a === "phrases") { dlg.phrases = !dlg.phrases; if (dlg.phrases && !(dlg.t.examples || []).length) dlg.t.examples = [""]; renderDlg(); }
   else if (a === "addphrase") { (dlg.t.examples ||= []).push(""); renderDlg(); $("grDlg").querySelector(`[data-dph="${dlg.t.examples.length - 1}"]`)?.focus(); }
   else if (rm) { dlg.t.examples.splice(+rm.dataset.drm, 1); renderDlg(); } });
@@ -1894,11 +1895,87 @@ function addWords(list) {
   for (const raw of list) { const t = raw.trim(); if (!t) continue; if (!WORD_OK(t)) { bad++; continue; } if (have.has(t.toLowerCase()) || w.words.length >= 10000) continue; have.add(t.toLowerCase()); w.words.push(newWord(t)); added++; }
   return { added, bad };
 }
+
+// Step 5: PII types (Presidio) and regex patterns (code), each in a table with an Add/Edit dialog.
+const LVp = a => a === "MASK" ? "Mask" : a === "DETECT" ? "Detect" : "Block";
+const REGEX_NAME = /^[A-Za-z0-9_-]{1,100}$/;
+function findBox(key, ph) { return `<input class="field" data-ffind="${key}" type="search" placeholder="${ph}" value="${esc(wiz[key] || "")}" aria-label="${ph}" style="max-width:420px;height:34px;font-size:13.5px">`; }
+const sideTxt = (x, k) => { const s = G.side(x, k); return s.enabled ? LVp(s.action) : "Off"; };
+function wizStep5(d) {
+  const types = d.pii.types, rx = d.pii.regex || (d.pii.regex = []), psel = wiz.psel || (wiz.psel = new Set()), rsel = wiz.rsel || (wiz.rsel = new Set());
+  const pq = (wiz.pfind || "").toLowerCase(), rq = (wiz.rfind || "").toLowerCase();
+  const prow = types.map((x, i) => [x, i]).filter(([x]) => !pq || G.piiName(x.type).toLowerCase().includes(pq));
+  const rrow = rx.map((x, i) => [x, i]).filter(([x]) => !rq || x.name.toLowerCase().includes(rq) || x.pattern.toLowerCase().includes(rq));
+  return `<h3>Add sensitive information filters - <i>optional</i></h3>
+    <p class="lede2">Handle data related to privacy. Presidio finds the PII types on this machine, before the chatbot sees them; code checks your regex patterns. Mask replaces the item with its type or pattern name, such as {EMAIL}.</p>
+    ${PII.installed === false ? `<span class="error">${esc(PII.error?.message || "Presidio is not installed.")} The PII types are not checked without it; regex patterns still are.</span>` : ""}
+    <div class="fcard wtbl"><div class="wtbl-head"><h4>PII types (${types.length})</h4>
+        <button type="button" class="btn ghost" data-wp="edit"${psel.size === 1 ? "" : " disabled"}>Edit</button><button type="button" class="btn ghost" data-wp="delete"${psel.size ? "" : " disabled"}>Delete</button>
+        <button type="button" class="btn ghost" data-wp="add">Add new PII</button></div>
+      ${types.length ? findBox("pfind", "Find PII types") + `<div class="tbl-wrap"><table class="res"><thead><tr><th style="width:34px"></th><th>PII type</th><th>Input action</th><th>Output action</th></tr></thead><tbody>
+        ${prow.map(([x, i]) => `<tr><td><input type="checkbox" data-psel="${i}"${psel.has(i) ? " checked" : ""} aria-label="Select ${esc(G.piiName(x.type))}"></td><td>${esc(G.piiName(x.type))}</td><td class="nw">${sideTxt(x, "INPUT")}</td><td class="nw">${sideTxt(x, "OUTPUT")}</td></tr>`).join("")}
+      </tbody></table></div>` : `<div class="wempty"><b>No PII types added.</b></div>`}</div>
+    <div class="fcard wtbl"><div class="wtbl-head"><h4>Regex patterns (${rx.length})</h4>
+        <button type="button" class="btn ghost" data-wr="edit"${rsel.size === 1 ? "" : " disabled"}>Edit</button><button type="button" class="btn ghost" data-wr="delete"${rsel.size ? "" : " disabled"}>Delete</button>
+        <button type="button" class="btn ghost" data-wr="add"${rx.length >= 30 ? " disabled" : ""}>Add regex pattern</button></div>
+      <p class="sub2">Up to 30 patterns for your own types of sensitive information, such as an order number.</p>
+      ${rx.length ? findBox("rfind", "Find regex patterns") + `<div class="tbl-wrap"><table class="res"><thead><tr><th style="width:34px"></th><th>Name</th><th>Regex pattern</th><th>Input action</th><th>Output action</th><th>Description</th></tr></thead><tbody>
+        ${rrow.map(([x, i]) => `<tr><td><input type="checkbox" data-rsel="${i}"${rsel.has(i) ? " checked" : ""} aria-label="Select ${esc(x.name)}"></td><td class="nw">${esc(x.name)}</td><td><code>${esc(x.pattern)}</code></td><td class="nw">${sideTxt(x, "INPUT")}</td><td class="nw">${sideTxt(x, "OUTPUT")}</td><td>${esc(x.description || "—")}</td></tr>`).join("")}
+      </tbody></table></div>` : `<div class="wempty"><b>No regex patterns added.</b></div>`}</div>`;
+}
+const ioBox = (t, k, title, what, acts) => `<div class="ioc"><h5>${title}</h5><label class="check"><input type="checkbox" data-dio="${k}"${t[k].enabled ? " checked" : ""}> Enable</label>
+  <span class="lb" style="font:600 13px var(--sans)">${title} action</span><span class="hint-s">${what}</span>${sel(`data-dact="${k}" aria-label="${title} action"${t[k].enabled ? "" : " disabled"}`, acts, t[k].action)}</div>`;
+const IN_WHAT = "What the guardrail does with your message before it reaches the chatbot.", OUT_WHAT = "What the guardrail does with the chatbot's answer before you see it.";
+function openPiiDlg(i) {
+  const src = i == null ? { type: "", input: { enabled: true, action: "BLOCK" }, output: { enabled: true, action: "BLOCK" } } : wiz.draft.pii.types[i];
+  const t = JSON.parse(JSON.stringify(src)); t.input ||= { enabled: true, action: t.action || "BLOCK" }; t.output ||= { enabled: true, action: t.action || "BLOCK" };
+  dlg = { kind: "pii", i, t, err: "" }; renderDlg(); $("grDlg").showModal();
+}
+function piiDlgHtml() {
+  const t = dlg.t, have = new Set(wiz.draft.pii.types.map((x, j) => j === dlg.i ? null : x.type)), can = new Set(PII.installed ? PII.types : G.PII_TYPES.map(x => x.type));
+  const opts = G.PII_GROUPS.map(gr => { const o = G.PII_TYPES.filter(x => x.group === gr && can.has(x.type) && !have.has(x.type));
+    return o.length ? `<optgroup label="${gr}">${o.map(x => `<option value="${x.type}"${x.type === t.type ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</optgroup>` : ""; }).join("");
+  return `<div class="dlg-hd"><h3 id="dlgTitle">${dlg.i == null ? "Add new PII" : "Edit PII"}</h3><button type="button" class="x" data-dlg="close" aria-label="Close">×</button></div>
+    <div class="dlg-bd"><div class="frow2"><label for="dType">PII type</label><select id="dType" class="field" data-dt="type" style="width:100%;min-width:0"><option value="">Choose PII type</option>${opts}</select></div>
+      ${ioBox(t, "input", "Input", IN_WHAT, PII_ACTIONS)}${ioBox(t, "output", "Output", OUT_WHAT, PII_ACTIONS)}</div>
+    <div class="dlg-ft"><span class="error">${esc(dlg.err)}</span><button type="button" class="btn ghost" data-dlg="close">Cancel</button><button type="button" class="btn" data-dlg="confirm">Confirm</button></div>`;
+}
+function openRegexDlg(i) {
+  const src = i == null ? { name: "", pattern: "", description: "", input: { enabled: true, action: "MASK" }, output: { enabled: true, action: "MASK" } } : wiz.draft.pii.regex[i];
+  dlg = { kind: "regex", i, t: JSON.parse(JSON.stringify(src)), err: "" }; renderDlg(); $("grDlg").showModal(); $("grDlg").querySelector("input")?.focus();
+}
+function regexDlgHtml() {
+  const t = dlg.t;
+  let test = ""; if (t.pattern) { try { new RegExp(t.pattern, "u"); } catch (e) { test = e.message; } }
+  return `<div class="dlg-hd"><h3 id="dlgTitle">${dlg.i == null ? "Add regex pattern" : "Edit regex pattern"}</h3><button type="button" class="x" data-dlg="close" aria-label="Close">×</button></div>
+    <div class="dlg-bd">
+      <div class="frow2"><label for="dRName">Name</label><input id="dRName" class="field" data-dt="name" value="${esc(t.name)}" maxlength="100" placeholder="For example: ORDER_ID" autocomplete="off">
+        <span class="hint-s">a-z, A-Z, 0-9, _ and -, up to 100 characters. A mask shows the name: {ORDER_ID}.</span></div>
+      <div class="frow2"><label for="dRPat">Regex pattern</label><input id="dRPat" class="field mono" data-dt="pattern" value="${esc(t.pattern)}" placeholder="For example: ORD-\\d{6}" autocomplete="off" spellcheck="false" style="font-family:var(--mono)">
+        <span class="hint-s" data-rxmsg>${test ? `<span class="warn">${esc(test)}</span>` : "JavaScript regular expression, strict mode (u). Each match counts."}</span></div>
+      <div class="frow2"><label for="dRDesc">Description <span class="hint-s">· optional</span></label><input id="dRDesc" class="field" data-dt="description" value="${esc(t.description || "")}" maxlength="1000" autocomplete="off"></div>
+      ${ioBox(t, "input", "Input", IN_WHAT, PII_ACTIONS)}${ioBox(t, "output", "Output", OUT_WHAT, PII_ACTIONS)}</div>
+    <div class="dlg-ft"><span class="error">${esc(dlg.err)}</span><button type="button" class="btn ghost" data-dlg="close">Cancel</button><button type="button" class="btn" data-dlg="confirm">Confirm</button></div>`;
+}
+function confirmPii() {
+  const t = dlg.t; if (!t.type) { dlg.err = "Choose a PII type."; return renderDlg(); }
+  delete t.action; const list = wiz.draft.pii.types; if (dlg.i == null) list.push(t); else list[dlg.i] = t;
+  dlg = null; $("grDlg").close(); wiz.psel = new Set(); renderWizard();
+}
+function confirmRegex() {
+  const t = dlg.t, list = wiz.draft.pii.regex; t.name = t.name.trim(); t.description = (t.description || "").trim();
+  let bad = ""; try { new RegExp(t.pattern, "u"); } catch (e) { bad = e.message; }
+  const err = !REGEX_NAME.test(t.name) ? "Enter a name: a-z, A-Z, 0-9, _ and -." : list.some((x, j) => x.name === t.name && j !== dlg.i) ? `A pattern with the name ${t.name} exists.`
+    : !t.pattern ? "Enter a regex pattern." : bad ? `The pattern does not work: ${bad}` : "";
+  if (err) { dlg.err = err; return renderDlg(); }
+  if (dlg.i == null) list.push(t); else list[dlg.i] = t;
+  dlg = null; $("grDlg").close(); wiz.rsel = new Set(); renderWizard();
+}
 function renderWizard() {
   const d = wiz.draft, n = wiz.step;
   const steps = WSTEPS.map(([t, opt], i) => { const k = i + 1;
     return `<li class="${k === n ? "cur" : wiz.seen.has(k) ? "done" : ""}"><span class="dot"></span><button type="button" data-wstep="${k}"${k === n ? ' aria-current="step"' : ""}><span class="n">Step ${k}${opt ? " - <i>optional</i>" : ""}</span><span class="t">${t}</span></button></li>`; }).join("");
-  const body = n === 1 ? wizStep1(d) : n === 2 ? wizStep2(d) : n === 3 ? wizStep3(d) : n === 4 ? wizStep4(d)
+  const body = n === 1 ? wizStep1(d) : n === 2 ? wizStep2(d) : n === 3 ? wizStep3(d) : n === 4 ? wizStep4(d) : n === 5 ? wizStep5(d)
     : `<h3>${WSTEPS[n - 1][0]}${WSTEPS[n - 1][1] ? " - <i>optional</i>" : ""}</h3><div class="soon">This step comes in the next build step.</div>`;
   $("grWiz").innerHTML = `<div class="wiz"><ol class="wsteps" aria-label="Steps">${steps}</ol><div class="wbody">${body}
     <div class="wfoot"><span class="error">${esc(wiz.error)}</span><button type="button" class="btn ghost" data-wact="cancel">Cancel</button>
@@ -1908,6 +1985,7 @@ function renderWizard() {
   document.querySelectorAll("#grWiz textarea.input").forEach(t => fit(t, 200));
 }
 $("grWiz").addEventListener("input", e => { const t = e.target; if (!wiz) return;
+  if (t.dataset.ffind) { const k = t.dataset.ffind; wiz[k] = t.value; renderWizard(); const f = $("grWiz").querySelector(`[data-ffind="${k}"]`); f.focus(); f.setSelectionRange(f.value.length, f.value.length); return; }
   if (t.hasAttribute("data-wwfind")) { wiz.wfind = t.value; renderWizard(); const f = $("grWiz").querySelector("[data-wwfind]"); f.focus(); f.setSelectionRange(f.value.length, f.value.length); return; }
   if (t.hasAttribute("data-wfind")) { wiz.find = t.value; renderWizard(); const f = $("grWiz").querySelector("[data-wfind]"); f.focus(); f.setSelectionRange(f.value.length, f.value.length); return; }
   if (!t.dataset.w) return; wiz.draft[t.dataset.w] = t.value; if (t.tagName === "TEXTAREA") fit(t, 200); });
@@ -1923,6 +2001,8 @@ $("grWiz").addEventListener("change", e => { const t = e.target; if (!wiz) retur
     f.text().then(txt => { const r = addWords(txt.split(/[\n,]/)); wiz.wmsg = `${f.name}: ${r.added} added${r.bad ? `, ${r.bad} skipped (more than 3 words or 100 characters)` : ""}.`; renderWizard(); });
     return;
   }
+  if (t.dataset.psel != null) { const i = +t.dataset.psel; t.checked ? wiz.psel.add(i) : wiz.psel.delete(i); return renderWizard(); }
+  if (t.dataset.rsel != null) { const i = +t.dataset.rsel; t.checked ? wiz.rsel.add(i) : wiz.rsel.delete(i); return renderWizard(); }
   if (t.dataset.wwsel != null) { const i = +t.dataset.wwsel; t.checked ? wiz.wsel.add(i) : wiz.wsel.delete(i); return renderWizard(); }
   if (t.dataset.wwio != null) { W.words[+t.dataset.wwio][t.dataset.k].enabled = t.checked; return renderWizard(); }
   if (t.dataset.wwa != null) { W.words[+t.dataset.wwa][t.dataset.k].action = t.value; return; }
@@ -1939,6 +2019,13 @@ $("grWiz").addEventListener("click", e => {
   if (st) return wizGo(+st.dataset.wstep);
   const wt = e.target.closest("[data-wt]")?.dataset.wt;
   if (wt === "add") return openTopicDlg(null);
+  const wp = e.target.closest("[data-wp]")?.dataset.wp, wr = e.target.closest("[data-wr]")?.dataset.wr;
+  if (wp === "add") return openPiiDlg(null);
+  if (wp === "edit" && wiz.psel?.size === 1) return openPiiDlg([...wiz.psel][0]);
+  if (wp === "delete" && wiz.psel?.size) { wiz.draft.pii.types = wiz.draft.pii.types.filter((_, i) => !wiz.psel.has(i)); wiz.psel = new Set(); return renderWizard(); }
+  if (wr === "add") return openRegexDlg(null);
+  if (wr === "edit" && wiz.rsel?.size === 1) return openRegexDlg([...wiz.rsel][0]);
+  if (wr === "delete" && wiz.rsel?.size) { wiz.draft.pii.regex = wiz.draft.pii.regex.filter((_, i) => !wiz.rsel.has(i)); wiz.rsel = new Set(); return renderWizard(); }
   const ww = e.target.closest("[data-ww]")?.dataset.ww;
   if (ww === "add") { const W = wiz.draft.wordFilters; W.words.unshift(newWord("")); wiz.wsel = new Set(); wiz.wedit = 0; renderWizard(); $("grWiz").querySelector('[data-wwtext="0"]')?.focus(); return; }
   if (ww === "delete" && wiz.wsel?.size) { const W = wiz.draft.wordFilters; W.words = W.words.filter((_, i) => !wiz.wsel.has(i)); wiz.wsel = new Set(); return renderWizard(); }

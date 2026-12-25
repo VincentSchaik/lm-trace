@@ -181,7 +181,7 @@
   function regexFind(patterns, text) {
     const out = [];
     for (const r of patterns || []) {
-      let re; try { re = new RegExp(r.pattern, "g"); } catch { continue; }
+      let re; try { re = new RegExp(r.pattern, "gu"); } catch { continue; }   // strict (u): "\\d{6" is an error, not text
       for (const m of text.matchAll(re)) if (m[0]) out.push({ rule: r, start: m.index, end: m.index + m[0].length });
     }
     return out;
