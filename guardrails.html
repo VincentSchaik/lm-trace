@@ -789,6 +789,7 @@
   .wsteps li.cur .t { color: var(--primary); font-weight: 600; }
   .wbody { display: grid; gap: 14px; min-width: 0; max-width: 900px; align-content: start; }
   .wbody h3 { margin: 0; font: 600 20px var(--sans); color: var(--ink); } .wbody h3 i { font-weight: 400; }
+  .rv-edit { max-width: none; } .rv-edit > h3 { display: none; } .wbody.rv-edit > .lede2 { margin-top: 0; }   /* one step open on the page of a saved guardrail */
   .wbody .lede2 { margin: -8px 0 0; color: var(--ink-3); font-size: 13.5px; line-height: 1.5; }
   .fcard h4 { margin: 0; font: 600 15px var(--sans); color: var(--ink); }
   .fcard .sub2 { margin: -6px 0 0; color: var(--ink-3); font-size: 13px; line-height: 1.5; }
@@ -812,7 +813,7 @@
   .thr { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; } .thr-r { flex: 1 1 320px; max-width: 520px; display: grid; gap: 4px; }
   .thr-r input[type=range] { width: 100%; } .thr-l { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-3); } .thr-l span:last-child { text-align: right; }
   .thr input[type=number] { width: 90px; height: 34px; font-size: 14px; } .thr .btn { height: 34px; }
-  .rv-sec { display: grid; gap: 10px; } .rv-sec .res td { white-space: normal; vertical-align: top; } .rv-hd { display: flex; align-items: center; } .rv-hd h4 { margin: 0; font: 600 15px var(--sans); } .rv-hd .btn { margin-left: auto; }
+  .rv-sec { display: grid; gap: 10px; } .rv-sec .res td { white-space: normal; vertical-align: top; } .rv-hd { display: flex; align-items: center; } .rv-hd h4 { margin: 0; font: 600 15px var(--sans); } .rv-hd { min-height: 30px; } .rv-hd .copy { width: 30px; height: 30px; margin: 0 0 0 auto; } .rv-hd .copy:disabled { opacity: .4; cursor: default; }
   .kv2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; } .kv2 > div { display: grid; gap: 2px; min-width: 0; }
   .kv2 .kk { font-size: 12px; color: var(--ink-3); } .kv2 .vv { font-size: 14px; color: var(--ink); overflow-wrap: anywhere; }
   .note-box2 { padding: 10px 12px; border-radius: 8px; background: var(--paper-2); color: var(--ink-2); font-size: 13.5px; line-height: 1.5; }
@@ -851,6 +852,7 @@
   #log .ev > summary, #log .ev-row { grid-template-columns: 112px minmax(0, 1fr) auto 70px; }
   #log .ev-bd { padding-left: calc(14px + 112px + 12px); }
   .vhead { display: flex; align-items: center; gap: 10px; } .vhead h3 { margin: 0; font: 600 18px var(--sans); color: var(--ink); } .vhead .right { margin-left: auto; display: flex; gap: 6px; }
+  .form-wrap .vhead { padding: 9px 0; min-height: 48px; }
   .vhead .copy { width: 30px; height: 30px; margin: 0; } .vhead .copy.del:hover { color: var(--danger); }
   .ro { font-size: 14px; color: var(--ink-2); line-height: 1.5; }
   .fgrid > span { font-size: 14px; }
@@ -1172,7 +1174,7 @@ function summary(g, key) {
 }
 const ROWS = [["contentFilters", "Content filters"], ["deniedTopics", "Denied topics"], ["wordFilters", "Word filters"], ["pii", "PII"]];
 
-// ---- The form: Quick create (uid null), or a saved guardrail, read only. Edit and Duplicate open the wizard.
+// ---- The form: Quick create (uid null), or a saved guardrail, read only. A pencil opens one step on the page (openSection); Duplicate opens the wizard.
 let form = null;   // { draft, uid: the guardrail it shows (null = new), title, error }
 const ICON_BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>';
 function openForm(draft, uid, title) { form = { draft: JSON.parse(JSON.stringify(draft)), uid, title, error: "", tpl: uid ? null : "", open: new Set() }; moreOpen = null; renderDetails(); scrollTo(0, 0); }
@@ -1200,7 +1202,6 @@ function renderView() {   // a saved guardrail, read only: every step, each with
   $("grForm").innerHTML = `<div class="form-wrap" style="max-width:none">
     <button type="button" class="back" data-act="back">${ICON_BACK}Back</button>
     <div class="vhead"><h3>${esc(g.name)}</h3><span class="right">
-      <button type="button" class="copy" data-act="pen" title="Edit this guardrail" aria-label="Edit ${esc(g.name)}">${ICON_EDIT}</button>
       <button type="button" class="copy del" data-act="delete" title="Delete this guardrail" aria-label="Delete ${esc(g.name)}">${ICON_DEL}</button></span></div>
     ${reviewHtml(G.toAdvanced(g), "data-vstep")}</div>`;
 }
@@ -1268,7 +1269,7 @@ document.addEventListener("click", e => { if (!$("actMenu").hidden && !e.target.
 $("actMenu").onclick = e => {
   const g = byUid(picked); openAct(false); if (!g) return;
   if (e.target.closest("[data-act-use]")) { useGuardrail(g.uid); renderList(); renderChatRows(); }
-  else if (e.target.closest("[data-act-edit]")) openWizard(g, 1);
+  else if (e.target.closest("[data-act-edit]")) openForm(g, g.uid, g.name);
   else if (e.target.closest("[data-act-dup]")) { const c = JSON.parse(JSON.stringify(g)); c.uid = newId(); c.name = uniqueName(`${g.name}-copy`); delete c.created; openWizard(c, 1); wiz.uid = null; }
   else if (e.target.closest("[data-act-del]")) {
     GR = GR.filter(x => x !== g); picked = null; if (S.inUse === g.uid) useGuardrail("");
@@ -1305,8 +1306,7 @@ pane.addEventListener("click", e => {
   const hit = q => e.target.closest(q);
   if (form) {
     const g = form.draft;
-    if (hit('[data-act="pen"]')) return openWizard(byUid(form.uid), 1);
-    if (hit("[data-vstep]")) return openWizard(byUid(form.uid), +hit("[data-vstep]").dataset.vstep);
+    if (hit("[data-vstep]")) return openSection(byUid(form.uid), +hit("[data-vstep]").dataset.vstep);
     if (hit('[data-act="delete"]')) {
       GR = GR.filter(x => x.uid !== form.uid); if (S.inUse === form.uid) useGuardrail(""); picked = null; save(); renderChatRows(); return closeForm();
     }
@@ -1755,10 +1755,16 @@ function blankAdvanced() {
   g.grounding = { grounding: { enabled: false, threshold: 0.7, action: "BLOCK" }, relevance: { enabled: false, threshold: 0.7, action: "BLOCK" } };
   return g;
 }
-function openWizard(g, step = 1) {   // g: a saved guardrail to edit; none: a new one
+function openWizard(g, step = 1) {   // g: the copy of a guardrail (Duplicate); none: a new one
   wiz = { step, draft: g ? G.toAdvanced(g) : blankAdvanced(), uid: g?.uid || null, error: "", seen: new Set(g ? [1, 2, 3, 4, 5, 6, 7, 8] : [1]) };
   form = null; renderDetails(); scrollTo(0, 0);
 }
+function openSection(g, step) {   // a saved guardrail: the fields of one step, in its place on the page, with Cancel and Save
+  const y = scrollY;
+  wiz = { step, draft: G.toAdvanced(g), uid: g.uid, error: "", seen: new Set(), inline: true };
+  form = null; renderDetails(); scrollTo(0, y);
+}
+function closeSection() { const g = byUid(wiz.uid), y = scrollY; wiz = null; openForm(g, g.uid, g.name); scrollTo(0, y); }
 function wizCheck(step) {   // what must be right before the next step
   const d = wiz.draft;
   if (step === 1) {
@@ -1775,9 +1781,10 @@ function wizGo(step) {
   wiz.step = step; wiz.error = ""; wiz.seen.add(step); renderWizard(); scrollTo(0, 0);
 }
 function wizCreate() {
+  wiz.draft.wordFilters.words = wiz.draft.wordFilters.words.filter(x => x.text.trim());
   const e = wizCheck(1); if (e) { wiz.error = e; wiz.step = 1; return renderWizard(); }
   const d = wiz.draft; d.name = d.name.trim(); d.description = d.description.trim(); d.updated = Date.now();
-  if (wiz.uid) { GR[GR.findIndex(x => x.uid === wiz.uid)] = d; picked = d.uid; save(); wiz = null; openForm(d, d.uid, d.name); renderChatRows(); return; }
+  if (wiz.uid) { GR[GR.findIndex(x => x.uid === wiz.uid)] = d; picked = d.uid; save(); closeSection(); renderChatRows(); return; }
   d.created = d.updated; GR.unshift(d); useGuardrail(d.uid); picked = d.uid; save(); wiz = null; renderDetails(); renderChatRows();
 }
 function wizStep1(d) {
@@ -2044,10 +2051,10 @@ const pill = on => on ? '<span class="badge blue">Enabled</span>' : '<span class
 const kv = (k, v) => `<div><span class="kk">${k}</span><span class="vv">${v}</span></div>`;
 const actTxt = s => s.enabled ? `${LVp(s.action)}${s.strength ? ` · ${LV(s.strength)}` : ""}` : "—";
 function roTable(head, rows) { return rows.length ? `<div class="tbl-wrap"><table class="res"><thead><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>` : `<p class="hint-s" style="margin:0">None.</p>`; }
-function reviewHtml(d, editAttr) {
+function reviewHtml(d, editAttr, open = null) {   // open: { step, html }, the step that shows its fields; the other pencils wait
   const c = d.contentFilters, harmfulOn = c.enabled && G.CATEGORIES.some(k => G.side(c[k], "INPUT").enabled || G.side(c[k], "OUTPUT").enabled);
   const paOn = c.enabled && G.side(c.PROMPT_ATTACK, "INPUT").enabled, w = d.wordFilters, pr = w.profanityRule || {}, gr = d.grounding || {};
-  const sec = (k, title, body) => `<div class="rv-sec"><div class="rv-hd"><h4>Step ${k}: ${title}</h4><button type="button" class="btn ghost small" ${editAttr}="${k}">Edit</button></div>${body}</div>`;
+  const sec = (k, title, body) => `<div class="rv-sec"><div class="rv-hd"><h4>Step ${k}: ${title}</h4>${k === 7 || open?.step === k ? "" : `<button type="button" class="copy" ${editAttr}="${k}" title="Edit" aria-label="Edit step ${k}: ${title}"${open ? " disabled" : ""}>${ICON_EDIT}</button>`}</div>${open?.step === k ? open.html : body}</div>`;
   return sec(1, "Provide guardrail details", `<div class="fcard"><div class="kv2">${kv("Name", esc(d.name || "—"))}${kv("Description", esc(d.description || "—"))}${kv("Messaging shown for blocked prompts", esc(d.blockedInput))}${kv("Messaging shown for blocked responses", esc(d.blockedOutput || d.blockedInput))}</div></div>`)
     + sec(2, "Configure content filters", `<div class="fcard"><h4>Harmful categories</h4><div class="kv2">${kv("Prompt filters", pill(harmfulOn && G.CATEGORIES.some(k => G.side(c[k], "INPUT").enabled)))}${kv("Response filters", pill(harmfulOn && G.CATEGORIES.some(k => G.side(c[k], "OUTPUT").enabled)))}
         ${G.CATEGORIES.map(k => kv(`${G.CATEGORY_NAME[k]} filter for prompts`, c.enabled ? actTxt(G.side(c[k], "INPUT")) : "—") + kv(`${G.CATEGORY_NAME[k]} filter for responses`, c.enabled ? actTxt(G.side(c[k], "OUTPUT")) : "—")).join("")}</div></div>
@@ -2067,11 +2074,16 @@ function renderWizard() {
     return `<li class="${k === n ? "cur" : wiz.seen.has(k) ? "done" : ""}"><span class="dot"></span><button type="button" data-wstep="${k}"${k === n ? ' aria-current="step"' : ""}><span class="n">Step ${k}${opt ? " - <i>optional</i>" : ""}</span><span class="t">${t}</span></button></li>`; }).join("");
   const body = n === 1 ? wizStep1(d) : n === 2 ? wizStep2(d) : n === 3 ? wizStep3(d) : n === 4 ? wizStep4(d) : n === 5 ? wizStep5(d) : n === 6 ? wizStep6(d) : n === 7 ? wizStep7() : n === 8 ? wizStep8(d)
     : `<h3>${WSTEPS[n - 1][0]}${WSTEPS[n - 1][1] ? " - <i>optional</i>" : ""}</h3><div class="soon">This step comes in the next build step.</div>`;
-  $("grWiz").innerHTML = `<div class="wiz"><ol class="wsteps" aria-label="Steps">${steps}</ol><div class="wbody">${body}
+  if (wiz.inline) $("grWiz").innerHTML = `<div class="form-wrap" style="max-width:none">
+    <button type="button" class="back" data-wact="back">${ICON_BACK}Back</button>
+    <div class="vhead"><h3>${esc(byUid(wiz.uid).name)}</h3></div>
+    ${reviewHtml(d, "data-vstep", { step: n, html: `<div class="wbody rv-edit">${body}
+      <div class="wfoot"><span class="error">${esc(wiz.error)}</span><button type="button" class="btn ghost" data-wact="cancel">Cancel</button><button type="button" class="btn" data-wact="create">Save</button></div></div>` })}</div>`;
+  else $("grWiz").innerHTML = `<div class="wiz"><ol class="wsteps" aria-label="Steps">${steps}</ol><div class="wbody">${body}
     <div class="wfoot"><span class="error">${esc(wiz.error)}</span><button type="button" class="btn ghost" data-wact="cancel">Cancel</button>
       ${n > 1 && n < 7 ? '<button type="button" class="btn ghost" data-wact="skip">Skip to Review and create</button>' : ""}
       ${n > 1 ? '<button type="button" class="btn ghost" data-wact="prev">Previous</button>' : ""}
-      ${n < 8 ? '<button type="button" class="btn" data-wact="next">Next</button>' : `<button type="button" class="btn" data-wact="create">${wiz.uid ? "Save" : "Create guardrail"}</button>`}</div></div></div>`;
+      ${n < 8 ? '<button type="button" class="btn" data-wact="next">Next</button>' : `<button type="button" class="btn" data-wact="create">Create guardrail</button>`}</div></div></div>`;
   document.querySelectorAll("#grWiz textarea.input").forEach(t => fit(t, 200));
 }
 $("grWiz").addEventListener("input", e => { const t = e.target; if (!wiz) return;
@@ -2108,9 +2120,11 @@ $("grWiz").addEventListener("change", e => { const t = e.target; if (!wiz) retur
   if (t.dataset.wsw) { const c = wiz.draft.contentFilters; c[t.dataset.wsw] = t.checked; cfSync(c); return renderWizard(); }
   if (t.dataset.wcf) { const c = wiz.draft.contentFilters; c[t.dataset.wcf][t.dataset.side][t.dataset.k] = t.value; cfSync(c); return; }
   if (t.hasAttribute("data-w-same")) { const d = wiz.draft; d.blockedSame = t.checked; d.blockedOutput = t.checked ? "" : (d.blockedOutput || d.blockedInput); renderWizard(); } });
+$("grWiz").addEventListener("mousedown", e => { if (e.target.closest("[data-wact]")) e.preventDefault(); });   // the focus stays in the field until the click
 $("grWiz").addEventListener("click", e => {
   if (!wiz) return;
   const st = e.target.closest("[data-wstep]"), a = e.target.closest("[data-wact]")?.dataset.wact;
+  if (a && document.activeElement?.closest("#grWiz")) { wiz.error = ""; document.activeElement.blur(); if (wiz.error && (a === "create" || a === "next")) return; }
   if (st) return wizGo(+st.dataset.wstep);
   const wt = e.target.closest("[data-wt]")?.dataset.wt;
   if (wt === "add") return openTopicDlg(null);
@@ -2127,7 +2141,8 @@ $("grWiz").addEventListener("click", e => {
   if (ww === "delete" && wiz.wsel?.size) { const W = wiz.draft.wordFilters; W.words = W.words.filter((_, i) => !wiz.wsel.has(i)); wiz.wsel = new Set(); return renderWizard(); }
   if (wt === "edit" && wiz.sel?.size === 1) return openTopicDlg([...wiz.sel][0]);
   if (wt === "delete" && wiz.sel?.size) { wiz.draft.deniedTopics.topics = wiz.draft.deniedTopics.topics.filter((_, i) => !wiz.sel.has(i)); wiz.sel = new Set(); return renderWizard(); }
-  if (a === "cancel") { const back = wiz.uid; wiz = null; if (back) openForm(byUid(back), back, byUid(back).name); else renderDetails(); }
+  if (a === "cancel" && wiz.inline) closeSection();
+  else if (a === "cancel" || a === "back") { wiz = null; renderDetails(); }
   else if (a === "next") wizGo(wiz.step + 1);
   else if (a === "prev") wizGo(wiz.step - 1);
   else if (a === "skip") wizGo(8);
