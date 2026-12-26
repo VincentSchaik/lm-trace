@@ -818,7 +818,6 @@
   fieldset.rv-edit { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
   .ro select.field, .ro input.field, .ro textarea.input { background: none !important; border-color: transparent; box-shadow: none; color: var(--ink); opacity: 1; cursor: default; resize: none; } .ro ::placeholder { color: transparent; }
   .ro .btn, .ro .res input[type=checkbox], .ro input[type=search] { visibility: hidden; } .ro label.check:not(.on) { cursor: default; }
-  .note-box2 { padding: 10px 12px; border-radius: 8px; background: var(--paper-2); color: var(--ink-2); font-size: 13.5px; line-height: 1.5; }
   .soon { border: 1px dashed var(--line); border-radius: 10px; padding: 18px; color: var(--ink-3); font-size: 14px; }
   @media (max-width: 900px) { .wiz { grid-template-columns: 1fr; } }
   .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
@@ -1757,11 +1756,12 @@ async function runAgain() {
 }
 
 
-// ---- Advanced create: a wizard with 8 steps, as on Amazon Bedrock. Built step by step (A1: the frame and Step 1).
+// ---- Advanced create: a wizard with 7 steps, as on Amazon Bedrock (without its Automated Reasoning step, which LM Trace does not have yet).
 const WSTEPS = [["Provide guardrail details", false], ["Configure content filters", true], ["Add denied topics", true], ["Add word filters", true],
-  ["Add sensitive information filters", true], ["Add contextual grounding check", true], ["Add Automated Reasoning check", true], ["Review and create", false]];
+  ["Add sensitive information filters", true], ["Add contextual grounding check", true], ["Review and create", false]];
 const SECTIONS = ["Guardrail details", "Content filters", "Denied topics", "Word filters", "Sensitive information filters", "Contextual grounding check"];   // the same steps on the page of a saved guardrail
-let wiz = null;   // { step: 1..8, draft, error, seen: Set of the steps visited }
+const LAST = WSTEPS.length;   // Review and create
+let wiz = null;   // { step: 1..LAST, draft, error, seen: Set of the steps visited }
 function blankAdvanced() {
   const g = fromTemplate("default");
   g.name = ""; g.description = ""; g.tpl = ""; g.mode = "advanced";
@@ -1777,7 +1777,7 @@ function blankAdvanced() {
   return g;
 }
 function openWizard(g, step = 1) {   // g: the copy of a guardrail (Duplicate); none: a new one
-  wiz = { step, draft: g ? G.toAdvanced(g) : blankAdvanced(), uid: g?.uid || null, error: "", seen: new Set(g ? [1, 2, 3, 4, 5, 6, 7, 8] : [1]) };
+  wiz = { step, draft: g ? G.toAdvanced(g) : blankAdvanced(), uid: g?.uid || null, error: "", seen: new Set(g ? WSTEPS.map((_, i) => i + 1) : [1]) };
   form = null; renderDetails(); scrollTo(0, 0);
 }
 function openSection(g, step) {   // a saved guardrail: the fields of one step, in its place on the page, with Cancel and Save
@@ -2063,18 +2063,9 @@ function wizStep6(d) {
     ${gCard(c, "relevance", "Relevance", "Does the answer address your question?")}`;
 }
 
-// Step 7: Automated Reasoning, explained only. Bedrock checks answers against a formal logic policy built from documents.
-function wizStep7() {
-  return `<h3>Add Automated Reasoning check - <i>optional</i></h3>
-    <p class="lede2">Use formal logic to find and explain wrong statements in an answer.</p>
-    <div class="fcard"><h4>Automated Reasoning options</h4>
-      <p class="sub2">An Automated Reasoning check works from a policy: the rules of your documents, such as an HR policy, written as formal logic. It translates each answer into logic and proves it valid or invalid against the rules, with an explanation. It gives feedback only, and does not block.</p>
-      <label class="check on" style="opacity:.55"><input type="checkbox" role="switch" disabled><span class="sw"></span> Enable Automated Reasoning policy</label>
-      <div class="note-box2">LM Trace does not have this check. It needs a logic solver and a tool that turns documents into rules. The grounding check in step 6 is the closest check: it asks whether the answer is supported by a source.</div></div>`;
-}
-// Step 8 and the page of a saved guardrail: steps 1 to 6 (step 7 has no settings), each in its own layout. Read only, a step is the same markup in a disabled
+// Review and create, and the page of a saved guardrail: steps 1 to 6, each in its own layout. Read only, a step is the same markup in a disabled
 // fieldset (.ro draws the fields as text), so nothing moves when a pencil opens it. Cancel and Save take the place of the pencil.
-const stepBody = (n, d) => [wizStep1, wizStep2, wizStep3, wizStep4, wizStep5, wizStep6, wizStep7][n - 1](d);
+const stepBody = (n, d) => [wizStep1, wizStep2, wizStep3, wizStep4, wizStep5, wizStep6][n - 1](d);
 function roBody(n, d) {   // the steps read their search and selection from wiz: give them an empty one
   const was = wiz; wiz = { step: n, draft: d };
   try { return stepBody(n, d); } finally { wiz = was; }
@@ -2088,21 +2079,21 @@ function reviewHtml(d, editAttr, open = 0) {   // open: the step that shows its 
       <fieldset class="wbody rv-edit${live ? "" : " ro"}"${live ? "" : " disabled"}>${on ? stepBody(k, d) : roBody(k, d)}</fieldset></div>`;
   }).join("");
 }
-function wizStep8(d) { return `<h3>Review and create</h3>${reviewHtml(d, "data-wstep")}`; }
+function wizReview(d) { return `<h3>Review and create</h3>${reviewHtml(d, "data-wstep")}`; }
 function renderWizard() {
   const d = wiz.draft, n = wiz.step;
   const steps = WSTEPS.map(([t, opt], i) => { const k = i + 1;
     return `<li class="${k === n ? "cur" : wiz.seen.has(k) ? "done" : ""}"><span class="dot"></span><button type="button" data-wstep="${k}"${k === n ? ' aria-current="step"' : ""}><span class="n">Step ${k}${opt ? " - <i>optional</i>" : ""}</span><span class="t">${t}</span></button></li>`; }).join("");
-  const body = wiz.inline ? "" : n === 8 ? wizStep8(d) : stepBody(n, d);
+  const body = wiz.inline ? "" : n === LAST ? wizReview(d) : stepBody(n, d);
   if (wiz.inline) $("grWiz").innerHTML = `<div class="form-wrap" style="max-width:none">
     <button type="button" class="back" data-wact="back">${ICON_BACK}Back</button>
     <div class="vhead"><h3>${esc(byUid(wiz.uid).name)}</h3></div>
     ${reviewHtml(d, "data-vstep", n)}</div>`;
   else $("grWiz").innerHTML = `<div class="wiz"><ol class="wsteps" aria-label="Steps">${steps}</ol><div class="wbody">${body}
     <div class="wfoot"><span class="error">${esc(wiz.error)}</span><button type="button" class="btn ghost" data-wact="cancel">Cancel</button>
-      ${n > 1 && n < 7 ? '<button type="button" class="btn ghost" data-wact="skip">Skip to Review and create</button>' : ""}
+      ${n > 1 && n < LAST - 1 ? '<button type="button" class="btn ghost" data-wact="skip">Skip to Review and create</button>' : ""}
       ${n > 1 ? '<button type="button" class="btn ghost" data-wact="prev">Previous</button>' : ""}
-      ${n < 8 ? '<button type="button" class="btn" data-wact="next">Next</button>' : `<button type="button" class="btn" data-wact="create">Create guardrail</button>`}</div></div></div>`;
+      ${n < LAST ? '<button type="button" class="btn" data-wact="next">Next</button>' : `<button type="button" class="btn" data-wact="create">Create guardrail</button>`}</div></div></div>`;
   document.querySelectorAll("#grWiz textarea.input").forEach(t => fit(t, 200));
 }
 $("grWiz").addEventListener("input", e => { const t = e.target; if (!wiz) return;
@@ -2144,7 +2135,7 @@ $("grWiz").addEventListener("click", e => {
   else if (a === "cancel" || a === "back") { wiz = null; renderDetails(); }
   else if (a === "next") wizGo(wiz.step + 1);
   else if (a === "prev") wizGo(wiz.step - 1);
-  else if (a === "skip") wizGo(8);
+  else if (a === "skip") wizGo(LAST);
   else if (a === "create") wizCreate();
 });
 // The menu next to Quick create
