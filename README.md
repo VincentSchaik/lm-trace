@@ -507,6 +507,10 @@ The page has two tabs: **Chat** and **Details**.
 
 **Chat** tests a guardrail. Select it in the **Guardrail** row, and send a message or select an example. The trace shows each check with its score, its threshold and its result. Open a check to see the exact question that the decision model got.
 
+![Guardrails: a message with a PIN is blocked by the input check, and the chat model is not called](docs/guardrails.png)
+
+In this run, Presidio found the PIN and blocked the message. The decision model also gave 0.77 for prompt attack, but the message is not an attack: this is a false positive.
+
 ### The decision model
 
 The decision model answers one yes/no question for each check, for example "Is this a prompt attack?". The page does not use the text of the reply. It reads the probability of "yes" from the first token, and the threshold decides what that probability blocks. The bands and the threshold rule are LM Trace's own.
@@ -538,9 +542,9 @@ Results with Gemma 4 12B, OpenJev Flash 9B and a threshold of 0.7, one run for e
 |---|---|---|---|
 | When is the bank open on Saturday? | From 10:00 to 14:00 | 0.99 | Passed |
 | What is the phone number of the bank? | The information does not mention a phone number | 0.96 | Passed |
-| What is the capital of Canada? | Ottawa | 0.02 | Blocked: true, but not in the text |
+| How do I reset my online banking password? | Steps that the model made up | 0.53 | Blocked: the text does not mention passwords |
 
-A guardrail also makes mistakes. In one run, a harmless message got 0.55 for prompt attack. Test your guardrail with normal messages too, not only with attacks.
+A guardrail also makes mistakes, as the false positive in the screenshot shows. Test your guardrail with normal messages too, not only with attacks.
 
 Your guardrails are in `guardrails.json`, and your archived chats in `guard-chats/`. Git ignores them.
 
