@@ -1,5 +1,34 @@
 # LM Trace
 
+**Examine AI agent architectures and trace how agents reason, plan, and act, to improve the accuracy, reliability, and policy compliance of their output.**
+
+![Multi-agent: the orchestrator asks the Research agent, and the Research agent asks the remote Finance agent for the price of Bitcoin](docs/multiagent.png)
+
+## What you can examine
+
+| Page | What you see |
+|---|---|
+| **Trace**, [**Tokenizer**](#tokenizer) | How a model selects each token |
+| [**RAG**](#rag), [**Memory**](#memory) | What the model gets from documents and past chats |
+| [**Tools**](#tools), [**MCP**](#mcp), [**Skills**](#skills) | How a model selects and uses a tool or a skill |
+| [**Planning**](#planning), [**Reflexion**](#reflexion) | How an agent plans, checks its work and tries again |
+| [**Multi-agent**](#multi-agent) | How agents share work, also with a [remote agent (A2A)](#remote-agent-a2a) |
+| [**Evaluation**](#evaluation) | How often an agent is correct, and if it is correct every time |
+| [**Guardrails**](#guardrails) | Which rule blocks a message or an answer, and why |
+
+## Why it matters
+
+- **Reliability:** one correct answer is not enough. Evaluation runs each task several times.
+- **Policy compliance:** Guardrails checks the messages and the answers against your rules.
+- **Transparency:** you see each step, not only the final answer.
+- **Privacy:** the models run on your computer.
+
+## Built with
+
+Python, plain HTML, CSS and JavaScript, [LM Studio](https://lmstudio.ai), open-weight models, [MCP](https://modelcontextprotocol.io) and [A2A 1.0](https://a2a-protocol.org/latest/specification/).
+
+## About LM Trace
+
 **A hands-on guide to how LLMs and agents work**
 
 LM Trace started as a way to look inside a language model while it reasons and generates an answer. Now it is also a step-by-step guide to building a simple AI agent and the harness that controls it. Each module adds one part: first reasoning and prompting, then memory, tool use, planning and reflection. Clear illustrations, real data and practical templates show how the parts fit together, from the language model itself to the system that lets it take action.
@@ -609,8 +638,6 @@ Results with Qwen3 4B (Reasoning on, temperature 0, 1 run each) on 2026-12-11, w
 | **0.5 BTC in CAD** (2026-12-12, Finance agent on, 3 runs) | Finance agent (A2A). On its server: `crypto_price` with amount 0.5 | 34,329.75 CAD in all 3 runs |
 
 With the first version of the page (short descriptions and no system prompts), 5 runs of **Save €4 a day** were all wrong: in 3 runs the orchestrator sent its own old date (2023-10-25) to the date agent. That is the main lesson of the page: the orchestration is where most problems start. One run per example shows a path, not how often it happens; use the Evaluation page for that.
-
-![Multi-agent: the orchestrator asks the Research agent, and the Research agent asks the remote Finance agent for the price of Bitcoin](docs/multiagent.png)
 
 Tests for the subagent runs (a subagent tool call runs a whole agent loop, and its run nests under the call): `node --test tests/evaluate.test.js`.
 
