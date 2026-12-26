@@ -985,6 +985,7 @@
 </div>
 
 <script src="/planner.js"></script>
+<script src="/math-text.js"></script>
 <script src="/reflexion.js"></script>
 <script src="/composer.js"></script>
 <script>
@@ -2561,7 +2562,7 @@ function planBox(t) {
   const done = t.plan.length - Planner.openSteps(t.plan).length;
   return `<div class="planbox"><div class="planbox-hd">Plan<span>${done} of ${plural(t.plan.length, "step")} completed${t.planV > 1 ? ` · updated ${t.planV - 1} ${t.planV === 2 ? "time" : "times"}` : ""}</span></div>${planHtml(t.plan)}</div>`;
 }
-const fmt = t => esc(t).replace(/\*\*(.+?)\*\*/g, "$1").replace(/^(\s*)[*-]\s+/gm, "$1• ");
+const fmt = t => esc(MathText.mathText(t)).replace(/\*\*(.+?)\*\*/g, "$1").replace(/^(\s*)[*-]\s+/gm, "$1• ");
 // Time and tokens under a message, in the style of a coding agent: 5.5 s · ↓ 1.4k tokens.
 const fmtSecs = x => `${x < 10 ? x.toFixed(1) : Math.round(x)} s`;
 const fmtTok = n => n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k` : String(n);
