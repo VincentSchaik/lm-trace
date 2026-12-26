@@ -91,6 +91,22 @@
     return { enabled: true, action: item?.action || "BLOCK", strength: item?.strength };
   }
 
+  // A Quick create guardrail in the Advanced create format, with the same checks: each item gets its own input and output.
+  // A policy that is off keeps its items, with both sides off. An Advanced create guardrail comes back as a copy.
+  function toAdvanced(g) {
+    const d = JSON.parse(JSON.stringify(g));
+    if (d.mode === "advanced") return d;
+    const both = (x, on) => { const { action = "BLOCK", strength, ...rest } = x, s = () => ({ enabled: on, action, ...(strength ? { strength } : {}) }); return { ...rest, input: s(), output: s() }; };
+    const c = d.contentFilters, cOn = !!c.enabled, tOn = !!d.deniedTopics.enabled, pOn = !!d.pii.enabled, w = d.wordFilters, wOn = !!w.enabled;
+    d.mode = "advanced";
+    d.contentFilters = { enabled: cOn, harmful: cOn, attack: cOn, sameResp: true, ...Object.fromEntries(CATEGORIES.map(k => [k, both(c[k], cOn)])), PROMPT_ATTACK: { input: both(c.PROMPT_ATTACK, cOn).input } };
+    d.deniedTopics = { enabled: true, topics: d.deniedTopics.topics.map(t => both(t, tOn)) };
+    d.wordFilters = { enabled: true, profanity: wOn && !!w.profanity, profanityRule: both({}, true), words: (w.words || []).map(text => both({ text }, wOn)) };
+    d.pii = { enabled: true, types: d.pii.types.map(t => both(t, pOn)), regex: [] };
+    d.grounding = { grounding: { enabled: false, threshold: 0.7, action: "BLOCK" }, relevance: { enabled: false, threshold: 0.7, action: "BLOCK" } };
+    return d;
+  }
+
   // All the decision-model questions for one check. Prompt attack is checked on the input only.
   function questions(g, source) {
     const out = [];
@@ -276,7 +292,7 @@
   ];
   const template = id => JSON.parse(JSON.stringify(TEMPLATES.find(t => t.id === id) || TEMPLATES[0]));
 
-  const api = { CATEGORIES, CATEGORY_NAME, LEVELS, BANDS, confidence, exceeds, side, GROUNDING_Q, RELEVANCE_Q, groundQuestions, judgeScore, regexFind, YES, NO, decisionPrompt, PREFILL, decisionRequest, CALIBRATION, RAW, readDecision,
+  const api = { CATEGORIES, CATEGORY_NAME, LEVELS, BANDS, confidence, exceeds, side, toAdvanced, GROUNDING_Q, RELEVANCE_Q, groundQuestions, judgeScore, regexFind, YES, NO, decisionPrompt, PREFILL, decisionRequest, CALIBRATION, RAW, readDecision,
     QUESTIONS, topicQuestion, stateText, questions, judge, PROFANITY, wordMatches, wordCheck, PII_GROUPS, PII_TYPES, piiName, piiCheck, decide, BLOCKED, TEMPLATES, template };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.Guardrail = api;

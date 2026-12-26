@@ -214,3 +214,20 @@ test("readDecision: a likely [B is not hidden by an unlikely bare B (Qwen3 fallb
   assert.ok(d.raw.B > -0.21 && d.raw.A > -1.91);
   assert.ok(d.pYes < 0.2);
 });
+
+test("toAdvanced: a Quick create guardrail keeps the same checks in the Advanced create format", () => {
+  const strip = q => ({ policy: q.policy, id: q.id, question: q.question, action: q.action, strength: q.strength });
+  for (const { id } of G.TEMPLATES) for (const off of [null, "contentFilters", "deniedTopics", "wordFilters", "pii"]) {
+    const g = G.template(id); g.wordFilters.words = ["acme bank"]; g.deniedTopics.topics[0].action = "DETECT"; g.contentFilters.HATE.strength = "NONE";
+    if (off) g[off].enabled = false;
+    const before = JSON.stringify(g), a = G.toAdvanced(g);
+    assert.equal(JSON.stringify(g), before);   // the original does not change
+    const text = "crap, acme bank, bob@mail.com", f = g.pii.types.map((t, i) => ({ type: t.type, start: i, end: i + 1, score: 1 }));
+    for (const s of ["INPUT", "OUTPUT"]) {
+      assert.deepEqual(G.questions(a, s).map(strip), G.questions(g, s).map(strip), `${id} ${off} ${s}`);
+      assert.deepEqual(G.wordCheck(a, text, s), G.wordCheck(g, text, s));
+      assert.deepEqual(G.piiCheck(a, text, f, s), G.piiCheck(g, text, f, s));
+    }
+    assert.deepEqual(G.toAdvanced(a), a);   // already advanced: a copy
+  }
+});
