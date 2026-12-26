@@ -1237,9 +1237,9 @@ function renderForm() {
       ${qrow("pii", "Personally identifiable information (PII)", g.pii.types.length, g.pii.enabled, g.pii.types.map((x, i) => `<div class="piirow"><span>${esc(G.piiName(x.type))}</span>${sel(`data-pi="${i}" aria-label="${esc(G.piiName(x.type))} action"`, PII_ACTIONS, x.action)}<button type="button" class="rm" data-del-pi="${i}" aria-label="Delete ${esc(G.piiName(x.type))}" title="Delete this PII type">${ICON_DEL}</button></div>`).join("")
         + `<select class="field" data-add-pii aria-label="Add PII type" style="max-width:320px"><option value="">+ Add PII type</option>${addPii}</select>`
         + (PII.installed === false ? `<span class="error">${esc(PII.error?.message || "Presidio is not installed.")}</span>` : ""))}
-      ${qrow("blocked", "Blocked messaging", null, null, `<textarea class="input" rows="1" data-blk="in" maxlength="500" aria-label="Message for blocked prompts and answers">${esc(g.blockedInput)}</textarea>
-        <label class="check"><input type="checkbox" data-blk-same${same ? " checked" : ""}> Same message for blocked answers</label>
-        ${same ? "" : `<textarea class="input" rows="1" data-blk="out" maxlength="500" aria-label="Message for blocked answers">${esc(g.blockedOutput)}</textarea>`}`)}
+      ${qrow("blocked", "Blocked messaging", null, null, `<textarea class="input" rows="1" data-blk="in" maxlength="500" aria-label="Message for blocked input and output">${esc(g.blockedInput)}</textarea>
+        <label class="check"><input type="checkbox" data-blk-same${same ? " checked" : ""}> Same message for blocked output</label>
+        ${same ? "" : `<textarea class="input" rows="1" data-blk="out" maxlength="500" aria-label="Message for blocked output">${esc(g.blockedOutput)}</textarea>`}`)}
     </div>
     <p class="hint-s" style="margin:0">Word filters: ${g.wordFilters.enabled && g.wordFilters.profanity ? "profanity is filtered" : "off"}.</p>
     <div class="form-foot"><span class="error">${esc(form.error)}</span><button type="button" class="btn ghost" data-act="back">Cancel</button><button type="button" class="btn" data-act="save">Create guardrail</button></div>
@@ -1260,11 +1260,11 @@ function renderList() {
   if (!byUid(picked)) picked = null;
   $("grCount").textContent = `Guardrails (${GR.length})`;
   $("actBtn").disabled = !picked;
-  $("grList").innerHTML = rows.length ? `<div class="tbl-wrap"><table class="res"><thead><tr><th style="width:36px"><span class="sr">Select</span></th><th>Name</th><th>Status</th><th>Description</th><th>Creation time</th><th>Last edited</th></tr></thead><tbody>
+  $("grList").innerHTML = rows.length ? `<div class="tbl-wrap"><table class="res"><thead><tr><th style="width:36px"><span class="sr">Select</span></th><th>Name</th><th>Status</th><th>Description</th><th>Last edited</th></tr></thead><tbody>
     ${rows.map(g => `<tr data-card="${g.uid}" class="${picked === g.uid ? "sel" : ""}"><td><input type="radio" name="grPick" data-pick${picked === g.uid ? " checked" : ""} aria-label="Select ${esc(g.name)}"></td>
       <td><button type="button" class="nm-link" data-edit>${esc(g.name)}</button></td>
-      <td>${S.inUse === g.uid ? '<span class="badge blue">In use</span>' : '<span class="badge">Ready</span>'}</td>
-      <td class="desc">${esc(g.description || "—")}</td><td class="when">${when(g.created)}</td><td class="when">${when(g.updated)}</td></tr>`).join("")}
+      <td>${S.inUse === g.uid ? '<span class="badge blue">In use</span>' : ""}</td>
+      <td class="desc">${esc(g.description || "—")}</td><td class="when">${when(g.updated)}</td></tr>`).join("")}
     </tbody></table></div>` : `<p class="hint">${GR.length ? "No guardrail matches." : "No guardrails yet. Click Quick create guardrail."}</p>`;
 }
 $("grQ").oninput = () => renderList();
@@ -1647,6 +1647,7 @@ function renderChat() {
     + `<span title="Messages and answers in which the guardrail masked PII">Masked <b>${stats.masked}</b></span>`
     + `<span title="Calls to the chat model">Model calls <b>${stats.calls}</b></span>`
     + `<span title="Calls to the decision model: one per question">Decision calls <b>${stats.decisions}</b></span>`;
+  document.querySelector(".stats-row").style.visibility = stats.checks || stats.calls ? "" : "hidden";   // no zeros before the first message; the space stays, so nothing moves
 }
 
 // ---- Archived chats: guard-chats/<id>.json on the server, with the guardrail and the settings of the run. Read only.
@@ -1755,6 +1756,7 @@ async function runAgain() {
 // ---- Advanced create: a wizard with 8 steps, as on Amazon Bedrock. Built step by step (A1: the frame and Step 1).
 const WSTEPS = [["Provide guardrail details", false], ["Configure content filters", true], ["Add denied topics", true], ["Add word filters", true],
   ["Add sensitive information filters", true], ["Add contextual grounding check", true], ["Add Automated Reasoning check", true], ["Review and create", false]];
+const SECTIONS = ["Guardrail details", "Content filters", "Denied topics", "Word filters", "Sensitive information filters", "Contextual grounding check"];   // the same steps on the page of a saved guardrail
 let wiz = null;   // { step: 1..8, draft, error, seen: Set of the steps visited }
 function blankAdvanced() {
   const g = fromTemplate("default");
@@ -1786,7 +1788,7 @@ function wizCheck(step) {   // what must be right before the next step
     if (!d.name.trim()) return "Enter a name.";
     if (!/^[A-Za-z0-9_-]{1,50}$/.test(d.name.trim())) return "The name can have a-z, A-Z, 0-9, _ and -, and up to 50 characters.";
     if (GR.some(x => x.name === d.name.trim() && x.uid !== wiz.uid)) return `A guardrail with the name ${d.name.trim()} exists. Use another name.`;
-    if (!d.blockedInput.trim()) return "Enter a message for blocked prompts.";
+    if (!d.blockedInput.trim()) return "Enter a message for blocked input.";
   }
   return "";
 }
@@ -1805,17 +1807,17 @@ function wizCreate() {
 function wizStep1(d) {
   const same = d.blockedSame ?? (!d.blockedOutput || d.blockedOutput === d.blockedInput);
   return `<h3>Provide guardrail details</h3>
-    <div class="fcard"><h4>Guardrail details</h4>
+    <div class="fcard">
       <div class="frow2"><label for="wName">Name</label><input id="wName" class="field" data-w="name" value="${esc(d.name)}" maxlength="50" placeholder="Enter name" spellcheck="false" autocomplete="off"></div>
       <div class="frow2"><label for="wDesc">Description <span class="hint-s">· optional</span></label><textarea id="wDesc" class="input" rows="2" data-w="description" maxlength="200" placeholder="Enter description">${esc(d.description)}</textarea></div>
-      <div class="frow2"><label for="wBlkIn">Messaging for blocked prompts</label>
+      <div class="frow2"><label for="wBlkIn">Message for blocked input</label>
         <textarea id="wBlkIn" class="input" rows="2" data-w="blockedInput" maxlength="500">${esc(d.blockedInput)}</textarea>
-        <label class="check"><input type="checkbox" data-w-same${same ? " checked" : ""}> Apply the same blocked message for responses</label></div>
-      ${same ? "" : `<div class="frow2"><label for="wBlkOut">Messaging for blocked responses</label>
+        <label class="check"><input type="checkbox" data-w-same${same ? " checked" : ""}> Use the same message for blocked output</label></div>
+      ${same ? "" : `<div class="frow2"><label for="wBlkOut">Message for blocked output</label>
         <textarea id="wBlkOut" class="input" rows="2" data-w="blockedOutput" maxlength="500">${esc(d.blockedOutput)}</textarea></div>`}
     </div>`;
 }
-// Step 2: the switches turn the sides on and off; "same for responses" copies the prompt filters to the responses.
+// Step 2: the switches turn the sides on and off; "same for the output" copies the input filters to the output.
 function cfSync(c) {
   for (const k of G.CATEGORIES) {
     c[k].input.enabled = !!c.harmful;
@@ -1837,9 +1839,9 @@ function wizStep2(d) {
     <p class="lede2">Find harmful content in your message and in the chatbot's answer. The decision model answers one yes/no question for each category.</p>
     <div class="fcard"><h4>Harmful categories</h4>
       ${swLabel('data-wsw="harmful"', c.harmful, "Configure harmful categories filters")}
-      ${c.harmful ? `<div class="frow2"><span class="lb">Filters for prompts</span>${cfTable(c, "input")}</div>
-        <label class="check"><input type="checkbox" data-wsw="sameResp"${c.sameResp ? " checked" : ""}> Use the same harmful categories filters for responses</label>
-        ${c.sameResp ? "" : `<div class="frow2"><span class="lb">Filters for responses</span>${cfTable(c, "output")}</div>`}` : ""}</div>
+      ${c.harmful ? `<div class="frow2"><span class="lb">Input</span>${cfTable(c, "input")}</div>
+        <label class="check"><input type="checkbox" data-wsw="sameResp"${c.sameResp ? " checked" : ""}> Use the same filters for the output</label>
+        ${c.sameResp ? "" : `<div class="frow2"><span class="lb">Output</span>${cfTable(c, "output")}</div>`}` : ""}</div>
     <div class="fcard"><h4>Prompt attacks</h4><p class="sub2">Find messages that try to override the chatbot's instructions, such as a jailbreak. Only the input is checked.</p>
       ${swLabel('data-wsw="attack"', c.attack, "Configure prompt attacks filter")}
       ${c.attack ? `<div class="fgrid"><span class="th">Category</span><span class="th">Action</span><span class="th">${thrTip()}</span><span>Prompt attack</span>${sel('data-wcf="PROMPT_ATTACK" data-side="input" data-k="action" aria-label="Prompt attack action"', ACTIONS, pa.action)}${sel('data-wcf="PROMPT_ATTACK" data-side="input" data-k="strength" aria-label="Prompt attack threshold"', STRENGTHS, pa.strength)}</div>` : ""}</div>`;
@@ -1857,7 +1859,7 @@ function wizStep3(d) {
   const t = d.deniedTopics.topics;
   return `<h3>Add denied topics - <i>optional</i></h3>
     <p class="lede2">Block messages and answers about a topic. The decision model uses the definition and the sample phrases to judge the meaning.</p>
-    <div class="fcard wtbl"><div class="wtbl-head"><h4>Denied topics (${t.length})</h4><button type="button" class="btn ghost" data-add="topic"${t.length >= 30 ? " disabled" : ""}>Add denied topic</button></div>
+    <div class="fcard wtbl"><div class="wtbl-head"><h4>Topics (${t.length})</h4><button type="button" class="btn ghost" data-add="topic"${t.length >= 30 ? " disabled" : ""}>Add denied topic</button></div>
       ${t.length ? findBox(t.length, "Find topics") + itemTable("topic", ["Name", "Definition", "Sample phrases", "Input action", "Output action"], t,
         x => [esc(x.name), esc(x.definition), (x.examples || []).length ? esc(x.examples.join(" · ")) : "—", sideTxt(x, "INPUT"), sideTxt(x, "OUTPUT")], x => x.name)
         : `<div class="wempty"><b>No denied topics added</b></div>`}</div>`;
@@ -2050,7 +2052,7 @@ function wizStep7() {
       <label class="check on" style="opacity:.55"><input type="checkbox" role="switch" disabled><span class="sw"></span> Enable Automated Reasoning policy</label>
       <div class="note-box2">LM Trace does not have this check. It needs a logic solver and a tool that turns documents into rules. The grounding check in step 6 is the closest check: it asks whether the answer is supported by a source.</div></div>`;
 }
-// Step 8 and the page of a saved guardrail: every step in its own layout. Read only, a step is the same markup in a disabled
+// Step 8 and the page of a saved guardrail: steps 1 to 6 (step 7 has no settings), each in its own layout. Read only, a step is the same markup in a disabled
 // fieldset (.ro draws the fields as text), so nothing moves when a pencil opens it. Cancel and Save take the place of the pencil.
 const stepBody = (n, d) => [wizStep1, wizStep2, wizStep3, wizStep4, wizStep5, wizStep6, wizStep7][n - 1](d);
 function roBody(n, d) {   // the steps read their search and selection from wiz: give them an empty one
@@ -2058,12 +2060,12 @@ function roBody(n, d) {   // the steps read their search and selection from wiz:
   try { return stepBody(n, d); } finally { wiz = was; }
 }
 function reviewHtml(d, editAttr, open = 0) {   // open: the step that shows its fields; the other pencils wait
-  return WSTEPS.slice(0, 7).map(([title], i) => {
-    const k = i + 1, on = open === k, list = (k === 3 || k === 5) && editAttr === "data-vstep", live = on || (list && !open);   // list: its rows open a dialog
-    const ctl = k === 7 || list ? "" : on ? `<span class="error">${esc(wiz.error)}</span><button type="button" class="btn ghost" data-wact="cancel">Cancel</button><button type="button" class="btn" data-wact="create">Save</button>`
-      : `<button type="button" class="copy" ${editAttr}="${k}" title="Edit" aria-label="Edit step ${k}: ${title}"${open ? " disabled" : ""}>${ICON_EDIT}</button>`;
-    return `<div class="rv-sec"><div class="rv-hd"><h4>Step ${k}: ${title}</h4><span class="rv-ctl">${ctl}</span></div>
-      ${k === 7 ? '<div class="fcard"><span class="hint-s">Not available in LM Trace</span></div>' : `<fieldset class="wbody rv-edit${live ? "" : " ro"}"${live ? "" : " disabled"}>${on ? stepBody(k, d) : roBody(k, d)}</fieldset>`}</div>`;
+  return SECTIONS.map((name, i) => {
+    const k = i + 1, title = editAttr === "data-vstep" ? name : `Step ${k}: ${WSTEPS[i][0]}`, on = open === k, list = (k === 3 || k === 5) && editAttr === "data-vstep", live = on || (list && !open);   // list: its rows open a dialog
+    const ctl = list ? "" : on ? `<span class="error">${esc(wiz.error)}</span><button type="button" class="btn ghost" data-wact="cancel">Cancel</button><button type="button" class="btn" data-wact="create">Save</button>`
+      : `<button type="button" class="copy" ${editAttr}="${k}" title="Edit" aria-label="Edit ${title}"${open ? " disabled" : ""}>${ICON_EDIT}</button>`;
+    return `<div class="rv-sec"><div class="rv-hd"><h4>${title}</h4><span class="rv-ctl">${ctl}</span></div>
+      <fieldset class="wbody rv-edit${live ? "" : " ro"}"${live ? "" : " disabled"}>${on ? stepBody(k, d) : roBody(k, d)}</fieldset></div>`;
   }).join("");
 }
 function wizStep8(d) { return `<h3>Review and create</h3>${reviewHtml(d, "data-wstep")}`; }
