@@ -24,6 +24,7 @@ import atexit, datetime, decimal, glob, http.server, json, math, os, re, shutil,
 import mcp_lab  # the MCP page: mcp.json, the Inspect client, and the MCP server of LM Trace
 import skills_lab  # the Skills page: the skill folders, the three skill tools, import from GitHub
 import a2a_lab  # the Multi-agent page: a remote agent (A2A) on its own port
+import pii_lab  # the Guardrails page: PII detection with Presidio (optional: uv sync --extra guardrails)
 
 LMS = os.environ.get("LMS_URL", "http://localhost:1234")
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -51,12 +52,12 @@ def lms_headers():
 PORT = int(os.environ.get("PORT", "8765"))
 # Saved lists: user prompts and system prompts, one JSON file each.
 LISTS = {k: os.path.join(ROOT, k.strip("/") + ".json") for k in ("/prompts", "/system-prompts", "/few-shot", "/schemas", "/presets",
-                                                                   "/embed-texts", "/rag-docs", "/rag-questions", "/tools", "/model-formats", "/embed-prefixes", "/tool-prompts", "/mcp-prompts", "/mcp-meta", "/skill-prompts", "/rag-prompts", "/plan-prompts")}
+                                                                   "/embed-texts", "/rag-docs", "/rag-questions", "/tools", "/model-formats", "/embed-prefixes", "/tool-prompts", "/mcp-prompts", "/mcp-meta", "/skill-prompts", "/rag-prompts", "/plan-prompts", "/guardrails")}
 # Saved chats of the Tools page: one JSON file each, view only. The id is the file name.
 CHATS = os.path.join(ROOT, "chats")
 # Saved chats of the MCP page: the same format, in their own folder.
 CHAT_STORES = {"/chats/": CHATS, "/mcp-chats/": os.path.join(ROOT, "mcp-chats"), "/skill-chats/": os.path.join(ROOT, "skill-chats"),
-               "/rag-chats/": os.path.join(ROOT, "rag-chats"), "/plan-chats/": os.path.join(ROOT, "plan-chats")}
+               "/rag-chats/": os.path.join(ROOT, "rag-chats"), "/plan-chats/": os.path.join(ROOT, "plan-chats"), "/guard-chats/": os.path.join(ROOT, "guard-chats")}
 CHAT_ID = re.compile(r"^[0-9a-z-]{1,40}$")
 # The long-term memory of the Reflexion tab (Planning page): the lessons of the Self-Reflection model, one Markdown
 # file. The page reads and writes the whole text. Not in agent-memory/: those are facts about the user.
@@ -146,7 +147,7 @@ def embed_prefixes(model):
     row = next((r for r in rows if r.get("name", "").lower() == m), None) \
         or next((r for r in rows if r.get("name") and r["name"].lower() in m), None)
     return (row.get("query", ""), row.get("doc", "")) if row else ("", "")
-PAGES = ("/index.html", "/embeddings.html", "/rag.html", "/memory.html", "/tools.html", "/mcp.html", "/skills.html", "/planning.html", "/evaluation.html", "/multiagent.html", "/settings.html", "/composer.js", "/composer.css", "/lms-status.js", "/skill-slash.js", "/skill-draft.js", "/planner.js", "/reflexion.js", "/evaluate.js", "/theme.css")
+PAGES = ("/index.html", "/embeddings.html", "/rag.html", "/memory.html", "/tools.html", "/mcp.html", "/skills.html", "/planning.html", "/evaluation.html", "/guardrails.html", "/multiagent.html", "/settings.html", "/composer.js", "/composer.css", "/lms-status.js", "/skill-slash.js", "/skill-draft.js", "/planner.js", "/reflexion.js", "/evaluate.js", "/guardrail.js", "/theme.css")
 MEM_DIR = os.path.join(ROOT, "agent-memory")  # long-term memory of the Memory page
 LMS_CLI = shutil.which("lms") or os.path.expanduser("~/.lmstudio/bin/lms")
 # Only local names: a different Host means DNS rebinding; a different Origin means another website.
@@ -1053,6 +1054,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
         if self._blocked():
             return
+        if self.path == "/pii":  # the Guardrails page: is Presidio installed, and which PII types can it find
+            if not pii_lab.available():
+                return self._json(200, {"installed": False, **pii_lab.NOT_INSTALLED})
+            return self._json(200, {"installed": True, "types": pii_lab.supported(), "threshold": pii_lab.THRESHOLD})
         if self.path == "/reflexion-lessons":
             try:
                 with open(LESSONS) as f:
@@ -1110,9 +1115,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     return self._json(200, json.load(h))
             except (TypeError, FileNotFoundError, ValueError):
                 return self._json(404, {"error": "not found"})
-        if self.path in ("/chats", "/mcp-chats", "/skill-chats", "/rag-chats", "/plan-chats"):
+        if self.path in ("/chats", "/mcp-chats", "/skill-chats", "/rag-chats", "/plan-chats", "/guard-chats"):
             return self._json(200, chat_list(CHAT_STORES[self.path + "/"]))
-        if self.path.startswith(("/chats/", "/mcp-chats/", "/skill-chats/", "/rag-chats/", "/plan-chats/")):
+        if self.path.startswith(("/chats/", "/mcp-chats/", "/skill-chats/", "/rag-chats/", "/plan-chats/", "/guard-chats/")):
             f = chat_path(self.path)
             try:
                 with open(f) as h:
@@ -1231,7 +1236,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 json.dump(x, h, ensure_ascii=False, indent=1)
             os.replace(f + ".tmp", f)
             return self._json(200, {"ok": True})
-        if self.path.startswith(("/chats/", "/mcp-chats/", "/skill-chats/", "/rag-chats/", "/plan-chats/")):
+        if self.path.startswith(("/chats/", "/mcp-chats/", "/skill-chats/", "/rag-chats/", "/plan-chats/", "/guard-chats/")):
             f = chat_path(self.path)
             if not f:
                 return self._json(400, {"error": "bad chat id"})
@@ -1297,6 +1302,18 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self._mcp_server()
         if self.path.startswith("/mcp-"):
             return self._mcp_page(self.path[len("/mcp-"):])
+        if self.path == "/pii":  # the Guardrails page: find PII in a text, before or after the model
+            try:
+                req = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+                text, types, threshold = req["text"], req.get("types"), req.get("threshold", pii_lab.THRESHOLD)
+                if not isinstance(text, str) or len(text) > 20000 or not isinstance(threshold, (int, float)) or not 0 <= threshold <= 1 \
+                        or (types is not None and not (isinstance(types, list) and all(isinstance(t, str) for t in types))):
+                    raise ValueError
+            except (ValueError, KeyError, TypeError):
+                return self._json(400, {"error": {"message": 'expected {"text": str (20,000 characters at most), "types": [str] or null, "threshold": 0 to 1}'}})
+            if not pii_lab.available():
+                return self._json(501, pii_lab.NOT_INSTALLED)
+            return self._json(200, pii_lab.analyze(text, types, threshold))
         if self.path == "/tokenize":
             try:
                 req = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
