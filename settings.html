@@ -187,15 +187,6 @@
   .hint { color: var(--ink-3); margin: 0; }
   .empty { display: block; font: 15px/1.6 var(--sans); color: var(--ink-3); }
 
-  /* Explanations stay quiet: small grey text in a light box. The data is the focus. */
-  .lede, .explain {
-    margin: 0 0 16px; padding: 9px 14px; border-radius: 8px;
-    background: rgba(var(--shadow-rgb), .025); font-size: 12.5px; line-height: 1.55; color: var(--ink-3);
-  }
-  .lede code, .explain code { font-size: 11.5px; }
-  .explain p { margin: 0; }
-  .explain > p:first-child { color: var(--ink-2); }
-  .explain ul { margin: 4px 0 0; padding-left: 18px; }
   .more { margin-top: 4px; }
   .more > summary { display: inline; cursor: pointer; font-weight: 500; }
   .more > summary:hover { color: var(--red); }
@@ -244,73 +235,77 @@
   #tip span { display: block; color: var(--tip-sub); }
 
 
-  /* ---- Settings page */
+  /* ---- Settings page: one card, one row per group. A row shows a summary; a click opens it. */
   .app { height: auto; min-height: 100vh; grid-template-rows: auto; align-self: flex-start; align-content: start; }
   html, body { height: auto; min-height: 100vh; }
-  .lede { color: var(--ink-2); font-size: 14px; line-height: 1.55; max-width: 860px; }
-  .lede p { margin: 0 0 8px; } .lede p:last-child { margin: 0; }
+  :root { scrollbar-gutter: stable; }  /* the page does not shift when the scroll bar comes or goes */
   code { font: 12.5px var(--mono); }
-  .panel-head { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
-  .panel-head h2 { margin: 0; font: 600 14px var(--sans); color: var(--ink); }
-  .panel-head .sub { font-size: 12.5px; color: var(--ink-3); }
-  .panel-head .right { margin-left: auto; }
-  .fmt { width: 100%; border-collapse: collapse; }
-  .fmt th { text-align: left; font: 500 12.5px var(--sans); color: var(--ink-3); padding: 10px 8px 6px; }
-  .fmt th:first-child, .fmt td:first-child { padding-left: 16px; }
-  .fmt th:last-child, .fmt td:last-child { padding-right: 16px; width: 1%; }
-  .fmt td { padding: 6px 8px; border-top: 1px solid var(--paper-2); vertical-align: middle; }
-  .tok-row { padding: 14px 18px 16px; border-top: 1px solid var(--paper-2); display: grid; gap: 8px; }
-  .tok-lbl { display: flex; gap: 12px; align-items: baseline; }
-  .tok-lbl b { font: 600 14px var(--sans); }
-  .tok-row .explain { margin: 0; }
-  .tok-row .add-row { padding: 0; border-top: 0; }
-  .tok-row .field { height: 34px; width: 340px; max-width: 100%; font: 13px var(--mono); }
-  .fmt .field { width: 100%; height: 34px; font: 13px var(--mono); padding: 0 10px; }
+  .panel > .opt + .opt { border-top: 1px solid var(--line); }
+  .panel > .opt > summary { height: 52px; padding: 0 16px; }
+  .panel > .opt > summary .opt-title { width: 148px; flex: none; }
+  .opt-state.bad { color: var(--danger); }
+  .opt:not([open]) > summary .info, .opt:not([open]) > summary .add { display: none; }
+  .right { margin-left: auto; }
+  .body { padding: 0 16px 16px 40px; }  /* under the title of the row */
+  .opt.in > summary { height: 38px; margin-left: -4px; gap: 6px; }
+  .opt.in > summary .opt-title { font-weight: 500; }
+  .opt.in > table { width: calc(100% - 22px); margin: 0 0 8px 22px; }  /* under its title */
+  .info { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--stone-2); color: var(--ink-3); font: 600 11px/1 var(--sans); cursor: help; flex: none; vertical-align: 1px; }
+  .status { font-size: 12.5px; color: var(--ink-3); }
+  .btn.sm { height: 34px; padding: 0 14px; font-size: 13.5px; justify-content: center; }
+  select.field.add { flex: none; width: 132px; min-width: 0; height: 32px; padding: 0 30px 0 12px; font: 500 13px var(--sans); }
+
+  .fmt { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .fmt th { text-align: left; font: 500 12.5px var(--sans); color: var(--ink-3); padding: 0 8px 4px 0; }
+  .fmt td { padding: 2px 8px 2px 0; vertical-align: middle; overflow-wrap: anywhere; }
+  .fmt th:last-child, .fmt td:last-child { padding-right: 0; }
+  .fmt th:nth-child(n+2):not(:last-child) { padding-left: 11px; }  /* over the text of the fields */
+  .fmt td.del { position: relative; width: 32px; min-width: 32px; }
   .fmt .name { font: 13px var(--mono); color: var(--ink); word-break: break-all; }
   .fmt .loaded { font: 12px var(--sans); color: var(--ink-3); margin-left: 6px; }
-  .fmt.lms td { padding-top: 10px; padding-bottom: 10px; font-size: 13.5px; vertical-align: top; }
-  .fmt.lms td:first-child, .fmt.lms td:nth-child(2) { white-space: nowrap; width: 1%; padding-right: 24px; }
-  .fmt.lms td:last-child, .fmt.lms th:last-child { width: auto; }
-  .icon-btn { width: 32px; height: 32px; display: inline-grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink-3); cursor: pointer; }
-  .icon-btn:hover { color: var(--danger); border-color: var(--stone-2); }
-  .add-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 16px; border-top: 1px solid var(--line); }
-  .add-row select.field { height: 34px; min-width: 0; width: 340px; max-width: 100%; font-size: 13.5px; font-weight: 400; }
-  .btn.sm { height: 34px; padding: 0 14px; font-size: 13.5px; }
-  .btn.quiet { background: var(--field); color: var(--ink-2); border-color: var(--line); }
-  .btn.quiet:hover { background: var(--field); color: var(--ink); border-color: var(--stone-2); }
-  .status { font-size: 12.5px; color: var(--ink-3); }
-  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .empty { padding: 14px 16px; color: var(--ink-3); font-size: 13px; }
-  .panel > .explain { margin: 12px 16px 4px; }
-  .fmt.a2a td:first-child { white-space: nowrap; width: 1%; padding-right: 24px; color: var(--ink-3); font-size: 13px; vertical-align: top; padding-top: 10px; }
-  .fmt.a2a td:last-child { width: auto; font-size: 13.5px; padding-top: 8px; padding-bottom: 8px; }
-  .fmt.a2a select.field { width: 340px; max-width: 100%; font: 13.5px var(--sans); }
-  .fmt.a2a .prompt { color: var(--ink-2); line-height: 1.5; }
-  .fmt.a2a .tool { display: block; } .fmt.a2a .tool + .tool { margin-top: 4px; }
-  .fmt.a2a .tool code { color: var(--ink); } .fmt.a2a .tool span { color: var(--ink-3); }
-  #a2a [hidden] { display: none !important; }
-  .newtok { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
-  .newtok .add-row { padding: 0; border: 0; }
-  .newtok .field { width: 460px; max-width: 100%; }
-  .runs td { font-size: 13px; vertical-align: top; }
+  .fmt td.in .field { width: 100%; height: 34px; font: 13px var(--mono); padding: 0 10px; border-color: transparent; background: transparent; }  /* quiet: a frame on hover and focus */
+  .fmt td.in .field:hover { border-color: var(--stone-2); background: var(--field); } .fmt td.in .field:focus { border-color: var(--ink); background: var(--field); }
+  .icon-btn { width: 32px; height: 32px; display: inline-grid; place-items: center; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--ink-3); cursor: pointer; }
+  .icon-btn:hover { color: var(--danger); }
+  :root .btn.ghost.armed, :root .btn.ghost.armed:hover, .icon-btn.armed { color: var(--danger); border-color: var(--danger); }
+  .icon-btn.armed { position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: auto; padding: 0 12px; font: 500 13px var(--sans); white-space: nowrap; background: var(--field); }  /* over the field: the row does not move */
+
+  .kv td:first-child { width: 190px; color: var(--ink-2); white-space: nowrap; }
+  .kv td { height: 40px; }
+  .kv select.field { width: 340px; min-width: 0; max-width: 100%; height: 34px; font: 13.5px var(--sans); }
+  .kv.long td { height: auto; padding-top: 6px; padding-bottom: 6px; vertical-align: top; line-height: 1.5; }
+  .kv.long td:first-child { width: 168px; }
+  .kv tr:has(.newtok:not([hidden])) td { vertical-align: top; } .kv tr:has(.newtok:not([hidden])) td:first-child { padding-top: 9px; }
+  .acts { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; margin: 0; min-height: 34px; }
+  .acts .first { margin-left: auto; }
+  .acts .field { width: 340px; max-width: 100%; height: 34px; font: 13px var(--mono); padding: 0 10px; }
+  .newtok .field { width: 460px; }
+  .newtok { display: grid; gap: 4px; padding: 6px 0; }
+  #tokDel, #a2aRevoke { min-width: 88px; }  /* the same width for both labels */
+  .acts[hidden], .acts [hidden], .newtok[hidden], select.add[hidden] { display: none; }
+  .pairs { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 24px; }
+  .pairs span { color: var(--ink-2); }
+  .runs td { font-size: 13px; vertical-align: top; padding: 6px 16px 6px 0; }
+  .runs th:nth-child(n+2):not(:last-child) { padding-left: 0; }
   .runs td.when, .runs td.state { white-space: nowrap; width: 1%; color: var(--ink-3); }
   .runs .calls { font: 12px var(--mono); color: var(--ink-3); }
   .runs .calls div + div { margin-top: 2px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .fmt .empty { color: var(--ink-3); font-size: 13.5px; display: table-cell; }
   @media (max-width: 700px) {
+    .body { padding-left: 16px; }
+    .panel > .opt > summary .opt-title { width: auto; }
+    .opt[open] > summary:has(.add:not([hidden])) .opt-state { display: none; }
     .fmt thead { display: none; }
-    .fmt tr { display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; padding: 10px 16px; border-top: 1px solid var(--paper-2); }
-    .fmt.lms td:last-child { grid-column: 1 / -1; }
-    .fmt td { display: block; padding: 0 !important; border: 0; }
-    .fmt td:first-child { grid-column: 1; } .fmt td:last-child { grid-column: 2; grid-row: 1; width: auto; }
-    .fmt td.in { grid-column: 1 / -1; }
-    .fmt td.in::before { content: attr(data-label); display: block; font-size: 12px; color: var(--ink-3); margin-bottom: 2px; }
-    .fmt.a2a tr { grid-template-columns: minmax(0, 1fr); gap: 4px; }
-    .fmt.a2a td, .fmt.a2a td:last-child { grid-column: 1; grid-row: auto; width: auto; white-space: normal; }
-    .fmt.runs tr { grid-template-columns: minmax(0, 1fr) auto; }
-    .fmt.runs td.when { grid-column: 1; grid-row: 1; } .fmt.runs td.state { grid-column: 2; grid-row: 1; }
-    .fmt.runs td:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+    .fmt tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; padding: 8px 0; }
+    .fmt td, .fmt .empty { display: block; padding: 0 !important; height: auto; width: auto !important; }
+    .fmt td:first-child { grid-column: 1; }
+    .fmt td.del { grid-column: 2; grid-row: 1; min-height: 32px; }
+    .fmt td.in, .kv td:last-child, .runs td:nth-child(2) { grid-column: 1 / -1; }
+    .fmt td.in::before { content: attr(data-label); display: block; font-size: 12px; color: var(--ink-3); }
+    .fmt td.in .field { border-color: var(--line); }
+    .runs td.state { grid-column: 2; grid-row: 1; } .runs td:nth-child(2) { grid-row: 2; }
   }
-  .fmt.a2a td, .runs .calls { overflow-wrap: anywhere; }
 </style>
 <link rel="stylesheet" href="/theme.css">
 <script>
@@ -351,72 +346,45 @@
     </button>
   </header>
 
-  <section class="composer lede" aria-label="About the settings">
-    <p>Each model has its own format. These values tell the pages the format of a model, so they work for any model. The server saves them, so every page reads the same values. The LM Studio panel shows how LM Studio loads the models. The A2A server panel is the owner view of the remote agent that the Multi-agent page calls.</p>
-  </section>
-
-  <section class="panel" aria-labelledby="fmtTitle">
-    <div class="panel-head"><h2 id="fmtTitle">Model formats</h2><span class="sub">Where the thinking starts and ends, in the raw text of the model</span><span class="right status" id="fmtStatus" role="status"></span></div>
-    <p class="explain">LM Studio sends the thinking in its own field (<code>reasoning_content</code> or <code>reasoning</code>) when it can. Then the pages use that field, and a value here is not necessary. To find the values for a new model: on the Tools page, open a Model row, click Details, then Raw. Copy the text before and after the thinking.</p>
-    <table class="fmt">
-      <thead><tr><th scope="col">Model</th><th scope="col">Thinking starts with</th><th scope="col">Thinking ends with</th><th scope="col"><span class="sr">Remove</span></th></tr></thead>
-      <tbody id="fmtRows"></tbody>
-    </table>
-    <div class="add-row">
-      <label for="fmtAdd" class="sub">Add a model</label>
-      <select id="fmtAdd" class="field"></select>
-      <button type="button" class="btn sm" id="fmtAddBtn">Add</button>
-    </div>
-  </section>
-
-  <section class="panel" aria-labelledby="preTitle">
-    <div class="panel-head"><h2 id="preTitle">Embedding prefixes</h2><span class="sub">The text before a query and before a document, for each embedding model</span><span class="right status" id="preStatus" role="status"></span></div>
-    <p class="explain">Some embedding models were trained with a short text in front of each input: one for a query, one for a document. With the same text, the search is usually better. The model card of the model gives these values. The RAG page, the Memory page and the search_memory tool use them. A model without a row gets no prefix.</p>
-    <table class="fmt">
-      <thead><tr><th scope="col">Embedding model</th><th scope="col">Query prefix</th><th scope="col">Document prefix</th><th scope="col"><span class="sr">Remove</span></th></tr></thead>
-      <tbody id="preRows"></tbody>
-    </table>
-    <div class="add-row">
-      <label for="preAdd" class="sub">Add a model</label>
-      <select id="preAdd" class="field"></select>
-      <button type="button" class="btn sm" id="preAddBtn">Add</button>
-    </div>
-  </section>
-
-  <section class="panel" aria-labelledby="lmsTitle" id="lmstudio">
-    <div class="panel-head"><h2 id="lmsTitle">LM Studio</h2><span class="sub">How LM Studio loads and unloads the models · read-only</span></div>
-    <p class="explain">These values come from the settings of LM Studio. Change them in LM Studio: Settings, section On-Demand Loading and Model TTL. This page reads them again each time it opens.</p>
-    <table class="fmt lms">
-      <thead><tr><th scope="col">Setting</th><th scope="col">Value</th><th scope="col">Effect on the pages</th></tr></thead>
-      <tbody id="lmsRows"><tr><td colspan="3" class="sub">Reading…</td></tr></tbody>
-    </table>
-    <div class="tok-row">
-      <div class="tok-lbl"><b>API token</b><span class="sub" id="tokState">Reading…</span></div>
-      <p class="explain">The MCP page uses the servers of LM Studio's mcp.json through the API. For that, LM Studio asks for a token: in LM Studio, open Developer › Server Settings, turn on <b>Require Authentication</b> and <b>Allow calling servers from mcp.json</b>, then create a token. Paste it here. The LM Trace server keeps it in the file <code>lmstudio-token</code> (not in Git) and adds it to each request to LM Studio. The pages never get it.</p>
-      <form class="add-row" id="tokForm"><input type="password" id="tokIn" class="field" autocomplete="off" placeholder="Paste the API token of LM Studio" aria-label="API token of LM Studio"><button class="btn sm" type="submit">Save token</button><button class="btn sm quiet" type="button" id="tokDel">Remove</button><span class="status" id="tokStatus" role="status"></span></form>
-    </div>
-  </section>
-
-  <section class="panel" aria-labelledby="a2aTitle" id="a2a">
-    <div class="panel-head"><h2 id="a2aTitle">A2A server</h2><span class="sub">The remote agent that LM Trace runs for the Multi-agent page · owner view</span><span class="right status" id="a2aStatus" role="status"></span></div>
-    <p class="explain">LM Trace runs this agent on its own port. The Multi-agent page calls it over A2A, the same way it would call an agent on another computer: it reads the public agent card, then sends each task with a token. Here you see the inside of the agent, as its owner. The Multi-agent page sees only the card.</p>
-    <table class="fmt a2a">
-      <tbody id="a2aRows"><tr><td colspan="2" class="sub">Reading…</td></tr></tbody>
-    </table>
-    <div class="tok-row">
-      <div class="tok-lbl"><b>Token</b><span class="sub" id="a2aTokState">Reading…</span></div>
-      <p class="explain">The agent accepts a task only with this token, in the header <code>Authorization: Bearer</code>. LM Trace keeps only a hash of it, so this page shows a new token once. Copy it, then paste it on the Multi-agent page: Agents tab, the remote agent. A new token stops the old one at once. Revoke stops all calls.</p>
-      <div class="add-row"><button class="btn sm" type="button" id="a2aGen">Generate new token</button><button class="btn sm quiet" type="button" id="a2aRevoke">Revoke</button><span class="status" id="a2aTokStatus" role="status"></span></div>
-      <div class="newtok" id="a2aNew" hidden>
-        <div class="add-row"><input class="field" id="a2aNewTok" readonly aria-label="The new token"><button class="btn sm" type="button" id="a2aCopy">Copy</button></div>
-        <span class="status">Copy it now. You will not see it again.</span>
-      </div>
-    </div>
-    <div class="panel-head" style="border-top:1px solid var(--line)"><h2>Recent tasks</h2><span class="sub">What the agent did inside: only the owner sees this</span><button class="btn sm quiet right" type="button" id="a2aRefresh">Refresh</button></div>
-    <table class="fmt runs">
-      <thead><tr><th scope="col">Time</th><th scope="col">Task</th><th scope="col">State</th></tr></thead>
-      <tbody id="a2aRuns"></tbody>
-    </table>
+  <section class="panel" aria-label="Settings">
+    <details class="opt" id="fmt">
+      <summary><span class="chev"></span><span class="opt-title">Model formats</span><span class="opt-state" id="fmtState"></span><span class="info" tabindex="0" data-tip-title="Model formats" data-tip="Where the thinking of a model starts and ends. Needed only when LM Studio does not send the thinking in its own field.&#10;To find the values: on the Tools page, open a Model row, click Details, then Raw. Copy the text before and after the thinking.">i</span><span class="right status" id="fmtStatus" role="status"></span><select id="fmtAdd" class="field add" aria-label="Add a model to Model formats" hidden></select></summary>
+      <div class="body"><table class="fmt">
+        <thead id="fmtHead"><tr><th scope="col">Model</th><th scope="col">Thinking starts with</th><th scope="col">Thinking ends with</th><th scope="col"><span class="sr">Remove</span></th></tr></thead>
+        <tbody id="fmtRows"></tbody>
+      </table></div>
+    </details>
+    <details class="opt" id="pre">
+      <summary><span class="chev"></span><span class="opt-title">Embedding prefixes</span><span class="opt-state" id="preState"></span><span class="info" tabindex="0" data-tip-title="Embedding prefixes" data-tip="Text that some embedding models need before a query or a document. With it, the search is usually better.&#10;The model card of the embedding model gives the values. A model without a row gets no prefix.">i</span><span class="right status" id="preStatus" role="status"></span><select id="preAdd" class="field add" aria-label="Add a model to Embedding prefixes" hidden></select></summary>
+      <div class="body"><table class="fmt">
+        <thead id="preHead"><tr><th scope="col">Embedding model</th><th scope="col">Query prefix</th><th scope="col">Document prefix</th><th scope="col"><span class="sr">Remove</span></th></tr></thead>
+        <tbody id="preRows"></tbody>
+      </table></div>
+    </details>
+    <details class="opt" id="lmstudio">
+      <summary><span class="chev"></span><span class="opt-title">LM Studio</span><span class="opt-state" id="lmsState"></span></summary>
+      <div class="body"><table class="fmt kv">
+        <tbody><tr><td>API token <span class="info" tabindex="0" data-tip-title="API token of LM Studio" data-tip="The MCP page needs it to use the servers in LM Studio's mcp.json.&#10;1. In LM Studio, open Developer, then Server Settings.&#10;2. Turn on Require Authentication and Allow calling servers from mcp.json.&#10;3. Create a token, and paste it here.&#10;LM Trace keeps it on this computer, in the file lmstudio-token.">i</span></td><td>
+          <div class="acts" id="tokView"><span id="tokState">Reading…</span><span class="status" id="tokStatus" role="status"></span><button class="btn ghost sm first" type="button" id="tokEdit" hidden>Replace</button><button class="btn ghost sm" type="button" id="tokDel" hidden>Remove</button></div>
+          <form class="acts" id="tokForm" hidden><input type="password" id="tokIn" class="field" autocomplete="off" placeholder="Paste the token" aria-label="API token of LM Studio"><button class="btn ghost sm first" type="button" id="tokCancel">Cancel</button><button class="btn sm" type="submit">Save token</button></form></td></tr></tbody>
+        <tbody id="lmsRows"></tbody>
+      </table></div>
+    </details>
+    <details class="opt" id="a2a">
+      <summary><span class="chev"></span><span class="opt-title">A2A server</span><span class="opt-state" id="a2aState"></span><span class="info" tabindex="0" data-tip-title="A2A server" data-tip="The remote agent that the Multi-agent page calls. LM Trace runs it on its own port, as if it were on another computer.">i</span><span class="right status" id="a2aStatus" role="status"></span></summary>
+      <div class="body"><table class="fmt kv">
+        <tbody><tr><td>Model</td><td><select class="field" id="a2aModel" aria-label="Model of the agent"></select></td></tr>
+        <tr><td>Token <span class="info" tabindex="0" data-tip-title="Token of the agent" data-tip="The agent accepts a task only with this token. Paste it on the Multi-agent page: Agents tab, the remote agent.&#10;LM Trace keeps only a hash, so it shows a new token once. A new token stops the old one.">i</span></td><td>
+          <div class="acts"><span id="a2aTokState">Reading…</span><span class="status" id="a2aTokStatus" role="status"></span><button class="btn ghost sm first" type="button" id="a2aGen">Generate token</button><button class="btn ghost sm" type="button" id="a2aRevoke" hidden>Revoke</button></div>
+          <div class="newtok" id="a2aNew" hidden><div class="acts"><input class="field" id="a2aNewTok" readonly aria-label="The new token"><button class="btn sm" type="button" id="a2aCopy">Copy token</button></div>
+            <span class="status">Copy it now. You will not see it again.</span></div></td></tr></tbody>
+      </table>
+      <details class="opt in" id="a2aDetails"><summary><span class="chev"></span><span class="opt-title">Agent details</span></summary>
+        <table class="fmt kv long"><tbody id="a2aMore"></tbody></table></details>
+      <details class="opt in" id="a2aTasks"><summary><span class="chev"></span><span class="opt-title">Recent tasks</span></summary>
+        <table class="fmt runs"><thead id="a2aRunsHead" hidden><tr><th scope="col">Time</th><th scope="col">Task</th><th scope="col">State</th></tr></thead>
+        <tbody id="a2aRuns"></tbody></table></details></div>
+    </details>
   </section>
 </div>
 <div id="tip" role="tooltip"></div>
@@ -424,6 +392,15 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const ICON_DEL = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>';
+// Two clicks for an action that has no undo: the first click changes the label to a question, for 5 seconds.
+function confirmClick(btn, ask) {
+  if (btn._reset) { btn._reset(); return true; }
+  const was = btn.innerHTML, label = btn.getAttribute("aria-label");
+  btn.textContent = ask; btn.classList.add("armed"); if (label) btn.setAttribute("aria-label", ask);
+  const t = setTimeout(() => btn._reset?.(), 5000);
+  btn._reset = () => { clearTimeout(t); btn._reset = null; btn.innerHTML = was; btn.classList.remove("armed"); if (label) btn.setAttribute("aria-label", label); };
+  return false;
+}
 let models = [];  // [{ key, type, loaded }] from LM Studio
 
 // One editable list per table. The list is saved on the server (path + ".json"), so every page reads the same values.
@@ -442,14 +419,16 @@ function makeList({ id, path, type, cols, empty }) {
   }
   function render() {
     const loaded = new Set(models.filter(m => m.loaded).map(m => m.key));
+    $(id + "State").textContent = rows.length ? `${rows.length} ${rows.length === 1 ? "model" : "models"}` : "None";
+    $(id + "Head").hidden = !rows.length;
     $(id + "Rows").innerHTML = rows.length ? rows.map((f, i) => `<tr>
         <td><span class="name">${esc(f.name)}</span>${loaded.has(f.name) ? '<span class="loaded">loaded</span>' : ""}</td>
-        ${cols.map(c => `<td class="in" data-label="${esc(c.label)}"><input class="field" data-i="${i}" data-k="${c.k}" value="${esc(f[c.k])}" aria-label="${esc(c.label)}, for ${esc(f.name)}" spellcheck="false" autocomplete="off"></td>`).join("")}
-        <td><button type="button" class="icon-btn" data-del="${i}" title="Remove ${esc(f.name)}" aria-label="Remove ${esc(f.name)}">${ICON_DEL}</button></td>
+        ${cols.map(c => `<td class="in" data-label="${esc(c.label)}"><input class="field" data-i="${i}" data-k="${c.k}" value="${esc(f[c.k])}" aria-label="${esc(c.label)}, for ${esc(f.name)}" placeholder="Enter the text" spellcheck="false" autocomplete="off"></td>`).join("")}
+        <td class="del"><button type="button" class="icon-btn" data-del="${i}" title="Remove ${esc(f.name)}" aria-label="Remove ${esc(f.name)}">${ICON_DEL}</button></td>
       </tr>`).join("") : `<tr><td colspan="${cols.length + 2}" class="empty">${esc(empty)}</td></tr>`;
     const have = new Set(rows.map(f => f.name)), free = models.filter(m => m.type === type && !have.has(m.key));
-    $(id + "Add").innerHTML = free.length ? free.map(m => `<option value="${esc(m.key)}">${esc(m.key)}${m.loaded ? " · loaded" : ""}</option>`).join("") : '<option value="">All models have a row</option>';
-    $(id + "AddBtn").disabled = !free.length;
+    $(id + "Add").innerHTML = '<option value="">Add model</option>' + free.map(m => `<option value="${esc(m.key)}">${esc(m.key)}${m.loaded ? " (loaded)" : ""}</option>`).join("");
+    $(id + "Add").hidden = !free.length;
   }
   $(id + "Rows").addEventListener("input", e => {
     const el = e.target.closest("input[data-i]"); if (!el) return;
@@ -457,11 +436,11 @@ function makeList({ id, path, type, cols, empty }) {
     save();
   });
   $(id + "Rows").addEventListener("click", e => {
-    const b = e.target.closest("[data-del]"); if (!b) return;
+    const b = e.target.closest("[data-del]"); if (!b || !confirmClick(b, "Remove?")) return;
     rows.splice(+b.dataset.del, 1);
     render(); save();
   });
-  $(id + "AddBtn").onclick = () => {
+  $(id + "Add").onchange = () => {
     const name = $(id + "Add").value; if (!name) return;
     rows.push(Object.fromEntries([["name", name], ...cols.map(c => [c.k, ""])]));
     render(); save();
@@ -478,64 +457,71 @@ const LISTS_UI = [
 // LM Studio settings, read-only (the server reads ~/.lmstudio/settings.json).
 async function loadLms() {
   let j; try { j = await (await fetch("/lmstudio-settings")).json(); } catch (e) { j = { error: String(e.message || e) }; }
-  if (j.error) { $("lmsRows").innerHTML = `<tr><td colspan="3" class="sub">${esc(j.error)}</td></tr>`; return; }
+  if (j.error) { $("lmsRows").innerHTML = `<tr><td>Model loading</td><td>${esc(j.error)}</td></tr>`; return; }
   const onOff = v => v === true ? "On" : v === false ? "Off" : "Unknown";
   const ttl = j.ttlEnabled === false ? "Off" : j.ttlSeconds ? `${Math.round(j.ttlSeconds / 60)} minutes` : "Unknown";
+  const where = "Change it in LM Studio: Settings, On-Demand Loading and Model TTL.";
   const rows = [
-    ["JIT models auto-evict", onOff(j.jitAutoEvict), j.jitAutoEvict
-      ? "LM Studio keeps only one model that it loaded on demand. RAG and Memory (with a RAG option) use two models, so they load the chat model and the embedding model again at each message. This is slower."
-      : "LM Studio keeps each model that it loaded on demand. The chat model and the embedding model both stay loaded. Use Eject in the model menu to free memory."],
-    ["Max idle TTL", ttl, j.ttlEnabled === false
-      ? "A model that LM Studio loaded on demand stays loaded until you eject it."
-      : "LM Studio unloads a model that it loaded on demand after this time without use. The next request loads it again."],
+    ["JIT models auto-evict", onOff(j.jitAutoEvict) + (j.jitAutoEvict ? ". Pages with two models load them again at each message." : ""),
+      `On: only one model stays loaded. RAG, Memory and Guardrails use two models, so they become slower.\nOff: the models that a page uses together stay loaded.\n${where}`],
+    ["Max idle TTL", ttl, `LM Studio unloads a model after this time without use. Off: a model stays loaded until you eject it.\n${where}`],
   ];
-  $("lmsRows").innerHTML = rows.map(([k, v, d]) => `<tr><td>${esc(k)}</td><td><b>${esc(v)}</b></td><td class="sub">${esc(d)}</td></tr>`).join("");
+  $("lmsRows").innerHTML = rows.map(([k, v, d]) => `<tr><td>${esc(k)} <span class="info" tabindex="0" data-tip-title="${esc(k)}" data-tip="${esc(d)}">i</span></td><td>${esc(v)}</td></tr>`).join("");
 }
 // The API token of LM Studio: the page sends it once to the LM Trace server, and only reads back whether one is set.
 async function loadTok() {
   let j = {}; try { j = await (await fetch("/lmstudio-token")).json(); } catch {}
-  $("tokState").textContent = j.set ? (j.source === "env" ? "Set, from the LM_API_TOKEN variable" : "Set, saved by LM Trace") : "Not set";
-  $("tokDel").hidden = j.source !== "file"; $("tokIn").disabled = j.source === "env";
+  const env = j.source === "env";
+  $("tokState").textContent = !j.set ? "Not set" : env ? "Set by LM_API_TOKEN" : "Saved";
+  $("lmsState").textContent = !j.set ? "No API token" : env ? "API token set by LM_API_TOKEN" : "API token saved";
+  $("tokEdit").hidden = env; $("tokEdit").textContent = j.set ? "Replace" : "Add token"; $("tokDel").hidden = j.source !== "file";
 }
 async function saveTok(token) {
   try {
     const r = await fetch("/lmstudio-token", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) });
     const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || r.status);
-    $("tokStatus").textContent = token ? "Saved" : "Removed"; $("tokIn").value = "";
-  } catch (e) { $("tokStatus").textContent = `Not saved: ${e.message}`; }
+    $("tokStatus").textContent = ""; tokForm(false);
+  } catch (e) { $("tokStatus").textContent = `Not saved: ${e.message}`; tokForm(false); }
   loadTok();
 }
+function tokForm(on) { $("tokForm").hidden = !on; $("tokView").hidden = on; $("tokIn").value = ""; (on ? $("tokIn") : $("tokEdit")).focus(); }
+$("tokEdit").onclick = () => tokForm(true);
+$("tokCancel").onclick = () => tokForm(false);
+$("tokForm").onkeydown = e => { if (e.key === "Escape") tokForm(false); };
 $("tokForm").onsubmit = e => { e.preventDefault(); const v = $("tokIn").value.trim(); if (v) saveTok(v); };
-$("tokDel").onclick = () => saveTok("");
+$("tokDel").onclick = e => { if (confirmClick(e.currentTarget, "Remove?")) saveTok(""); };
 // ---- A2A server: the owner view of the remote agent (a2a_lab.py). The token is shown once, after Generate.
 const a2aTime = t => t ? new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
 let a2a = null;
 function renderA2a() {
-  const j = a2a, rows = [];
-  if (!j) { $("a2aRows").innerHTML = `<tr><td colspan="2" class="sub">The LM Trace server does not answer.</td></tr>`; return; }
-  rows.push(["Server", j.running ? `Running · <code>${esc(j.url)}</code>` : `Not running: ${esc(j.error || "unknown")}`]);
-  rows.push(["Agent card", `<a href="${esc(j.card)}" target="_blank" rel="noopener"><code>${esc(j.card.replace(/^https?:\/\//, ""))}</code></a> <span class="sub">· public, no token</span>`]);
+  const j = a2a, more = [];
+  $("a2aState").classList.toggle("bad", !j?.running);
+  if (!j) { $("a2aState").textContent = "The LM Trace server does not answer."; return; }
+  $("a2aState").textContent = j.running ? `Running, ${j.model}` : `Not running: ${j.error || "unknown"}`;
+  more.push(["Server", `<code>${esc(j.url)}</code>`]);
+  more.push(["Agent card", `<a href="${esc(j.card)}" target="_blank" rel="noopener"><code>${esc(j.card.replace(/^https?:\/\//, ""))}</code></a>`]);
   const llms = models.filter(m => m.type === "llm"), keys = llms.map(m => m.key);
   const missing = !llms.length ? "" : " (not on this computer)";  // no list when LM Studio does not answer
   const opts = (keys.includes(j.model) ? [] : [`<option value="${esc(j.model)}">${esc(j.model)}${missing}</option>`])
-    .concat(llms.map(m => `<option value="${esc(m.key)}"${m.key === j.model ? " selected" : ""}>${esc(m.key)}${m.loaded ? " · loaded" : ""}</option>`));
-  rows.push(["Model", `<select class="field" id="a2aModel" aria-label="Model of the agent">${opts.join("")}</select>`]);
-  rows.push(["Tools", j.tools.map(t => `<span class="tool"><code>${esc(t.name)}</code> <span>· ${esc(t.source)}: ${esc(t.description)}</span></span>`).join("")]);
-  rows.push(["System prompt", `<span class="prompt">${esc(j.system)}</span>`]);
-  const L = j.limits;
-  rows.push(["Limits", `<span class="prompt">${L.steps} model calls per task · ${L.maxTokens.toLocaleString()} tokens per call · ${L.modelTimeout} s per model call · ${L.toolTimeout} s per tool request, 3 tries · ${L.budget} s per task</span>`]);
-  $("a2aRows").innerHTML = rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v}</td></tr>`).join("");
+    .concat(llms.map(m => `<option value="${esc(m.key)}"${m.key === j.model ? " selected" : ""}>${esc(m.key)}${m.loaded ? " (loaded)" : ""}</option>`));
+  $("a2aModel").innerHTML = opts.join("");
+  const pairs = list => `<div class="pairs">${list.map(([k, v]) => `${k}<span>${esc(v)}</span>`).join("")}</div>`, L = j.limits;
+  more.push(["Tools", pairs(j.tools.map(t => [`<code>${esc(t.name)}</code>`, `From ${t.source}. ${t.description}`]))]);
+  more.push(["System prompt", esc(j.system)]);
+  more.push(["Limits", pairs([["Model calls per task", L.steps], ["Tokens per call", L.maxTokens.toLocaleString()], ["Time per model call", `${L.modelTimeout} s`],
+    ["Time per tool request", `${L.toolTimeout} s, 3 tries`], ["Time per task", `${L.budget} s`]])]);
+  $("a2aMore").innerHTML = more.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v}</td></tr>`).join("");
   $("a2aModel").onchange = async e => {
     $("a2aStatus").textContent = "Saving…";
     try {
       const r = await fetch("/a2a-model", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model: e.target.value }) });
       if (!r.ok) throw new Error(r.status);
-      $("a2aStatus").textContent = "Saved. The next task uses this model."; a2a.model = e.target.value;
+      $("a2aStatus").textContent = "Saved."; a2a.model = e.target.value; $("a2aState").textContent = `Running, ${a2a.model}`;
     } catch (err) { $("a2aStatus").textContent = `Not saved: ${err.message}`; }
   };
   const t = j.token;
-  $("a2aTokState").textContent = t.set ? `Set · made ${a2aTime(t.created)} · ends in …${t.hint}` : "Not set: the agent accepts no tasks";
-  $("a2aRevoke").hidden = !t.set;
+  $("a2aTokState").textContent = t.set ? `Ends in ${t.hint}` : "Not set. The agent accepts no tasks.";
+  $("a2aRevoke").hidden = !t.set; $("a2aGen").textContent = t.set ? "Replace" : "Generate token";
 }
 async function loadA2a() {
   try { a2a = await (await fetch("/a2a-server")).json(); } catch { a2a = null; }
@@ -543,12 +529,14 @@ async function loadA2a() {
 }
 async function loadRuns() {
   let list = []; try { list = await (await fetch("/a2a-runs")).json(); } catch {}
+  $("a2aRunsHead").hidden = !list.length;
   $("a2aRuns").innerHTML = list.length ? list.map(r => {
     const calls = (r.steps || []).map(c => `<div>${esc(c.tool)}(${esc(c.arguments)}) → ${esc(JSON.stringify(c.result))}</div>`).join("");
     return `<tr><td class="when">${esc(a2aTime(r.time))}</td><td>${esc(r.question)}<div class="calls">${r.model ? `<div>${esc(r.model)}</div>` : ""}${calls}</div></td><td class="state">${esc((r.state || "").replace("TASK_STATE_", "").toLowerCase())}</td></tr>`;
   }).join("") : `<tr><td colspan="3" class="sub">No tasks since the server started.</td></tr>`;
 }
-$("a2aGen").onclick = async () => {
+$("a2aGen").onclick = async e => {
+  if (a2a?.token.set && !confirmClick(e.currentTarget, "Stop the old token?")) return;
   try {
     const r = await fetch("/a2a-token", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
     const j = await r.json(); if (!r.ok) throw new Error(r.status);
@@ -560,14 +548,23 @@ $("a2aCopy").onclick = async () => {
   try { await navigator.clipboard.writeText($("a2aNewTok").value); $("a2aTokStatus").textContent = "Copied"; }
   catch { $("a2aNewTok").select(); $("a2aTokStatus").textContent = "Select the token and copy it"; }
 };
-$("a2aRevoke").onclick = async () => {
+$("a2aRevoke").onclick = async e => {
+  if (!confirmClick(e.currentTarget, "Revoke?")) return;
   try { await fetch("/a2a-token", { method: "DELETE", headers: { "Content-Type": "application/json" } }); $("a2aTokStatus").textContent = "Revoked"; }
   catch (e) { $("a2aTokStatus").textContent = `Not revoked: ${e.message}`; }
   $("a2aNew").hidden = true; $("a2aNewTok").value = ""; loadA2a();
 };
-$("a2aRefresh").onclick = loadRuns;
+$("a2aTasks").ontoggle = () => { if ($("a2aTasks").open) loadRuns(); };
+addEventListener("focus", () => { if ($("a2aTasks").open) loadRuns(); });
+// The open row is in the address (#a2a), so a link or a reload opens it.
+const ROWS = [...document.querySelectorAll(".panel > .opt")];
+const openHash = () => { const d = ROWS.find(d => "#" + d.id === location.hash); if (d) d.open = true; };
+ROWS.forEach(d => d.addEventListener("toggle", e => { if (e.target !== d) return;
+  if (d.open) history.replaceState(null, "", "#" + d.id); else if (location.hash === "#" + d.id) history.replaceState(null, "", location.pathname); }));
+document.querySelectorAll("summary .info").forEach(i => i.onclick = e => e.preventDefault());   // the tooltip does not close the row
+addEventListener("hashchange", openHash); openHash();
 async function load() {
-  loadLms(); loadTok(); loadRuns();
+  loadLms(); loadTok();
   try {
     const j = await (await fetch("/api/v1/models")).json();
     models = (j.models || []).map(m => ({ key: m.key, type: m.type, loaded: !!m.loaded_instances?.length }));
@@ -576,6 +573,21 @@ async function load() {
   await Promise.all(LISTS_UI.map(l => l.load()));
   LISTS_UI.forEach(l => l.render());
 }
+
+// ---- Tooltip: one shared box for every element with data-tip.
+const tip = $("tip");
+document.addEventListener("mouseover", e => {
+  const el = e.target.closest("[data-tip]");
+  if (!el) return tip.classList.remove("show");
+  tip.innerHTML = `<b>${esc(el.dataset.tipTitle)}</b>` + el.dataset.tip.split("\n").map(l => `<span>${esc(l)}</span>`).join("");
+  tip.classList.add("show");
+  const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + "px";
+  tip.style.top = (r.bottom + 8 + h > innerHeight ? r.top - h - 8 : r.bottom + 8) + "px";
+});
+document.addEventListener("scroll", () => tip.classList.remove("show"), true);
+document.addEventListener("focusin", e => { const el = e.target.closest?.("[data-tip]"); if (el) el.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })); });
+document.addEventListener("focusout", () => tip.classList.remove("show"));
 
 $("sideToggle").onclick = () => {
   const v = document.documentElement.dataset.side === "closed" ? "open" : "closed";
