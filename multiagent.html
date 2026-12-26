@@ -195,7 +195,6 @@
   /* The message box: the shared box of composer.css, in its own card, as on the Planning page */
   .sendbar { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
   #pane-chat:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }   /* the chat card, then the message card */
-  .cbox-top:has(.input-tools) .cbox-input { padding-right: 44px; }   /* one button: Copy */
   .copy {
     flex: none; display: inline-grid; place-items: center; width: 30px; height: 30px; margin: 0; padding: 0;
     border: 1px solid var(--line); border-radius: 7px; cursor: pointer; color: var(--ink-2);
@@ -216,6 +215,12 @@
   .starter:hover { color: var(--ink); border-color: var(--stone-2); background: var(--input-bg); }
   .starter:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   .starter:disabled { opacity: .5; cursor: default; }
+  .starter-saved { display: inline-flex; }  /* a saved example: the chip and its delete button, joined */
+  .starter-saved > .starter:first-child { border-radius: 999px 0 0 999px; border-right: 0; padding-right: 10px; }
+  .starter-del { border-radius: 0 999px 999px 0; padding: 0 10px 0 8px; display: inline-grid; place-items: center; }
+  .starter-del svg { width: 13px; height: 13px; }
+  .starter-del:hover, #saveMsg.del:hover { color: var(--danger); }
+  #saveMsg:disabled { opacity: .4; cursor: default; }
   /* Agents tab: one card per agent */
   .acards { display: grid; gap: 10px; padding: 14px 18px 18px; }
   /* One card per agent, as the tool cards of the Tools page: a header (switch, name, Edit), then read-only rows;
@@ -345,6 +350,7 @@
   <a href="/skills.html" title="Skills: instructions the model loads when a task needs them"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span>Skills</span></a>
   <a href="/planning.html" title="Planning: how an agent plans and works through a task, step by step"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg><span>Planning</span></a>
   <a href="/evaluation.html" title="Evaluation: how well an agent does a task, and how often"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg><span>Evaluation</span></a>
+  <a href="/guardrails.html" title="Guardrails: checks around the model, before and after it"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6l-8-3z"/><path d="m9 12 2 2 4-4"/></svg><span>Guardrails</span></a>
   <a href="/multiagent.html" aria-current="page" title="Multi-agent systems: orchestrating agents. A lead agent gives the work to subagents, and uses each one as a tool."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-2h12v2"/></svg><span>Multi-agent</span></a>
   <a href="/settings.html" class="side-foot" title="Settings: model formats, embedding prefixes and LM Studio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></a>
 </nav>
@@ -431,7 +437,7 @@
   </section>
   <section class="panel sendbar" aria-label="Your message">
     <div class="cbox">
-      <div class="cbox-top"><textarea id="msg" class="cbox-input" rows="1" placeholder="Ask something, or select an example." title="Enter sends the message. Shift + Enter adds a line." aria-label="Message"></textarea><div class="input-tools"><button type="button" class="copy" id="copyMsg" title="Copy the message" aria-label="Copy the message"></button></div></div>
+      <div class="cbox-top"><textarea id="msg" class="cbox-input" rows="1" placeholder="Ask something, or select an example." title="Enter sends the message. Shift + Enter adds a line." aria-label="Message"></textarea><div class="input-tools"><button type="button" class="copy" id="saveMsg" title="Save as an example: it shows below the message box" aria-label="Save as an example"></button><button type="button" class="copy" id="copyMsg" title="Copy the message" aria-label="Copy the message"></button></div></div>
       <div class="cbox-bar">
         <div id="orchPick" class="grow"></div>
         <button id="sendBtn" class="send-round" aria-label="Send"></button>
@@ -746,7 +752,7 @@ async function send(text) {
   if (!onSubs().some(s => parentOf(s) === "orch")) { $("error").textContent = "Turn on a subagent that reports to the orchestrator: the orchestrator has no tools."; return; }
   const unread = onSubs().find(s => s.remote && !CARDS[s.id]?.card);
   if (unread) { $("error").textContent = `${unread.name} is on, but its agent card cannot be read. Turn it off, or check its card on the Agents tab.`; return; }
-  $("msg").value = ""; growMsg();
+  $("msg").value = ""; growMsg(); syncSave();
   const turn = { q, at: Date.now(), orch: { agent: "Orchestrator", model: om, steps: [] }, live: null };
   turns.push(turn); busy = true; ctrl = new AbortController(); renderAll();
   const base = { planner: "native", temperature: S.temp, maxTokens: S.maxTokens, maxCalls: S.maxCalls, chat: body => chat(body, ctrl.signal) };
@@ -870,6 +876,7 @@ function renderSettings() {
   Composer.setSend($("sendBtn"), busy, { key: "Enter", stop: "Stop the run" });
   $("newChat").disabled = busy;
   document.querySelectorAll(".starter").forEach(b => b.disabled = busy);
+  syncSave();
 }
 // ---- Agents tab: one card per agent, as the tool cards of the Tools page. The header has the On switch (subagents),
 // the name and Edit. The body shows what is set; Edit turns it into a form on a draft: Done saves the draft, Cancel
@@ -1167,11 +1174,65 @@ const EXAMPLES = [
   { name: "Days to New Year", msg: "How many days are left until New Year's Day?", tip: "Needs only the date agent: today, then days_between." },
   { name: "0.5 BTC in CAD", msg: "What is 0.5 Bitcoin worth in Canadian dollars today?", tip: "Needs the remote Finance agent (A2A): turn it on, and paste its token on the Agents tab. The trace shows the HTTP requests, not the inside of the agent." },
 ];
-$("starters").replaceChildren(...EXAMPLES.map(x => {
-  const b = Object.assign(document.createElement("button"), { type: "button", className: "starter", textContent: x.name, title: `${x.msg}\n\n${x.tip}` });
-  b.onclick = () => { if (busy) return; $("msg").value = x.msg; growMsg(); $("msg").focus(); };
-  return b;
-}));
+// Then your saved examples, as on the other chat pages (agent-prompts.json).
+const ICON_SAVE = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/><path d="M12 7v6M9 10h6"/></svg>';
+const ICON_DEL = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>';
+let savedMsgs = [];
+const presets = () => EXAMPLES.map(x => x.msg);
+const useMsg = text => { if (busy) return; $("msg").value = text; growMsg(); syncSave(); $("msg").focus(); };
+function syncSave() {
+  const v = $("msg").value.trim(), b = $("saveMsg");
+  const saved = !!v && savedMsgs.some(p => p.text === v), builtIn = !!v && presets().includes(v);
+  b.innerHTML = saved ? ICON_DEL : ICON_SAVE;
+  b.classList.toggle("del", saved);
+  b.disabled = builtIn || busy;
+  b.title = saved ? "Delete this saved example" : builtIn ? "Already an example" : "Save as an example: it shows below the message box";
+  b.setAttribute("aria-label", b.title);
+}
+function renderStarters() {
+  const chip = (label, title, text) => {
+    const b = Object.assign(document.createElement("button"), { type: "button", className: "starter", textContent: label, title });
+    b.onclick = () => useMsg(text);
+    return b;
+  };
+  const saved = savedMsgs.map((p, i) => {
+    const w = Object.assign(document.createElement("span"), { className: "starter-saved" });
+    const del = Object.assign(document.createElement("button"), { type: "button", className: "starter starter-del", innerHTML: ICON_DEL, title: "Delete this saved example" });
+    del.setAttribute("aria-label", `Delete the saved example: ${p.name}`);
+    del.onclick = async () => {
+      if (busy) return;
+      const [gone] = savedMsgs.splice(i, 1);
+      try { await storeMsgs(); } catch (e) { savedMsgs.splice(i, 0, gone); $("error").textContent = e.message; }
+      renderStarters(); syncSave();
+    };
+    w.append(chip(p.name, p.text, p.text), del);
+    return w;
+  });
+  $("starters").replaceChildren(...EXAMPLES.map(x => chip(x.name, `${x.msg}\n\n${x.tip}`, x.msg)), ...saved);
+  if (busy) document.querySelectorAll(".starter").forEach(b => b.disabled = true);
+}
+async function storeMsgs() {
+  const r = await fetch("/agent-prompts", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(savedMsgs) });
+  if (!r.ok) throw new Error("Could not save the example.");
+}
+$("saveMsg").innerHTML = ICON_SAVE; $("saveMsg").addEventListener("mousedown", e => e.preventDefault());
+$("saveMsg").onclick = async () => {
+  const v = $("msg").value.trim(), b = $("saveMsg");
+  if (!v || busy || presets().includes(v)) return;
+  const i = savedMsgs.findIndex(p => p.text === v);
+  if (i >= 0) {
+    const [gone] = savedMsgs.splice(i, 1);
+    try { await storeMsgs(); } catch (e) { savedMsgs.splice(i, 0, gone); $("error").textContent = e.message; return; }
+    renderStarters(); syncSave(); return;
+  }
+  savedMsgs.push({ name: v.replace(/\s+/g, " ").slice(0, 40) + (v.length > 40 ? "…" : ""), text: v });
+  try { await storeMsgs(); } catch (e) { savedMsgs.pop(); $("error").textContent = e.message; return; }
+  renderStarters();
+  b.classList.add("done"); clearTimeout(b._t); b._t = setTimeout(() => { b.classList.remove("done"); syncSave(); }, 1000);
+};
+$("msg").addEventListener("input", syncSave);
+fetch("/agent-prompts").then(r => r.json()).then(list => { if (Array.isArray(list)) { savedMsgs = list.filter(p => p && typeof p.text === "string" && typeof p.name === "string"); renderStarters(); syncSave(); } }).catch(() => {});
+renderStarters();
 // Copy the message: the check mark shows for a second.
 const ICON_COPY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>';
 const ICON_DONE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';

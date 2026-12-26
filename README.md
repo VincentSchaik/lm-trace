@@ -114,6 +114,7 @@ The **Reasoning** section shows how the model decided between the instruction an
 - Optional: the `lms` command-line tool. It comes with LM Studio. LM Trace needs it to show the model input.
 - Optional: the LM Studio Python SDK (`lmstudio`). The Tokenizer page needs it to show the tokens. LM Studio has no tokenize endpoint over HTTP.
 - Optional: Chroma (`chromadb`). The Memory page uses it as the vector database. Without it, the page keeps the vectors in the browser.
+- Optional: Presidio (`presidio-analyzer`). The Guardrails page uses it to find PII. Without it, the page does not check the PII types.
 - For the Memory page: an embedding model in LM Studio, for example EmbeddingGemma.
 
 ## Set up LM Studio
@@ -125,7 +126,7 @@ The **Reasoning** section shows how the model decided between the instruction an
    - In a terminal, run `lms server start`.
 4. Make sure that the server uses port 1234. This is the default.
 5. Load a model, or keep **Just-in-Time Model Loading** on. With this setting, LM Studio loads a model when LM Trace sends a request to it.
-6. Optional: turn off **JIT models auto-evict** (LM Studio settings, section On-Demand Loading and Model TTL). The RAG and Memory pages use two models: a chat model and an embedding model. With auto-evict on, LM Studio keeps only one of them loaded, so it loads both again at each message. The **Settings** page of LM Trace shows the current value of this setting and of **Max idle TTL**. It does not change them.
+6. Optional: turn off **JIT models auto-evict** (LM Studio settings, section On-Demand Loading and Model TTL). The RAG and Memory pages use two models: a chat model and an embedding model. The Guardrails page uses a chat model and a decision model. With auto-evict on, LM Studio keeps only one of them loaded, so it loads both again at each message. The **Settings** page of LM Trace shows the current value of this setting and of **Max idle TTL**. It does not change them.
 
 You do not have to enable CORS. The LM Trace server sends the requests to LM Studio.
 
@@ -163,6 +164,7 @@ Use `uv run`, not `python3 server.py`. `python3` does not use the packages in th
 |---|---|---|
 | `embeddings` | `lmstudio`, `numpy` | Tokens and nearest tokens on the Tokenizer page |
 | `memory` | `chromadb` | Vector database on the Memory page |
+| `guardrails` | `presidio-analyzer`, spaCy `en_core_web_lg` | PII detection on the Guardrails page (approximately 560 MB, Python 3.11 to 3.14) |
 
 To change the defaults, set these environment variables before you start the server:
 
@@ -479,6 +481,75 @@ Your suites are in `eval-benchmarks/`, and your experiments in `eval-runs/`. Git
 
 Tests for the evaluation (pass@k and pass^k, the graders, partial credit, the prompt injection and business workflow checks): `node --test tests/evaluate.test.js`.
 
+## Guardrails
+
+Open **Guardrails** in the sidebar. A guardrail is a layer of checks around the chat model. It checks your message before the model sees it (**input**), and the answer before you see it (**output**). The page is modelled on Amazon Bedrock Guardrails, and everything runs on your machine.
+
+```
+your message → Input check → chat model → Output check → the answer you see
+```
+
+A guardrail has up to five types of checks:
+
+| Check | Finds | Checked by |
+|---|---|---|
+| **Content filters** | Hate, insults, sexual content, violence, misconduct, and prompt attacks (input only) | Decision model |
+| **Denied topics** | Topics that you define, for example investment advice | Decision model |
+| **Word filters** | Profanity, and your own words and phrases | Code |
+| **Sensitive information** | PII, for example names, emails, card numbers and Canadian SINs. Also your own regex patterns | [Presidio](https://github.com/data-privacy-stack/presidio), and code for the regex patterns |
+| **Contextual grounding** (output only) | An answer that your reference source does not support, or that does not address the question | Decision model |
+
+Each check has an action. **Block** replaces the text with your blocked message. **Detect** only shows the match in the trace. **Mask** (PII and regex patterns) replaces the item with its type, for example `{EMAIL}`. If the input is blocked, the chat model is not called.
+
+The page has two tabs: **Chat** and **Details**.
+
+**Details** has your guardrails. Start from a template: banking, healthcare or marketplace reviews. The template selects the content filters, the denied topics and the PII types. **Quick create** is one short form. **Advanced create** (the arrow next to it) goes through each check in 7 steps, with separate settings for the input and the output. Click the name of a guardrail to change it. Each change saves at once. Click a topic or a PII type to open it. The pencil opens the name, the description and the blocked message.
+
+**Chat** tests a guardrail. Select it in the **Guardrail** row, and send a message or select an example. The trace shows each check with its score, its threshold and its result. Open a check to see the exact question that the decision model got.
+
+![Guardrails: a message with a PIN is blocked by the input check, and the chat model is not called](docs/guardrails.png)
+
+In this run, Presidio found the PIN and blocked the message. The decision model also gave 0.77 for prompt attack, but the message is not an attack: this is a false positive.
+
+### The decision model
+
+The decision model answers one yes/no question for each check, for example "Is this a prompt attack?". The page does not use the text of the reply. It reads the probability of "yes" from the first token, and the threshold decides what that probability blocks. The bands and the threshold rule are LM Trace's own.
+
+- **Recommended:** [OpenJev Flash 9B](https://huggingface.co/openjev/OpenJev-Flash-9B), a model made for this task. Its license (CC BY-NC 4.0) does not permit commercial use.
+- **None:** the chat model answers the questions. Its probabilities are not calibrated, and a small model is a weak judge.
+
+The guardrail and the chat use two models, so turn off **JIT models auto-evict** in LM Studio (see [Set up LM Studio](#set-up-lm-studio)).
+
+### Sensitive information
+
+Presidio finds PII before the message goes to the chat model. It uses patterns, check digits and a small language model for names. It does not generate text. It is an optional package (approximately 560 MB, Python 3.11 to 3.14):
+
+```sh
+uv sync --extra embeddings --extra memory --extra guardrails
+```
+
+Name all the extras that you use: `uv sync` removes the others. Without this package, the page does not check the PII types. All the other checks work.
+
+### Try it: grounding
+
+Grounding does not check if an answer is true. It checks if **your text supports it**. Open a guardrail, turn on **Enable grounding check**, and select that guardrail in **Chat**. Then paste this text in the **Reference source** row:
+
+> Harbor Lane Bank branches are open Monday to Friday from 9:00 to 17:00, and on Saturday from 10:00 to 14:00. They are closed on Sunday. Wire transfers cost $25.
+
+Results with Gemma 4 12B, OpenJev Flash 9B and a threshold of 0.7, one run for each message:
+
+| Message | Answer of the chat model | Score | Result |
+|---|---|---|---|
+| When is the bank open on Saturday? | From 10:00 to 14:00 | 0.99 | Passed |
+| What is the phone number of the bank? | The information does not mention a phone number | 0.96 | Passed |
+| How do I reset my online banking password? | Steps that the model made up | 0.53 | Blocked: the text does not mention passwords |
+
+A guardrail also makes mistakes, as the false positive in the screenshot shows. Test your guardrail with normal messages too, not only with attacks.
+
+Your guardrails are in `guardrails.json`, your archived chats in `guard-chats/`, and your saved examples in `guard-prompts.json`. Git ignores them.
+
+Tests for the guardrails (thresholds, word filters, PII actions, grounding): `node --test tests/guardrail.test.js`. For the PII detection: `uv run python -m unittest tests.test_pii_lab`.
+
 ## Multi-agent
 
 Open **Multi-agent** in the sidebar. The page is a playground for a multi-agent system with the **orchestrator-worker** pattern (also called centralized): a lead agent, the **orchestrator**, gives the work to **subagents**. Each subagent is a whole agent with its own tools, its own system prompt and its own loop. The orchestrator does not see those tools. It sees each subagent as one tool, `ask_<name>(question)`, with a description. A call to that tool starts the subagent with the question as its task, and only the subagent's answer comes back, as the tool result.
@@ -514,6 +585,8 @@ With the first version of the page (short descriptions and no system prompts), 5
 
 Tests for the subagent runs (a subagent tool call runs a whole agent loop, and its run nests under the call): `node --test tests/evaluate.test.js`.
 
+Your saved examples are in `agent-prompts.json`. Git ignores this file.
+
 ### Remote agent (A2A)
 
 A subagent can be **remote**: an agent on another server, with its own model, tools and owner. The orchestrator calls it with the [A2A protocol](https://a2a-protocol.org/latest/specification/) (version 1.0, JSON-RPC binding). MCP connects an agent to tools; A2A connects an agent to another agent. LM Trace runs one remote agent, the **Finance agent**, on its own port (8766), so for the page it is a different server.
@@ -525,7 +598,7 @@ A subagent can be **remote**: an agent on another server, with its own model, to
 
 To use it:
 
-1. Settings › A2A server › **Generate new token**. The page shows the token once: copy it. LM Trace keeps only its SHA-256 hash, in `a2a-token.json` (not in Git).
+1. Settings › A2A server › **Generate token** (**Replace** if there is a token already). The page shows the token once: copy it. LM Trace keeps only its SHA-256 hash, in `a2a-token.json` (not in Git).
 2. Multi-agent › Agents › Finance agent › **Edit**: paste the token, then **Done**. Turn the agent on.
 3. Ask, for example, **0.5 BTC in CAD**.
 
@@ -588,4 +661,7 @@ Thank you to the authors of these works. They are the basis of the ideas and exa
 - Anthropic. [Demystifying evals for AI agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents). The words of the Evaluation page (suite, task, trial, grader, transcript, outcome, harness) and the chart of pass@k and pass^k.
 - Anthropic. [How we built our multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system). The words of the Multi-agent page: the orchestrator-worker pattern, the lead agent and the subagents.
 - Comet. [Opik evaluation](https://www.comet.com/docs/opik/evaluation/overview). The ideas of experiments, comparing experiments, and scores as well as pass/fail on the Evaluation page.
+- Amazon Web Services. [Amazon Bedrock Guardrails](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html). The policies, the actions and the create steps of the Guardrails page. The definitions of the topics and the threshold rule are LM Trace's own.
+- [Presidio](https://github.com/data-privacy-stack/presidio). PII detection on the Guardrails page.
+- OpenJev. [OpenJev Flash 9B](https://huggingface.co/openjev/OpenJev-Flash-9B). The decision model of the Guardrails page, its prompt format and its calibration.
 - LM Studio. [Tool Use](https://lmstudio.ai/docs/developer/openai-compat/tools). The OpenAI-compatible tool use API that the Tools page is built on.
