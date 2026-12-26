@@ -16,7 +16,7 @@
 | [**Evaluation**](#evaluation) | How often an agent is correct, and if it is correct every time |
 | [**Guardrails**](#guardrails) | Which rule blocks a message or an answer, and why |
 
-## Why it matters
+## Design principles
 
 - **Reliability:** one correct answer is not enough. Evaluation runs each task several times.
 - **Policy compliance:** Guardrails checks the messages and the answers against your rules.
