@@ -730,6 +730,7 @@
   .tao-v { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
   .planbox { margin: 0 0 10px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); flex: none; }
   .planbox-hd { display: flex; gap: 8px; align-items: baseline; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .planbox-hd.none { margin-bottom: 0; }
   .planbox-hd span { color: var(--ink-3); font-weight: 400; }
   ol.plan { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13.5px; }
   ol.plan li { display: flex; gap: 9px; align-items: baseline; }
@@ -2558,9 +2559,11 @@ const callCard = (key, call, steps, rows, open) => {
 // The plan as a checklist: completed, in progress (one step), pending.
 const planHtml = plan => `<ol class="plan">${plan.map(s => `<li class="ps-${s.status}"><span class="pi" title="${s.status.replace("_", " ")}"></span><span>${esc(s.step)}</span></li>`).join("")}</ol>`;
 function planBox(t) {
-  if (!t.plan) return "";
+  if (!t.plan && t.planner !== "plan") return "";
+  const note = Planner.planNote(t.steps, t);
+  if (!t.plan) return `<div class="planbox"><div class="planbox-hd none">Plan<span>${esc(note)}</span></div></div>`;
   const done = t.plan.length - Planner.openSteps(t.plan).length;
-  return `<div class="planbox"><div class="planbox-hd">Plan<span>${done} of ${plural(t.plan.length, "step")} completed${t.planV > 1 ? ` · updated ${t.planV - 1} ${t.planV === 2 ? "time" : "times"}` : ""}</span></div>${planHtml(t.plan)}</div>`;
+  return `<div class="planbox"><div class="planbox-hd">Plan<span>${done} of ${plural(t.plan.length, "step")} completed${t.planV > 1 ? ` · updated ${t.planV - 1} ${t.planV === 2 ? "time" : "times"}` : ""}${note ? ` · ${esc(note)}` : ""}</span></div>${planHtml(t.plan)}</div>`;
 }
 const fmt = t => esc(MathText.mathText(t)).replace(/\*\*(.+?)\*\*/g, "$1").replace(/^(\s*)[*-]\s+/gm, "$1• ");
 // Time and tokens under a message, in the style of a coding agent: 5.5 s · ↓ 1.4k tokens.

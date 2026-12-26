@@ -112,3 +112,16 @@ test("emptyLoop: only a long run of empty lines at the end", () => {
   assert.equal(P.emptyLoop("\n".repeat(300) + "x"), false);
   assert.equal(P.emptyLoop("a normal answer ".repeat(40)), false);
 });
+
+test("planNote: what the Plan box says when there is no valid plan", () => {
+  const { planNote } = require("../planner.js");
+  const chk = (...oks) => ({ type: "check", calls: oks.map(() => ({ name: "update_plan" })), checks: oks.map(ok => ({ errors: ok ? [] : ["x"] })) });
+  const add = { type: "check", calls: [{ name: "add" }], checks: [{ errors: ["x"] }] };
+  assert.equal(planNote([]), "Waiting for the plan of the model");
+  assert.match(planNote([chk(false)]), /not valid \(1 try\)/);
+  assert.match(planNote([chk(false), add, chk(false)]), /not valid \(2 tries\)/);
+  assert.equal(planNote([chk(false)], { done: true }), "No valid plan after 1 try");
+  assert.equal(planNote([], { done: true }), "No plan");
+  assert.equal(planNote([chk(false), chk(true)], { plan: [{}] }), "");
+  assert.equal(planNote([chk(true), chk(false)], { plan: [{}] }), "the last update was not valid");
+});
