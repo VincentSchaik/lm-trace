@@ -385,12 +385,12 @@
   /* Results in the Reflexion tab: per task, one card per trial. */
   .rx-results { padding: 14px 18px 18px; display: grid; gap: 16px; }
   .rx-none { padding: 4px 0; }
-  .rx-run { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }  /* minmax(0): a long task never makes the card wider than the page */
-  .rx-run-hd { display: flex; align-items: baseline; gap: 12px; font-size: 13.5px; }
-  .rx-task { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
-  .rx-run-hd .rx-v { margin-left: auto; flex: none; white-space: nowrap; font-size: 12.5px; }
+  .rx-run { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }  /* minmax(0): a long text never makes the card wider than the page */
+  .rx-msg { font-size: 13.5px; font-weight: 600; }
+  .rx-trial-h .rx-v { margin-left: auto; font-size: 12.5px; }
   .rx-flow { border: 1px solid var(--line); border-radius: 8px; background: var(--field); overflow: hidden; }
-  .rx-trial-h { padding: 6px 14px; background: var(--paper); border-bottom: 1px solid var(--line); font: 600 11px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+  .rx-trial-h { display: flex; align-items: center; gap: 12px; min-height: 34px; padding: 4px 14px; background: var(--paper); border-bottom: 1px solid var(--line); }
+  .rx-tn { flex: none; font: 600 11px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
   .rx-flow .ev > summary, .rx-flow .ev-row { grid-template-columns: 128px minmax(0, 1fr) auto 70px; }
   .rx-crits { display: inline-flex; flex-wrap: wrap; gap: 4px 6px; margin-left: 10px; vertical-align: 1px; }
   .rx-c { font: 500 11.5px/18px var(--sans); padding: 0 7px; border-radius: 9px; background: var(--paper-2); color: var(--ink-2); white-space: nowrap; }
@@ -1815,9 +1815,13 @@ function renderRxResults() {
   if (!el) return;
   const runs = chat.map((t, i) => [t, i]).filter(([t]) => t.rx);
   el.innerHTML = !runs.length ? `<div class="hint-s rx-none">No workflow yet. Turn Reflexion On, then send a task in the Chat tab.</div>`
-    : runs.map(([run, ri]) => `<div class="rx-run"><div class="rx-run-hd"><span class="rx-task">${esc(run.task)}</span><span class="rx-v">${run.done ? rxResultText(run) : `<span class="busy-dot" aria-hidden="true"></span>${esc(rxPhase(run))}`}</span></div>`
-      + run.trials.map((tr, ti) => `<div class="rx-flow"><div class="rx-trial-h">Trial ${tr.n}</div>${rxFlowRows(run, ri, tr, ti)}</div>`).join("")
-      + (run.done && run.result === "fail" ? `<div class="rx-flow">${row(`rf${ri}end`, "Harness", `Stops the loop: Max trials (${run.maxTrials || run.trials.length})`, "", "", "bad")}</div>` : "") + `</div>`).join("");
+    : runs.map(([run, ri], n) => {
+      // The result is in the bar of the last trial. The task is in the Chat tab; with several messages, a number tells them apart.
+      const state = `<span class="rx-v">${run.done ? rxResultText(run) : `<span class="busy-dot" aria-hidden="true"></span>${esc(rxPhase(run))}`}</span>`;
+      return `<div class="rx-run">${runs.length > 1 ? `<div class="rx-msg" title="${esc(run.task)}">Message ${n + 1}</div>` : ""}${run.trials.length ? "" : state}`
+      + run.trials.map((tr, ti) => `<div class="rx-flow"><div class="rx-trial-h"><span class="rx-tn">Trial ${tr.n}</span>${ti === run.trials.length - 1 ? state : ""}</div>${rxFlowRows(run, ri, tr, ti)}</div>`).join("")
+      + (run.done && run.result === "fail" ? `<div class="rx-flow">${row(`rf${ri}end`, "Harness", `Stops the loop: Max trials (${run.maxTrials || run.trials.length})`, "", "", "bad")}</div>` : "") + `</div>`;
+    }).join("");
 }
 
 // ---- The Reflexion rows: Evaluator, Self-Reflection, Long-term memory.
