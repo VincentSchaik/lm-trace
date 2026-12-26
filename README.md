@@ -263,6 +263,8 @@ The page has two tabs:
 
 Send "Is the library open on Saturday?", then "And on Sunday?", with each method, and compare the search text and the chunks it finds. With **Last message** and **Rewrite**, the chunks go into your message for that model call only; the history keeps only your question. With **Tool**, the search results stay in the history as tool messages.
 
+![RAG: the search finds the 3 chunks nearest to the question about Saturday, and the answer cites chunk 1](docs/rag.png)
+
 Your archived chats are in `rag-chats/`, and your saved questions in `rag-prompts.json`. Git ignores them.
 
 ## Memory
@@ -345,6 +347,23 @@ The page has two tabs:
 
 Your tools are in `tools.json`, and your archived chats are in `chats/`. Git ignores them.
 
+## MCP
+
+Open **MCP** in the sidebar. The page is a playground for the [Model Context Protocol](https://modelcontextprotocol.io): one standard way to connect a model to tools and data. Here LM Studio is the MCP host: it connects to the servers in its `mcp.json`, gives their tools to the model, and runs each tool call. LM Trace sends your message and shows each step.
+
+The page has two tabs:
+
+- **MCP Servers:** the servers in the `mcp.json` of LM Studio. The page can add, edit and delete a server, and it hides your API keys. LM Trace keeps a copy of the file before each change.
+- **Chat:** turn on one or more servers in the **+** menu, and send a message. The cards show the request, the discovery of the tools, and each model call with its tool call and result.
+
+LM Trace is also an MCP server: it gives the tools of the Tools page to LM Studio, at `http://localhost:8765/mcp`.
+
+Before you start, open **Developer** › **Server Settings** in LM Studio. Turn on **Require Authentication** and **Allow calling servers from mcp.json**, create an API token, and save it in the Settings of LM Trace. LM Studio runs each tool call at once: over the API, it does not ask you first.
+
+![MCP: the model calls the search tool of a remote MCP server, then answers from the result](docs/mcp.png)
+
+Your archived chats are in `mcp-chats/`, and your saved examples in `mcp-prompts.json`. Git ignores them.
+
 ## Skills
 
 Open **Skills** in the sidebar. The page is a playground for [Agent Skills](https://agentskills.io): folders of instructions that a model loads only when a task needs them. A skill is a folder with a `SKILL.md` file (YAML frontmatter with a `name` and a `description`, then instructions in Markdown) and optional files: scripts, formats and references.
@@ -362,6 +381,8 @@ The page has two tabs:
 - **Chat:** the same rows as on the Tools page. A **Skill** row shows each layer as it joins the context, with its tokens.
 
 The starter skills show the three layers and the best practices of the standard: **meeting-notes** (format files in `references/` and a script in `scripts/`), **skill-creator-lite** (makes a new skill with you: it asks, writes the `SKILL.md`, checks it with `scripts/validate_skill.py`, and gives it back; a light version of [skill-creator](https://github.com/anthropics/skills/tree/main/skills/skill-creator), one step after the other, without subagents), **release-notes**, which follows the best practices of agentskills.io, and **release-notes-verbose**, which breaks them: a vague description, text that the model already knows, a menu of formats, and rules hidden in a reference file. **release-notes-verbose** starts off. Use the **Good vs. bad skill** example: turn **release-notes** off and **release-notes-verbose** on, send the same message, and compare the tokens and the answers.
+
+![Skills: the model loads the skill Daily Standup Test, then writes the standup update from the notes](docs/skills.png)
 
 Your skills are in `skills/` (the starters come from `skill-starters/`), and your archived chats are in `skill-chats/`. Git ignores them.
 
@@ -403,6 +424,8 @@ Results with Gemma 4 12B and Gemma 3 12B, temperature 0:
 
 Gemma 4 12B does not complete the ReAct prompt format: it writes the THOUGHT, then empty thinking blocks until Max tokens, with no ACTION. Use Gemma 3 12B for ReAct prompt.
 
+![Planning: Plan first with Gemma 4 12B. The plan has 4 steps, and the answer comes in 10 model calls](docs/planning.png)
+
 Your archived chats are in `plan-chats/`, and your saved examples in `plan-prompts.json`. Git ignores them.
 
 Tests for the planners (ReAct parsing, plan checks, the last-step rule) and the math and date tools: `node --test tests/planner.test.js` and `python3 -m unittest tests.test_math_tools`.
@@ -437,6 +460,8 @@ Results (Evaluator and Self-Reflection: Gemma 4 12B):
 | "What is my total bill?", then "It's $100 plus %15." | Gemma 4 12B, Plan first, temperature 1.0 | The Actor asks for the prices (`ask_user`). Then 15 → 115, PASS in trial 1 |
 
 **Gemma 4 12B with Reasoning On** can loop on empty thinking blocks after a tool result (a known Gemma 4 issue). Two things help. First, Google's current chat template: in the lmstudio-community download, `tokenizer_config.json` already has it, but LM Studio reads the older `chat_template.jinja` next to it, so copy the new template into that file. Second, the recommended temperature of 1.0. At temperature 0 it can repeat one broken `update_plan` call until **Max model calls**. As a guard, the harness streams each model call and stops a reply that ends in 200 characters of empty lines.
+
+![Reflexion: the workflow of one trial, from the memory and the Actor to the Evaluator, which says PASS](docs/reflexion.png)
 
 Tests for Reflexion (prompts, verdict, criteria, the lessons file): `node --test tests/reflexion.test.js`.
 
@@ -476,6 +501,8 @@ A chart shows pass@k and pass^k as k grows, from one per-trial pass rate. They a
 Each run is an **experiment**, named by its settings (agent model, Reasoning, temperature, judge). **Experiments** lists the experiments of the suite: open one, or delete it. **Compare** puts two experiments of the same suite side by side, task by task (A, B and the change). **What changed** lists only the settings that are different. If no setting is different, the change comes from chance.
 
 **Suites** shows the tasks of each suite. You can edit the tasks, import and export them as JSON, and reset them to the built-in tasks.
+
+![Evaluation: the Business workflow suite passes all 6 trials. Below, the chart of pass@k and pass^k for a pass rate of 50%](docs/evaluation.png)
 
 Your suites are in `eval-benchmarks/`, and your experiments in `eval-runs/`. Git ignores them.
 
@@ -582,6 +609,8 @@ Results with Qwen3 4B (Reasoning on, temperature 0, 1 run each) on 2026-12-11, w
 | **0.5 BTC in CAD** (2026-12-12, Finance agent on, 3 runs) | Finance agent (A2A). On its server: `crypto_price` with amount 0.5 | 34,329.75 CAD in all 3 runs |
 
 With the first version of the page (short descriptions and no system prompts), 5 runs of **Save €4 a day** were all wrong: in 3 runs the orchestrator sent its own old date (2023-10-25) to the date agent. That is the main lesson of the page: the orchestration is where most problems start. One run per example shows a path, not how often it happens; use the Evaluation page for that.
+
+![Multi-agent: the orchestrator asks the Research agent, and the Research agent asks the remote Finance agent for the price of Bitcoin](docs/multiagent.png)
 
 Tests for the subagent runs (a subagent tool call runs a whole agent loop, and its run nests under the call): `node --test tests/evaluate.test.js`.
 
