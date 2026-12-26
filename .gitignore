@@ -56,3 +56,7 @@ a2a-agent.json
 # The Guardrails page: your saved guardrails.
 guardrails.json
 guard-chats/
+guard-prompts.json
+
+# The Multi-agent page: your saved examples.
+agent-prompts.json
