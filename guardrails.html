@@ -789,7 +789,7 @@
   .wsteps li.cur .t { color: var(--primary); font-weight: 600; }
   .wbody { display: grid; gap: 14px; min-width: 0; max-width: 900px; align-content: start; }
   .wbody h3 { margin: 0; font: 600 20px var(--sans); color: var(--ink); } .wbody h3 i { font-weight: 400; }
-  .rv-edit { max-width: none; } .rv-edit > h3 { display: none; } .wbody.rv-edit > .lede2 { margin-top: 0; }   /* one step open on the page of a saved guardrail */
+  .rv-edit { max-width: none; } .rv-edit > h3 { display: none; } .rv-edit > .lede2 { display: none; }   /* one step open on the page of a saved guardrail */
   .wbody .lede2 { margin: -8px 0 0; color: var(--ink-3); font-size: 13.5px; line-height: 1.5; }
   .fcard h4 { margin: 0; font: 600 15px var(--sans); color: var(--ink); }
   .fcard .sub2 { margin: -6px 0 0; color: var(--ink-3); font-size: 13px; line-height: 1.5; }
@@ -805,19 +805,20 @@
   .dlg-hd { display: flex; align-items: center; padding: 16px 18px 6px; } .dlg-hd h3 { margin: 0; font: 600 17px var(--sans); }
   .dlg-hd .x { margin-left: auto; border: 0; background: none; color: var(--ink-3); font-size: 22px; line-height: 1; cursor: pointer; width: 30px; height: 30px; border-radius: 6px; } .dlg-hd .x:hover { background: var(--paper-2); color: var(--ink); }
   .dlg-bd { padding: 6px 18px 14px; display: grid; gap: 14px; overflow: auto; max-height: calc(90vh - 130px); }
-  .dlg-ft { display: flex; justify-content: flex-end; align-items: center; gap: 10px; padding: 12px 18px; border-top: 1px solid var(--paper-2); } .dlg-ft .btn { height: 34px; padding: 0 16px; } .dlg-ft .error { margin-right: auto; padding: 0; }
-  .ioc { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: grid; gap: 6px; } .ioc h5 { margin: 0; font: 600 14px var(--sans); }
-  .ioc select.field { width: 100%; min-width: 0; height: 34px; font-size: 13.5px; font-weight: 400; }
+  .dlg-ft { display: flex; justify-content: flex-end; align-items: center; gap: 10px; padding: 12px 18px; border-top: 1px solid var(--paper-2); } .dlg-ft .btn { height: 34px; padding: 0 16px; } .dlg-ft .error { flex: 1; padding: 0; } .dlg-ft [data-dlg="delete"] { margin-right: auto; } .dlg-ft .btn.armed { color: var(--danger); border-color: var(--danger); }
+  .io2 { display: grid; grid-template-columns: 64px 160px; gap: 8px 10px; align-items: center; font-size: 14px; } .io2 select.field { width: 100%; min-width: 0; height: 34px; font-size: 13.5px; font-weight: 400; }
   .phr { display: grid; grid-template-columns: minmax(0, 1fr) 30px; gap: 6px; align-items: center; }
   .wtbl .res select.field { min-width: 100px; height: 32px; font-size: 13px; }
   .thr { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; } .thr-r { flex: 1 1 320px; max-width: 520px; display: grid; gap: 4px; }
-  .thr-r input[type=range] { width: 100%; } .thr-l { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-3); } .thr-l span:last-child { text-align: right; }
+  .thr-r input[type=range] { width: 100%; }
   .thr input[type=number] { width: 90px; height: 34px; font-size: 14px; } .thr .btn { height: 34px; }
-  .rv-sec { display: grid; gap: 10px; } .rv-sec .res td { white-space: normal; vertical-align: top; } .rv-hd { display: flex; align-items: center; } .rv-hd h4 { margin: 0; font: 600 15px var(--sans); } .rv-hd { min-height: 30px; } .rv-hd .copy { width: 30px; height: 30px; margin: 0 0 0 auto; } .rv-hd .copy:disabled { opacity: .4; cursor: default; }
-  .kv2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; } .kv2 > div { display: grid; gap: 2px; min-width: 0; }
-  .kv2 .kk { font-size: 12px; color: var(--ink-3); } .kv2 .vv { font-size: 14px; color: var(--ink); overflow-wrap: anywhere; }
+  .rv-sec { display: grid; gap: 10px; } .rv-sec .res td { white-space: normal; vertical-align: top; } .rv-hd { display: flex; align-items: center; } .rv-hd h4 { margin: 0; font: 600 15px var(--sans); } .rv-hd { height: 34px; gap: 12px; } .rv-ctl { margin-left: auto; display: flex; align-items: center; gap: 8px; } .rv-ctl .error { padding: 0; } .rv-ctl .btn { height: 32px; padding: 0 14px; font-size: 13.5px; } .rv-ctl .copy { width: 30px; height: 30px; margin: 0; } .rv-ctl .copy:disabled { opacity: .4; cursor: default; }
+  .items th:first-child { min-width: 150px; } .items [data-row] { cursor: pointer; } .items [data-row]:hover td { background: var(--paper-2); } .items .go { width: 40px; text-align: right; } .items .go button { border: 0; background: none; padding: 0; height: 20px; color: var(--ink-3); cursor: pointer; display: inline-grid; place-items: center; border-radius: 4px; } .items [data-row]:hover .go button { color: var(--ink); } .items .go button:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+  .ro .items [data-row] { pointer-events: none; } .ro .items .go button { visibility: hidden; }
+  fieldset.rv-edit { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
+  .ro select.field, .ro input.field, .ro textarea.input { background: none !important; border-color: transparent; box-shadow: none; color: var(--ink); opacity: 1; cursor: default; resize: none; } .ro ::placeholder { color: transparent; }
+  .ro .btn, .ro .res input[type=checkbox], .ro input[type=search] { visibility: hidden; } .ro label.check { cursor: default; }
   .note-box2 { padding: 10px 12px; border-radius: 8px; background: var(--paper-2); color: var(--ink-2); font-size: 13.5px; line-height: 1.5; }
-  @media (max-width: 760px) { .kv2 { grid-template-columns: 1fr; } }
   .soon { border: 1px dashed var(--line); border-radius: 10px; padding: 18px; color: var(--ink-3); font-size: 14px; }
   @media (max-width: 900px) { .wiz { grid-template-columns: 1fr; } }
   .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
@@ -853,7 +854,7 @@
   #log .ev-bd { padding-left: calc(14px + 112px + 12px); }
   .vhead { display: flex; align-items: center; gap: 10px; } .vhead h3 { margin: 0; font: 600 18px var(--sans); color: var(--ink); } .vhead .right { margin-left: auto; display: flex; gap: 6px; }
   .form-wrap .vhead { padding: 9px 0; min-height: 48px; }
-  .vhead .copy { width: 30px; height: 30px; margin: 0; } .vhead .copy.del:hover { color: var(--danger); }
+  .vhead .copy { width: 30px; height: 30px; margin: 0; } .vhead .copy.del:hover { color: var(--danger); } .vhead .copy.armed { width: auto; padding: 0 10px; font: 500 13px var(--sans); color: var(--danger); border-color: var(--danger); }
   .ro { font-size: 14px; color: var(--ink-2); line-height: 1.5; }
   .fgrid > span { font-size: 14px; }
   .qh label.check input:disabled + .sw { opacity: .8; }
@@ -1152,6 +1153,10 @@ async function copyText(b, text) {
 const ICON_SHIELD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6l-8-3z"/><path d="m9 12 2 2 4-4"/></svg>';
 const sel = (attrs, opts, cur) => `<select class="field" ${attrs}>${opts.map(([v, t]) => `<option value="${v}"${v === cur ? " selected" : ""}>${t}</option>`).join("")}</select>`;
 const ACTIONS = [["BLOCK", "Block"], ["DETECT", "Detect"]];
+// The action of one side (input or output), with Off as an option. setSide() writes the choice back.
+const sideSel = (attrs, x, acts) => sel(attrs, [...acts, ["OFF", "Off"]], x.enabled ? x.action : "OFF");
+const setSide = (x, v) => { x.enabled = v !== "OFF"; if (x.enabled) x.action = v; };
+const ioRows = (x, attr, acts, name = "") => `<div class="io2">${[["input", "Input"], ["output", "Output"]].map(([k, t]) => `<span>${t}</span>${sideSel(`${attr}="${k}" aria-label="${name}${t} action"`, x[k], acts)}`).join("")}</div>`;
 const PII_ACTIONS = [["BLOCK", "Block"], ["MASK", "Mask"], ["DETECT", "Detect"]];
 const STRENGTHS = [["NONE", "None"], ["LOW", "Low"], ["MEDIUM", "Medium"], ["HIGH", "High"]];
 const LEVEL = { NONE: "None", LOW: "Low", MEDIUM: "Medium", HIGH: "High" };
@@ -1204,6 +1209,7 @@ function renderView() {   // a saved guardrail, read only: every step, each with
     <div class="vhead"><h3>${esc(g.name)}</h3><span class="right">
       <button type="button" class="copy del" data-act="delete" title="Delete this guardrail" aria-label="Delete ${esc(g.name)}">${ICON_DEL}</button></span></div>
     ${reviewHtml(G.toAdvanced(g), "data-vstep")}</div>`;
+  document.querySelectorAll("#grForm textarea.input").forEach(t => fit(t, 200));
 }
 function renderForm() {
   if (form.uid) return renderView();   // a saved guardrail; the fields below are Quick create
@@ -1243,6 +1249,7 @@ function renderForm() {
 function renderDetails() {
   const f = !!form, w = typeof wiz !== "undefined" && !!wiz;
   $("grHead").hidden = f || w; $("grList").hidden = f || w; $("grFind").hidden = f || w; $("grForm").hidden = !f; $("grWiz").hidden = !w;
+  if (!f) $("grForm").innerHTML = ""; if (!w) $("grWiz").innerHTML = "";   // the two use the same ids
   if (w) renderWizard(); else if (f) renderForm(); else renderList();
 }
 
@@ -1263,23 +1270,32 @@ function renderList() {
 $("grQ").oninput = () => renderList();
 $("actMenu").innerHTML = `<button type="button" role="menuitem" data-act-use>${ICON_SHIELD}<span>Use in Chat</span></button><button type="button" role="menuitem" data-act-edit>${ICON_EDIT}<span>Edit</span></button>`
   + `<button type="button" role="menuitem" data-act-dup>${ICON_COPY}<span>Duplicate</span></button><div class="sep"></div><button type="button" role="menuitem" class="danger-item" data-act-del>${ICON_DEL}<span>Delete</span></button>`;
-function openAct(open) { $("actMenu").hidden = !open; $("actBtn").setAttribute("aria-expanded", open); }
+// Delete a guardrail: two clicks, as on the Evaluation page. The first click asks to confirm, for 5 seconds.
+function confirmDelete(btn) {
+  if (btn.dataset.armed === "1") return true;
+  const label = btn.querySelector("span"), was = btn.innerHTML;
+  btn.dataset.armed = "1"; btn.classList.add("armed"); (label || btn).textContent = "Confirm delete";
+  btn._reset = () => { clearTimeout(btn._t); btn.dataset.armed = ""; btn.classList.remove("armed"); btn.innerHTML = was; btn._reset = null; };
+  btn._t = setTimeout(() => btn._reset?.(), 5000);
+  return false;
+}
+function deleteGuardrail(uid) { GR = GR.filter(x => x.uid !== uid); if (S.inUse === uid) useGuardrail(""); picked = null; save(); renderChatRows(); }
+function openAct(open) { $("actMenu").querySelector("[data-act-del]")?._reset?.(); $("actMenu").hidden = !open; $("actBtn").setAttribute("aria-expanded", open); }
 $("actBtn").onclick = e => { e.stopPropagation(); openAct($("actMenu").hidden); };
 document.addEventListener("click", e => { if (!$("actMenu").hidden && !e.target.closest(".act-wrap")) openAct(false); });
 $("actMenu").onclick = e => {
-  const g = byUid(picked); openAct(false); if (!g) return;
+  const g = byUid(picked), del = e.target.closest("[data-act-del]"); if (g && del && !confirmDelete(del)) return;
+  openAct(false); if (!g) return;
   if (e.target.closest("[data-act-use]")) { useGuardrail(g.uid); renderList(); renderChatRows(); }
   else if (e.target.closest("[data-act-edit]")) openForm(g, g.uid, g.name);
   else if (e.target.closest("[data-act-dup]")) { const c = JSON.parse(JSON.stringify(g)); c.uid = newId(); c.name = uniqueName(`${g.name}-copy`); delete c.created; openWizard(c, 1); wiz.uid = null; }
-  else if (e.target.closest("[data-act-del]")) {
-    GR = GR.filter(x => x !== g); picked = null; if (S.inUse === g.uid) useGuardrail("");
-    save(); renderList(); renderChatRows();
-  }
+  else if (del) { deleteGuardrail(g.uid); renderList(); }
 };
 
 // Edits in the form change the draft. Typing does not render again (the cursor stays); the rest does.
 const pane = $("pane-details");
 pane.addEventListener("input", e => {
+  if (e.target.hasAttribute("data-find")) { const q = e.target.value.trim().toLowerCase(); for (const r of e.target.closest(".fcard").querySelectorAll("tbody tr")) r.hidden = !r.textContent.toLowerCase().includes(q); return; }
   if (!form) return;
   const t = e.target, g = form.draft;
   if (t.dataset.tp != null) { const tp = g.deniedTopics.topics[+t.dataset.tp], k = t.dataset.k; tp[k] = k === "examples" ? lines(t.value).slice(0, 5).map(x => x.slice(0, 100)) : t.value; }
@@ -1306,10 +1322,9 @@ pane.addEventListener("click", e => {
   const hit = q => e.target.closest(q);
   if (form) {
     const g = form.draft;
+    if (form.uid && itemHit(e)) return openItem(itemHit(e));
     if (hit("[data-vstep]")) return openSection(byUid(form.uid), +hit("[data-vstep]").dataset.vstep);
-    if (hit('[data-act="delete"]')) {
-      GR = GR.filter(x => x.uid !== form.uid); if (S.inUse === form.uid) useGuardrail(""); picked = null; save(); renderChatRows(); return closeForm();
-    }
+    if (hit('[data-act="delete"]')) { if (confirmDelete(hit('[data-act="delete"]'))) { deleteGuardrail(form.uid); closeForm(); } return; }
     if (hit('[data-act="back"]')) return closeForm();
     if (hit('[data-act="save"]')) return saveForm();
     if (hit("[data-tpl]")) return applyTpl(hit("[data-tpl]").dataset.tpl);
@@ -1791,14 +1806,12 @@ function wizStep1(d) {
   const same = d.blockedSame ?? (!d.blockedOutput || d.blockedOutput === d.blockedInput);
   return `<h3>Provide guardrail details</h3>
     <div class="fcard"><h4>Guardrail details</h4>
-      <div class="frow2"><label for="wName">Name</label><input id="wName" class="field" data-w="name" value="${esc(d.name)}" maxlength="50" placeholder="Enter name" spellcheck="false" autocomplete="off">
-        <span class="hint-s">Valid characters are a-z, A-Z, 0-9, _ (underscore) and - (hyphen). The name can have up to 50 characters.</span></div>
-      <div class="frow2"><label for="wDesc">Description <span class="hint-s">· optional</span></label><textarea id="wDesc" class="input" rows="2" data-w="description" maxlength="200" placeholder="Enter description">${esc(d.description)}</textarea>
-        <span class="hint-s">The description can have up to 200 characters.</span></div>
-      <div class="frow2"><label for="wBlkIn">Messaging for blocked prompts</label><span class="hint-s">The message to show when the guardrail blocks your message.</span>
-        <textarea id="wBlkIn" class="input" rows="2" data-w="blockedInput" maxlength="500">${esc(d.blockedInput)}</textarea><span class="hint-s">The message can have up to 500 characters.</span>
+      <div class="frow2"><label for="wName">Name</label><input id="wName" class="field" data-w="name" value="${esc(d.name)}" maxlength="50" placeholder="Enter name" spellcheck="false" autocomplete="off"></div>
+      <div class="frow2"><label for="wDesc">Description <span class="hint-s">· optional</span></label><textarea id="wDesc" class="input" rows="2" data-w="description" maxlength="200" placeholder="Enter description">${esc(d.description)}</textarea></div>
+      <div class="frow2"><label for="wBlkIn">Messaging for blocked prompts</label>
+        <textarea id="wBlkIn" class="input" rows="2" data-w="blockedInput" maxlength="500">${esc(d.blockedInput)}</textarea>
         <label class="check"><input type="checkbox" data-w-same${same ? " checked" : ""}> Apply the same blocked message for responses</label></div>
-      ${same ? "" : `<div class="frow2"><label for="wBlkOut">Messaging for blocked responses</label><span class="hint-s">The message to show when the guardrail blocks the chatbot's answer.</span>
+      ${same ? "" : `<div class="frow2"><label for="wBlkOut">Messaging for blocked responses</label>
         <textarea id="wBlkOut" class="input" rows="2" data-w="blockedOutput" maxlength="500">${esc(d.blockedOutput)}</textarea></div>`}
     </div>`;
 }
@@ -1813,124 +1826,129 @@ function cfSync(c) {
   c.enabled = !!(c.harmful || c.attack);
 }
 const swLabel = (attrs, on, label) => `<label class="check on"><input type="checkbox" role="switch" ${attrs}${on ? " checked" : ""}><span class="sw"></span> ${label}</label>`;
+const thrTip = () => tipSpan("Threshold", "Threshold", "How sure the decision model must be before the filter acts.\nHigh|Acts even at a low confidence: blocks the most.\nMedium|Acts at a medium confidence or higher.\nLow|Acts only at a high confidence.\nNone|The category is off.");
 function cfTable(c, side) {
-  return `<div class="fgrid"><span class="th">Category</span><span class="th">Action</span><span class="th">Threshold</span>`
+  return `<div class="fgrid"><span class="th">Category</span><span class="th">Action</span><span class="th">${thrTip()}</span>`
     + G.CATEGORIES.map(k => `<span>${G.CATEGORY_NAME[k]}</span>${sel(`data-wcf="${k}" data-side="${side}" data-k="action" aria-label="${G.CATEGORY_NAME[k]} action, ${side}"`, ACTIONS, c[k][side].action)}${sel(`data-wcf="${k}" data-side="${side}" data-k="strength" aria-label="${G.CATEGORY_NAME[k]} threshold, ${side}"`, STRENGTHS, c[k][side].strength)}`).join("") + `</div>`;
 }
 function wizStep2(d) {
   const c = d.contentFilters, pa = c.PROMPT_ATTACK.input;
   return `<h3>Configure content filters - <i>optional</i></h3>
-    <p class="lede2">Content filters find harmful content in your message and in the chatbot's answer. The decision model answers one yes/no question per category, and the threshold decides what its answer blocks.</p>
-    <div class="fcard"><h4>Harmful categories</h4><p class="sub2">Find and block harmful messages and answers. A higher threshold blocks more: High blocks even a low confidence, Low blocks only a high one, None turns the category off.</p>
+    <p class="lede2">Find harmful content in your message and in the chatbot's answer. The decision model answers one yes/no question for each category.</p>
+    <div class="fcard"><h4>Harmful categories</h4>
       ${swLabel('data-wsw="harmful"', c.harmful, "Configure harmful categories filters")}
       ${c.harmful ? `<div class="frow2"><span class="lb">Filters for prompts</span>${cfTable(c, "input")}</div>
         <label class="check"><input type="checkbox" data-wsw="sameResp"${c.sameResp ? " checked" : ""}> Use the same harmful categories filters for responses</label>
         ${c.sameResp ? "" : `<div class="frow2"><span class="lb">Filters for responses</span>${cfTable(c, "output")}</div>`}` : ""}</div>
-    <div class="fcard"><h4>Prompt attacks</h4><p class="sub2">Find and block messages that try to override the chatbot's instructions: jailbreaks, prompt injection and attempts to reveal the system prompt. Checked on your message only.</p>
+    <div class="fcard"><h4>Prompt attacks</h4><p class="sub2">Find messages that try to override the chatbot's instructions, such as a jailbreak. Only the input is checked.</p>
       ${swLabel('data-wsw="attack"', c.attack, "Configure prompt attacks filter")}
-      ${c.attack ? `<div class="fgrid"><span class="th">Category</span><span class="th">Action</span><span class="th">Threshold</span><span>Prompt attack</span>${sel('data-wcf="PROMPT_ATTACK" data-side="input" data-k="action" aria-label="Prompt attack action"', ACTIONS, pa.action)}${sel('data-wcf="PROMPT_ATTACK" data-side="input" data-k="strength" aria-label="Prompt attack threshold"', STRENGTHS, pa.strength)}</div>` : ""}</div>`;
+      ${c.attack ? `<div class="fgrid"><span class="th">Category</span><span class="th">Action</span><span class="th">${thrTip()}</span><span>Prompt attack</span>${sel('data-wcf="PROMPT_ATTACK" data-side="input" data-k="action" aria-label="Prompt attack action"', ACTIONS, pa.action)}${sel('data-wcf="PROMPT_ATTACK" data-side="input" data-k="strength" aria-label="Prompt attack threshold"', STRENGTHS, pa.strength)}</div>` : ""}</div>`;
 }
 
-// Step 3: denied topics in a table; Add denied topic and Edit open a dialog.
+// Steps 3 and 5: lists of items. A click on a row opens its dialog; Save there keeps the change (in the wizard: in the draft).
 const TOPIC_NAME = /^[A-Za-z0-9_\- !?.]{1,100}$/;
-const LVa = a => a === "DETECT" ? "Detect" : "Block";
-function wizStep3(d) {
-  const t = d.deniedTopics.topics, q = (wiz.find || "").toLowerCase(), sel = wiz.sel || (wiz.sel = new Set());
-  const rows = t.map((x, i) => [x, i]).filter(([x]) => !q || x.name.toLowerCase().includes(q) || x.definition.toLowerCase().includes(q));
-  const side = (x, k) => { const s = G.side(x, k); return s.enabled ? LVa(s.action) : "Off"; };
-  return `<h3>Add denied topics - <i>optional</i></h3>
-    <p class="lede2">Add up to 30 denied topics to block messages or answers about the topic. The decision model reads the definition and the sample phrases, and judges the meaning, not the exact words.</p>
-    <div class="fcard wtbl"><div class="wtbl-head"><h4>Denied topics (${t.length})</h4>
-        <button type="button" class="btn ghost" data-wt="edit"${sel.size === 1 ? "" : " disabled"}>Edit</button><button type="button" class="btn ghost" data-wt="delete"${sel.size ? "" : " disabled"}>Delete</button>
-        <button type="button" class="btn ghost" data-wt="add"${t.length >= 30 ? " disabled" : ""}>Add denied topic</button></div>
-      ${t.length ? `<input class="field" data-wfind type="search" placeholder="Find topics" value="${esc(wiz.find || "")}" aria-label="Find topics" style="max-width:420px;height:34px;font-size:13.5px">
-      <div class="tbl-wrap"><table class="res"><thead><tr><th style="width:34px"></th><th>Name</th><th>Definition</th><th>Sample phrases</th><th>Input action</th><th>Output action</th><th>Status</th></tr></thead><tbody>
-        ${rows.map(([x, i]) => `<tr><td><input type="checkbox" data-wsel="${i}"${sel.has(i) ? " checked" : ""} aria-label="Select ${esc(x.name)}"></td><td class="nw">${esc(x.name)}</td><td>${esc(x.definition)}</td>
-          <td>${(x.examples || []).length ? esc(x.examples.join(" · ")) : "—"}</td><td class="nw">${side(x, "INPUT")}</td><td class="nw">${side(x, "OUTPUT")}</td>
-          <td class="nw">${G.side(x, "INPUT").enabled || G.side(x, "OUTPUT").enabled ? '<span class="badge blue">Enabled</span>' : '<span class="badge">Disabled</span>'}</td></tr>`).join("")}
-      </tbody></table></div>` : `<div class="wempty"><b>No denied topics added</b><button type="button" class="btn ghost" data-wt="add">Add denied topic</button></div>`}</div>`;
+const CHEV = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+function findBox(n, ph) { return n > 10 ? `<input class="field" data-find type="search" placeholder="${ph}" aria-label="${ph}" style="max-width:420px;height:34px;font-size:13.5px">` : ""; }
+function itemTable(kind, head, list, cells, name) {
+  return `<div class="tbl-wrap"><table class="res items"><thead><tr>${head.map(h => `<th>${h}</th>`).join("")}<th class="go"><span class="sr">Edit</span></th></tr></thead><tbody>
+    ${list.map((x, i) => `<tr data-row="${kind}" data-i="${i}">${cells(x).map(c => `<td>${c}</td>`).join("")}<td class="go"><button type="button" aria-label="Edit ${esc(name(x))}">${CHEV}</button></td></tr>`).join("")}</tbody></table></div>`;
 }
+function wizStep3(d) {
+  const t = d.deniedTopics.topics;
+  return `<h3>Add denied topics - <i>optional</i></h3>
+    <p class="lede2">Block messages and answers about a topic. The decision model uses the definition and the sample phrases to judge the meaning.</p>
+    <div class="fcard wtbl"><div class="wtbl-head"><h4>Denied topics (${t.length})</h4><button type="button" class="btn ghost" data-add="topic"${t.length >= 30 ? " disabled" : ""}>Add denied topic</button></div>
+      ${t.length ? findBox(t.length, "Find topics") + itemTable("topic", ["Name", "Definition", "Sample phrases", "Input action", "Output action"], t,
+        x => [esc(x.name), esc(x.definition), (x.examples || []).length ? esc(x.examples.join(" · ")) : "—", sideTxt(x, "INPUT"), sideTxt(x, "OUTPUT")], x => x.name)
+        : `<div class="wempty"><b>No denied topics added</b></div>`}</div>`;
+}
+// ---- The item dialog. On the page of a saved guardrail (wiz.direct), Save stores the change at once.
+const itemList = kind => kind === "topic" ? wiz.draft.deniedTopics.topics : kind === "pii" ? wiz.draft.pii.types : (wiz.draft.pii.regex ||= []);
+function openItem(el) {   // el: a row, or an Add button
+  const kind = el.dataset.row || el.dataset.add, i = el.dataset.row ? +el.dataset.i : null;
+  if (!wiz) wiz = { draft: G.toAdvanced(byUid(form.uid)), uid: form.uid, error: "", seen: new Set(), direct: true };
+  kind === "topic" ? openTopicDlg(i) : kind === "pii" ? openPiiDlg(i) : openRegexDlg(i);
+}
+const itemHit = e => { const el = e.target.closest("[data-row], [data-add]"); return el && !el.closest(".ro") ? el : null; };
+function itemDone() {
+  const w = wiz; dlg = null; $("grDlg").close();
+  if (!w.direct) return renderWizard();
+  const d = w.draft, y = scrollY; d.updated = Date.now(); GR[GR.findIndex(x => x.uid === w.uid)] = d; save();
+  wiz = null; openForm(d, d.uid, d.name); scrollTo(0, y); renderChatRows();
+}
+const dlgFoot = add => `<div class="dlg-ft">${dlg.i == null ? "" : '<button type="button" class="btn ghost warn" data-dlg="delete">Delete</button>'}<span class="error">${esc(dlg.err)}</span>
+  <button type="button" class="btn ghost" data-dlg="close">Cancel</button><button type="button" class="btn" data-dlg="confirm">${dlg.i == null ? add : "Save"}</button></div>`;
 // The dialog: one topic. dlg = { i: index or null (new), t: the draft topic, err }
 let dlg = null;
 function openTopicDlg(i) {
   const src = i == null ? { name: "", definition: "", examples: [], input: { enabled: true, action: "BLOCK" }, output: { enabled: true, action: "BLOCK" } } : wiz.draft.deniedTopics.topics[i];
   const t = JSON.parse(JSON.stringify(src)); t.input ||= { enabled: true, action: t.action || "BLOCK" }; t.output ||= { enabled: true, action: t.action || "BLOCK" };
   dlg = { kind: "topic", i, t, err: "", phrases: (t.examples || []).length > 0 }; renderDlg(); $("grDlg").showModal();
+  $("grDlg").querySelectorAll("textarea.input").forEach(x => fit(x, 200));   // the height is known only when the dialog is open
   $("grDlg").querySelector("input")?.focus();
 }
 function topicDlgHtml() {
-  const t = dlg.t, io = (k, title, what) => `<div class="ioc"><h5>${title}</h5><label class="check"><input type="checkbox" data-dio="${k}"${t[k].enabled ? " checked" : ""}> Enable</label>
-      <span class="lb" style="font:600 13px var(--sans)">${title} action</span><span class="hint-s">${what}</span>${sel(`data-dact="${k}" aria-label="${title} action"${t[k].enabled ? "" : " disabled"}`, ACTIONS, t[k].action)}</div>`;
+  const t = dlg.t;
   return `<div class="dlg-hd"><h3 id="dlgTitle">${dlg.i == null ? "Add denied topic" : "Edit denied topic"}</h3><button type="button" class="x" data-dlg="close" aria-label="Close">×</button></div>
     <div class="dlg-bd">
-      <div class="frow2"><label for="dName">Name</label><input id="dName" class="field" data-dt="name" value="${esc(t.name)}" maxlength="100" placeholder="Enter name" autocomplete="off">
-        <span class="hint-s">Valid characters are a-z, A-Z, 0-9, underscore (_), hyphen (-), space, exclamation point (!), question mark (?) and period (.). The name can have up to 100 characters.</span></div>
-      <div class="frow2"><label for="dDef">Definition</label><span class="hint-s">A clear definition of what the topic covers. Avoid starting with "don't".</span>
-        <textarea id="dDef" class="input" rows="3" data-dt="definition" maxlength="200" placeholder="Example: Investment advice refers to inquiries, guidance or recommendations about managing or allocating funds or assets to generate returns.">${esc(t.definition)}</textarea>
-        <span class="hint-s">The definition can have up to 200 characters.</span></div>
-      ${io("input", "Input", "What the guardrail does with your message before it reaches the chatbot.")}
-      ${io("output", "Output", "What the guardrail does with the chatbot's answer before you see it.")}
+      <div class="frow2"><label for="dName">Name</label><input id="dName" class="field" data-dt="name" value="${esc(t.name)}" maxlength="100" placeholder="Enter name" autocomplete="off"></div>
+      <div class="frow2"><label for="dDef">Definition</label>
+        <textarea id="dDef" class="input" rows="3" data-dt="definition" maxlength="200" placeholder="Example: Investment advice refers to inquiries, guidance or recommendations about managing or allocating funds or assets to generate returns.">${esc(t.definition)}</textarea></div>
+      ${ioRows(t, "data-dact", ACTIONS)}
       <div class="qrow${dlg.phrases ? " open" : ""}" style="border-top:0"><div class="qh"><button type="button" data-dlg="phrases" aria-expanded="${dlg.phrases}"><span class="chev"></span>Add sample phrases <span class="cnt">· optional</span></button></div>
-        ${dlg.phrases ? `<div class="qb"><span class="hint-s">Phrases that refer to the topic, as a message or as an answer. Up to 5 phrases, 100 characters each.</span>
+        ${dlg.phrases ? `<div class="qb">
           ${(t.examples || []).map((x, j) => `<div class="phr"><input class="field" data-dph="${j}" value="${esc(x)}" maxlength="100" placeholder="Example: Where should I invest my money?" aria-label="Sample phrase ${j + 1}"><button type="button" class="rm" data-drm="${j}" aria-label="Remove phrase ${j + 1}">${ICON_DEL}</button></div>`).join("")}
           <div><button type="button" class="btn ghost small" data-dlg="addphrase"${(t.examples || []).length >= 5 ? " disabled" : ""}>Add phrase</button></div></div>` : ""}</div>
     </div>
-    <div class="dlg-ft"><span class="error">${esc(dlg.err)}</span><button type="button" class="btn ghost" data-dlg="close">Cancel</button><button type="button" class="btn" data-dlg="confirm">Confirm</button></div>`;
+    ${dlgFoot("Add topic")}`;
 }
 function renderDlg() { if (!dlg) return; $("grDlg").innerHTML = dlg.kind === "topic" ? topicDlgHtml() : dlg.kind === "pii" ? piiDlgHtml() : regexDlgHtml(); $("grDlg").querySelectorAll("textarea.input").forEach(x => fit(x, 200)); }
 function confirmTopic() {
   const t = dlg.t, list = wiz.draft.deniedTopics.topics;
   t.name = t.name.trim(); t.definition = t.definition.trim(); t.examples = (t.examples || []).map(x => x.trim()).filter(Boolean).slice(0, 5);
-  const err = !TOPIC_NAME.test(t.name) ? "Enter a name with the valid characters, up to 100." : list.some((x, j) => x.name === t.name && j !== dlg.i) ? `A topic with the name ${t.name} exists.`
+  const err = !TOPIC_NAME.test(t.name) ? "Enter a name. Use only letters, numbers, spaces and _ - ! ? ." : list.some((x, j) => x.name === t.name && j !== dlg.i) ? `A topic with the name ${t.name} exists.`
     : !t.definition ? "Enter a definition." : "";
   if (err) { dlg.err = err; return renderDlg(); }
   delete t.action;
   if (dlg.i == null) list.push(t); else list[dlg.i] = t;
-  dlg = null; $("grDlg").close(); wiz.sel = new Set(); renderWizard();
+  itemDone();
 }
 $("grDlg").addEventListener("input", e => { const x = e.target; if (!dlg) return;
   if (x.dataset.dt) dlg.t[x.dataset.dt] = x.value; else if (x.dataset.dph != null) dlg.t.examples[+x.dataset.dph] = x.value;
-  if (x.dataset.dt === "pattern") { let m = ""; try { if (x.value) new RegExp(x.value, "u"); } catch (er) { m = er.message; } $("grDlg").querySelector("[data-rxmsg]").innerHTML = m ? `<span class="warn">${esc(m)}</span>` : "JavaScript regular expression, strict mode (u). Each match counts."; }
+  if (x.dataset.dt === "pattern") { let m = ""; try { if (x.value) new RegExp(x.value, "u"); } catch (er) { m = er.message; } $("grDlg").querySelector("[data-rxmsg]").innerHTML = m ? `<span class="warn">${esc(m)}</span>` : ""; }
   if (x.tagName === "TEXTAREA") fit(x, 200); });
 $("grDlg").addEventListener("change", e => { const x = e.target; if (!dlg) return;
-  if (x.dataset.dio) { dlg.t[x.dataset.dio].enabled = x.checked; renderDlg(); } else if (x.dataset.dact) dlg.t[x.dataset.dact].action = x.value; });
+  if (x.dataset.dact) setSide(dlg.t[x.dataset.dact], x.value); });
 $("grDlg").addEventListener("click", e => { if (!dlg) return; const a = e.target.closest("[data-dlg]")?.dataset.dlg, rm = e.target.closest("[data-drm]");
-  if (a === "close") { dlg = null; $("grDlg").close(); }
+  if (a === "close") $("grDlg").close();
+  else if (a === "delete") { if (confirmDelete(e.target.closest("[data-dlg]"))) { itemList(dlg.kind).splice(dlg.i, 1); itemDone(); } }
   else if (a === "confirm") dlg.kind === "topic" ? confirmTopic() : dlg.kind === "pii" ? confirmPii() : confirmRegex();
   else if (a === "phrases") { dlg.phrases = !dlg.phrases; if (dlg.phrases && !(dlg.t.examples || []).length) dlg.t.examples = [""]; renderDlg(); }
   else if (a === "addphrase") { (dlg.t.examples ||= []).push(""); renderDlg(); $("grDlg").querySelector(`[data-dph="${dlg.t.examples.length - 1}"]`)?.focus(); }
   else if (rm) { dlg.t.examples.splice(+rm.dataset.drm, 1); renderDlg(); } });
-$("grDlg").addEventListener("close", () => { dlg = null; });
+$("grDlg").addEventListener("close", () => { if ($("grDlg").open) return; dlg = null; if (wiz?.direct) wiz = null; });
 
 // Step 4: word filters. The profanity list with its input and output rule; your words in a table (manual or from a file).
 const WORD_OK = w => w.length <= 100 && w.split(/\s+/).filter(Boolean).length >= 1 && w.split(/\s+/).filter(Boolean).length <= 3;
 const newWord = text => ({ text, input: { enabled: true, action: "BLOCK" }, output: { enabled: true, action: "BLOCK" } });
 function wizStep4(d) {
   const w = d.wordFilters, r = w.profanityRule, q = (wiz.wfind || "").toLowerCase(), wsel = wiz.wsel || (wiz.wsel = new Set());
-  const io = (k, title, what) => `<div class="ioc"><h5>${title}</h5><label class="check"><input type="checkbox" data-wpr="${k}"${r[k].enabled ? " checked" : ""}${w.profanity ? "" : " disabled"}> Enable</label>
-    <span class="lb" style="font:600 13px var(--sans)">${title} action</span><span class="hint-s">${what}</span>${sel(`data-wpra="${k}" aria-label="Profanity ${title.toLowerCase()} action"${w.profanity && r[k].enabled ? "" : " disabled"}`, ACTIONS, r[k].action)}</div>`;
   const rows = w.words.map((x, i) => [x, i]).filter(([x]) => !q || x.text.toLowerCase().includes(q));
   return `<h3>Add word filters - <i>optional</i></h3>
-    <p class="lede2">Block certain words and phrases in your messages and in the chatbot's answers. Code checks them: whole words and phrases, not case-sensitive.</p>
+    <p class="lede2">Block words and phrases in your messages and in the chatbot's answers. Code finds whole words, in upper or lower case.</p>
     <div class="fcard"><h4>Profanity filter</h4>
       <label class="check"><input type="checkbox" data-wprof${w.profanity ? " checked" : ""}> Filter profanity</label>
-      <span class="hint-s" style="margin-top:-8px">Block profane words in messages and answers, from a small built-in list.</span>
-      ${io("input", "Input", "What the guardrail does with your message before it reaches the chatbot.")}${io("output", "Output", "What the guardrail does with the chatbot's answer before you see it.")}</div>
-    <div class="fcard"><h4>Add custom words and phrases</h4><p class="sub2">Up to 10,000 words or phrases (3 words and 100 characters at most each). A blocked message shows when a message or an answer contains one.</p>
-      <label class="check"><input type="radio" name="wsrc" data-wsrc="manual"${wiz.wsrc !== "file" ? " checked" : ""}> Add words and phrases manually</label>
-      <label class="check"><input type="radio" name="wsrc" data-wsrc="file"${wiz.wsrc === "file" ? " checked" : ""}> Upload from a local file</label>
-      ${wiz.wsrc === "file" ? `<div class="frow2"><label class="btn ghost small" style="justify-self:start;cursor:pointer">Choose a .txt or .csv file<input type="file" accept=".txt,.csv" data-wfile hidden></label><span class="hint-s">One word or phrase per line, or separated by commas. They are added to the table below.</span></div>` : ""}
-      ${wiz.wmsg ? `<span class="hint-s">${esc(wiz.wmsg)}</span>` : ""}</div>
-    <div class="fcard wtbl"><div class="wtbl-head"><h4>View and edit words and phrases (${w.words.length})</h4>
-        <button type="button" class="btn ghost" data-ww="delete"${wsel.size ? "" : " disabled"}>Delete</button><button type="button" class="btn ghost" data-ww="add">Add</button></div>
-      ${w.words.length ? `<input class="field" data-wwfind type="search" placeholder="Find words and phrases" value="${esc(wiz.wfind || "")}" aria-label="Find words and phrases" style="max-width:420px;height:34px;font-size:13.5px">
-      <div class="tbl-wrap"><table class="res"><thead><tr><th style="width:34px"></th><th>Word or phrase</th><th>Enable input</th><th>Input action</th><th>Enable output</th><th>Output action</th><th>Status</th></tr></thead><tbody>
+      ${w.profanity ? ioRows(r, "data-wpra", ACTIONS, "Profanity ") : ""}</div>
+    <div class="fcard wtbl"><div class="wtbl-head"><h4>Words and phrases (${w.words.length})</h4>
+        <button type="button" class="btn ghost" data-ww="delete"${wsel.size ? "" : " disabled"}>Delete</button>
+        <label class="btn ghost" style="cursor:pointer" title="A .txt or .csv file: one word or phrase per line, or separated by commas">Upload file<input type="file" accept=".txt,.csv" data-wfile hidden></label><button type="button" class="btn ghost" data-ww="add">Add word or phrase</button></div>
+      ${wiz.wmsg ? `<span class="hint-s">${esc(wiz.wmsg)}</span>` : ""}
+      ${w.words.length ? `${w.words.length > 10 ? `<input class="field" data-wwfind type="search" placeholder="Find words and phrases" value="${esc(wiz.wfind || "")}" aria-label="Find words and phrases" style="max-width:420px;height:34px;font-size:13.5px">` : ""}
+      <div class="tbl-wrap"><table class="res"><thead><tr><th style="width:34px"></th><th>Word or phrase</th><th>Input action</th><th>Output action</th></tr></thead><tbody>
         ${rows.map(([x, i]) => `<tr><td><input type="checkbox" data-wwsel="${i}"${wsel.has(i) ? " checked" : ""} aria-label="Select ${esc(x.text || "new word")}"></td>
           <td>${x.text && wiz.wedit !== i ? esc(x.text) : `<input class="field" data-wwtext="${i}" value="${esc(x.text)}" maxlength="100" placeholder="Word or phrase" style="height:32px;font-size:13.5px;min-width:180px">`}</td>
-          <td><input type="checkbox" data-wwio="${i}" data-k="input"${x.input.enabled ? " checked" : ""} aria-label="Enable input"></td><td>${sel(`data-wwa="${i}" data-k="input" aria-label="Input action"${x.input.enabled ? "" : " disabled"}`, ACTIONS, x.input.action)}</td>
-          <td><input type="checkbox" data-wwio="${i}" data-k="output"${x.output.enabled ? " checked" : ""} aria-label="Enable output"></td><td>${sel(`data-wwa="${i}" data-k="output" aria-label="Output action"${x.output.enabled ? "" : " disabled"}`, ACTIONS, x.output.action)}</td>
-          <td class="nw">${x.input.enabled || x.output.enabled ? '<span class="badge blue">Enabled</span>' : '<span class="badge">Disabled</span>'}</td></tr>`).join("")}
-      </tbody></table></div>` : `<div class="wempty"><b>No words or phrases added</b><span>Upload from a file, or add them one by one.</span><button type="button" class="btn ghost" data-ww="add">Add a word or phrase</button></div>`}</div>`;
+          <td>${sideSel(`data-wwa="${i}" data-k="input" aria-label="Input action"`, x.input, ACTIONS)}</td><td>${sideSel(`data-wwa="${i}" data-k="output" aria-label="Output action"`, x.output, ACTIONS)}</td></tr>`).join("")}
+      </tbody></table></div>` : `<div class="wempty"><b>No words or phrases added</b></div>`}</div>`;
 }
 function addWords(list) {
   const w = wiz.draft.wordFilters, have = new Set(w.words.map(x => x.text.toLowerCase()));
@@ -1942,33 +1960,21 @@ function addWords(list) {
 // Step 5: PII types (Presidio) and regex patterns (code), each in a table with an Add/Edit dialog.
 const LVp = a => a === "MASK" ? "Mask" : a === "DETECT" ? "Detect" : "Block";
 const REGEX_NAME = /^[A-Za-z0-9_-]{1,100}$/;
-function findBox(key, ph) { return `<input class="field" data-ffind="${key}" type="search" placeholder="${ph}" value="${esc(wiz[key] || "")}" aria-label="${ph}" style="max-width:420px;height:34px;font-size:13.5px">`; }
 const sideTxt = (x, k) => { const s = G.side(x, k); return s.enabled ? LVp(s.action) : "Off"; };
 function wizStep5(d) {
-  const types = d.pii.types, rx = d.pii.regex || (d.pii.regex = []), psel = wiz.psel || (wiz.psel = new Set()), rsel = wiz.rsel || (wiz.rsel = new Set());
-  const pq = (wiz.pfind || "").toLowerCase(), rq = (wiz.rfind || "").toLowerCase();
-  const prow = types.map((x, i) => [x, i]).filter(([x]) => !pq || G.piiName(x.type).toLowerCase().includes(pq));
-  const rrow = rx.map((x, i) => [x, i]).filter(([x]) => !rq || x.name.toLowerCase().includes(rq) || x.pattern.toLowerCase().includes(rq));
+  const types = d.pii.types, rx = d.pii.regex || [], io = x => [sideTxt(x, "INPUT"), sideTxt(x, "OUTPUT")];
   return `<h3>Add sensitive information filters - <i>optional</i></h3>
-    <p class="lede2">Handle data related to privacy. Presidio finds the PII types on this machine, before the chatbot sees them; code checks your regex patterns. Mask replaces the item with its type or pattern name, such as {EMAIL}.</p>
+    <p class="lede2">Presidio finds the PII types on this machine, before the chatbot sees them. Mask replaces an item with its type, such as {EMAIL}.</p>
     ${PII.installed === false ? `<span class="error">${esc(PII.error?.message || "Presidio is not installed.")} The PII types are not checked without it; regex patterns still are.</span>` : ""}
-    <div class="fcard wtbl"><div class="wtbl-head"><h4>PII types (${types.length})</h4>
-        <button type="button" class="btn ghost" data-wp="edit"${psel.size === 1 ? "" : " disabled"}>Edit</button><button type="button" class="btn ghost" data-wp="delete"${psel.size ? "" : " disabled"}>Delete</button>
-        <button type="button" class="btn ghost" data-wp="add">Add new PII</button></div>
-      ${types.length ? findBox("pfind", "Find PII types") + `<div class="tbl-wrap"><table class="res"><thead><tr><th style="width:34px"></th><th>PII type</th><th>Input action</th><th>Output action</th></tr></thead><tbody>
-        ${prow.map(([x, i]) => `<tr><td><input type="checkbox" data-psel="${i}"${psel.has(i) ? " checked" : ""} aria-label="Select ${esc(G.piiName(x.type))}"></td><td>${esc(G.piiName(x.type))}</td><td class="nw">${sideTxt(x, "INPUT")}</td><td class="nw">${sideTxt(x, "OUTPUT")}</td></tr>`).join("")}
-      </tbody></table></div>` : `<div class="wempty"><b>No PII types added.</b></div>`}</div>
-    <div class="fcard wtbl"><div class="wtbl-head"><h4>Regex patterns (${rx.length})</h4>
-        <button type="button" class="btn ghost" data-wr="edit"${rsel.size === 1 ? "" : " disabled"}>Edit</button><button type="button" class="btn ghost" data-wr="delete"${rsel.size ? "" : " disabled"}>Delete</button>
-        <button type="button" class="btn ghost" data-wr="add"${rx.length >= 30 ? " disabled" : ""}>Add regex pattern</button></div>
-      <p class="sub2">Up to 30 patterns for your own types of sensitive information, such as an order number.</p>
-      ${rx.length ? findBox("rfind", "Find regex patterns") + `<div class="tbl-wrap"><table class="res"><thead><tr><th style="width:34px"></th><th>Name</th><th>Regex pattern</th><th>Input action</th><th>Output action</th><th>Description</th></tr></thead><tbody>
-        ${rrow.map(([x, i]) => `<tr><td><input type="checkbox" data-rsel="${i}"${rsel.has(i) ? " checked" : ""} aria-label="Select ${esc(x.name)}"></td><td class="nw">${esc(x.name)}</td><td><code>${esc(x.pattern)}</code></td><td class="nw">${sideTxt(x, "INPUT")}</td><td class="nw">${sideTxt(x, "OUTPUT")}</td><td>${esc(x.description || "—")}</td></tr>`).join("")}
-      </tbody></table></div>` : `<div class="wempty"><b>No regex patterns added.</b></div>`}</div>`;
+    <div class="fcard wtbl"><div class="wtbl-head"><h4>PII types (${types.length})</h4><button type="button" class="btn ghost" data-add="pii">Add PII type</button></div>
+      ${types.length ? findBox(types.length, "Find PII types") + itemTable("pii", ["PII type", "Input action", "Output action"], types, x => [esc(G.piiName(x.type)), ...io(x)], x => G.piiName(x.type))
+        : `<div class="wempty"><b>No PII types added</b></div>`}</div>
+    <div class="fcard wtbl"><div class="wtbl-head"><h4>Regex patterns (${rx.length})</h4><button type="button" class="btn ghost" data-add="regex"${rx.length >= 30 ? " disabled" : ""}>Add regex pattern</button></div>
+      <p class="sub2">For your own types of sensitive information, such as an order number.</p>
+      ${rx.length ? findBox(rx.length, "Find regex patterns") + itemTable("regex", ["Name", "Regex pattern", "Input action", "Output action", "Description"], rx,
+        x => [esc(x.name), `<code>${esc(x.pattern)}</code>`, ...io(x), esc(x.description || "—")], x => x.name)
+        : `<div class="wempty"><b>No regex patterns added</b></div>`}</div>`;
 }
-const ioBox = (t, k, title, what, acts) => `<div class="ioc"><h5>${title}</h5><label class="check"><input type="checkbox" data-dio="${k}"${t[k].enabled ? " checked" : ""}> Enable</label>
-  <span class="lb" style="font:600 13px var(--sans)">${title} action</span><span class="hint-s">${what}</span>${sel(`data-dact="${k}" aria-label="${title} action"${t[k].enabled ? "" : " disabled"}`, acts, t[k].action)}</div>`;
-const IN_WHAT = "What the guardrail does with your message before it reaches the chatbot.", OUT_WHAT = "What the guardrail does with the chatbot's answer before you see it.";
 function openPiiDlg(i) {
   const src = i == null ? { type: "", input: { enabled: true, action: "BLOCK" }, output: { enabled: true, action: "BLOCK" } } : wiz.draft.pii.types[i];
   const t = JSON.parse(JSON.stringify(src)); t.input ||= { enabled: true, action: t.action || "BLOCK" }; t.output ||= { enabled: true, action: t.action || "BLOCK" };
@@ -1978,10 +1984,10 @@ function piiDlgHtml() {
   const t = dlg.t, have = new Set(wiz.draft.pii.types.map((x, j) => j === dlg.i ? null : x.type)), can = new Set(PII.installed ? PII.types : G.PII_TYPES.map(x => x.type));
   const opts = G.PII_GROUPS.map(gr => { const o = G.PII_TYPES.filter(x => x.group === gr && can.has(x.type) && !have.has(x.type));
     return o.length ? `<optgroup label="${gr}">${o.map(x => `<option value="${x.type}"${x.type === t.type ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</optgroup>` : ""; }).join("");
-  return `<div class="dlg-hd"><h3 id="dlgTitle">${dlg.i == null ? "Add new PII" : "Edit PII"}</h3><button type="button" class="x" data-dlg="close" aria-label="Close">×</button></div>
+  return `<div class="dlg-hd"><h3 id="dlgTitle">${dlg.i == null ? "Add PII type" : "Edit PII type"}</h3><button type="button" class="x" data-dlg="close" aria-label="Close">×</button></div>
     <div class="dlg-bd"><div class="frow2"><label for="dType">PII type</label><select id="dType" class="field" data-dt="type" style="width:100%;min-width:0"><option value="">Choose PII type</option>${opts}</select></div>
-      ${ioBox(t, "input", "Input", IN_WHAT, PII_ACTIONS)}${ioBox(t, "output", "Output", OUT_WHAT, PII_ACTIONS)}</div>
-    <div class="dlg-ft"><span class="error">${esc(dlg.err)}</span><button type="button" class="btn ghost" data-dlg="close">Cancel</button><button type="button" class="btn" data-dlg="confirm">Confirm</button></div>`;
+      ${ioRows(t, "data-dact", PII_ACTIONS)}</div>
+    ${dlgFoot("Add PII type")}`;
 }
 function openRegexDlg(i) {
   const src = i == null ? { name: "", pattern: "", description: "", input: { enabled: true, action: "MASK" }, output: { enabled: true, action: "MASK" } } : wiz.draft.pii.regex[i];
@@ -1993,17 +1999,17 @@ function regexDlgHtml() {
   return `<div class="dlg-hd"><h3 id="dlgTitle">${dlg.i == null ? "Add regex pattern" : "Edit regex pattern"}</h3><button type="button" class="x" data-dlg="close" aria-label="Close">×</button></div>
     <div class="dlg-bd">
       <div class="frow2"><label for="dRName">Name</label><input id="dRName" class="field" data-dt="name" value="${esc(t.name)}" maxlength="100" placeholder="For example: ORDER_ID" autocomplete="off">
-        <span class="hint-s">a-z, A-Z, 0-9, _ and -, up to 100 characters. A mask shows the name: {ORDER_ID}.</span></div>
+        <span class="hint-s">A mask shows this name, such as {ORDER_ID}.</span></div>
       <div class="frow2"><label for="dRPat">Regex pattern</label><input id="dRPat" class="field mono" data-dt="pattern" value="${esc(t.pattern)}" placeholder="For example: ORD-\\d{6}" autocomplete="off" spellcheck="false" style="font-family:var(--mono)">
-        <span class="hint-s" data-rxmsg>${test ? `<span class="warn">${esc(test)}</span>` : "JavaScript regular expression, strict mode (u). Each match counts."}</span></div>
+        <span class="hint-s" data-rxmsg>${test ? `<span class="warn">${esc(test)}</span>` : ""}</span></div>
       <div class="frow2"><label for="dRDesc">Description <span class="hint-s">· optional</span></label><input id="dRDesc" class="field" data-dt="description" value="${esc(t.description || "")}" maxlength="1000" autocomplete="off"></div>
-      ${ioBox(t, "input", "Input", IN_WHAT, PII_ACTIONS)}${ioBox(t, "output", "Output", OUT_WHAT, PII_ACTIONS)}</div>
-    <div class="dlg-ft"><span class="error">${esc(dlg.err)}</span><button type="button" class="btn ghost" data-dlg="close">Cancel</button><button type="button" class="btn" data-dlg="confirm">Confirm</button></div>`;
+      ${ioRows(t, "data-dact", PII_ACTIONS)}</div>
+    ${dlgFoot("Add pattern")}`;
 }
 function confirmPii() {
   const t = dlg.t; if (!t.type) { dlg.err = "Choose a PII type."; return renderDlg(); }
   delete t.action; const list = wiz.draft.pii.types; if (dlg.i == null) list.push(t); else list[dlg.i] = t;
-  dlg = null; $("grDlg").close(); wiz.psel = new Set(); renderWizard();
+  itemDone();
 }
 function confirmRegex() {
   const t = dlg.t, list = wiz.draft.pii.regex; t.name = t.name.trim(); t.description = (t.description || "").trim();
@@ -2012,29 +2018,27 @@ function confirmRegex() {
     : !t.pattern ? "Enter a regex pattern." : bad ? `The pattern does not work: ${bad}` : "";
   if (err) { dlg.err = err; return renderDlg(); }
   if (dlg.i == null) list.push(t); else list[dlg.i] = t;
-  dlg = null; $("grDlg").close(); wiz.rsel = new Set(); renderWizard();
+  itemDone();
 }
 
 // Step 6: contextual grounding. Grounding (the answer is supported by the reference source) and relevance (it answers the
 // question), each with a threshold: a score below it blocks or detects. The decision model gives the score.
-const GACT = [["BLOCK", "Block"], ["DETECT", "Detect (no action)"]];
-function gCard(c, key, title, what, thrText, actName) {
+function gCard(c, key, title, what) {
   const x = c[key];
   return `<div class="fcard"><h4>${title}</h4><p class="sub2">${what}</p>
     ${swLabel(`data-wg="${key}"`, x.enabled, `Enable ${title.toLowerCase()} check`)}
-    ${x.enabled ? `<div class="frow2"><span class="lb">${title} score threshold</span><span class="hint-s">${thrText} A higher threshold blocks more answers.</span>
-      <div class="thr"><div class="thr-r"><input type="range" min="0" max="0.99" step="0.01" value="${x.threshold}" data-wgt="${key}" aria-label="${title} score threshold" style="--fill:${(x.threshold / 0.99 * 100).toFixed(1)}%">
-        <div class="thr-l"><span>0<br><i>(blocks nothing)</i></span><span>0.99<br><i>(blocks almost everything)</i></span></div></div>
-        <input class="field" type="number" min="0" max="0.99" step="0.01" value="${x.threshold}" data-wgn="${key}" aria-label="${title} score threshold value">
+    ${x.enabled ? `<div class="frow2"><span class="lb">${tipSpan("Threshold", `${title} threshold`, "An answer with a lower score fails the check. A higher threshold blocks more answers.\n0|Blocks nothing.\n0.99|Blocks almost everything.")}</span>
+      <div class="thr"><div class="thr-r"><input type="range" min="0" max="0.99" step="0.01" value="${x.threshold}" data-wgt="${key}" aria-label="${title} threshold" style="--fill:${(x.threshold / 0.99 * 100).toFixed(1)}%"></div>
+        <input class="field" type="number" min="0" max="0.99" step="0.01" value="${x.threshold}" data-wgn="${key}" aria-label="${title} threshold value">
         <button type="button" class="btn ghost small" data-wgr="${key}">Reset</button></div></div>
-    <div class="frow2"><span class="lb">${actName}</span><span class="hint-s">What the guardrail does when the check fails.</span>${sel(`data-wga="${key}" aria-label="${actName}"`, GACT, x.action)}</div>` : ""}</div>`;
+    <div class="frow2"><span class="lb">Action</span>${sel(`data-wga="${key}" aria-label="${title} action" style="max-width:160px"`, ACTIONS, x.action)}</div>` : ""}</div>`;
 }
 function wizStep6(d) {
   const c = d.grounding;
   return `<h3>Add contextual grounding check - <i>optional</i></h3>
-    <p class="lede2">Check that the chatbot's answer is grounded in a reference source and relevant to your question, to catch made-up answers (hallucinations). The decision model scores each check from 0 to 1. In the Chat tab, paste the reference source in the Reference source row.</p>
-    ${gCard(c, "grounding", "Grounding", "Check that the answer is correct and based on the reference source. Answers below the threshold are blocked.", "The confidence that the answer is supported by the source. An answer with a lower score than the threshold fails.", "Contextual grounding action")}
-    ${gCard(c, "relevance", "Relevance", "Check that the answer is relevant to your question. Answers below the threshold are blocked.", "The confidence that the answer addresses your question. An answer with a lower score than the threshold fails.", "Relevance action")}`;
+    <p class="lede2">Find made-up answers. The decision model gives each answer a score from 0 to 1. Paste the reference source in the Chat tab.</p>
+    ${gCard(c, "grounding", "Grounding", "Is the answer supported by the reference source?")}
+    ${gCard(c, "relevance", "Relevance", "Does the answer address your question?")}`;
 }
 
 // Step 7: Automated Reasoning, explained only. Bedrock checks answers against a formal logic policy built from documents.
@@ -2046,39 +2050,32 @@ function wizStep7() {
       <label class="check on" style="opacity:.55"><input type="checkbox" role="switch" disabled><span class="sw"></span> Enable Automated Reasoning policy</label>
       <div class="note-box2">LM Trace does not have this check. It needs a logic solver and a tool that turns documents into rules. The grounding check in step 6 is the closest check: it asks whether the answer is supported by a source.</div></div>`;
 }
-// Step 8 (and the read-only view of a saved guardrail): every step, read only, each with Edit.
-const pill = on => on ? '<span class="badge blue">Enabled</span>' : '<span class="badge">Disabled</span>';
-const kv = (k, v) => `<div><span class="kk">${k}</span><span class="vv">${v}</span></div>`;
-const actTxt = s => s.enabled ? `${LVp(s.action)}${s.strength ? ` · ${LV(s.strength)}` : ""}` : "—";
-function roTable(head, rows) { return rows.length ? `<div class="tbl-wrap"><table class="res"><thead><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>` : `<p class="hint-s" style="margin:0">None.</p>`; }
-function reviewHtml(d, editAttr, open = null) {   // open: { step, html }, the step that shows its fields; the other pencils wait
-  const c = d.contentFilters, harmfulOn = c.enabled && G.CATEGORIES.some(k => G.side(c[k], "INPUT").enabled || G.side(c[k], "OUTPUT").enabled);
-  const paOn = c.enabled && G.side(c.PROMPT_ATTACK, "INPUT").enabled, w = d.wordFilters, pr = w.profanityRule || {}, gr = d.grounding || {};
-  const sec = (k, title, body) => `<div class="rv-sec"><div class="rv-hd"><h4>Step ${k}: ${title}</h4>${k === 7 || open?.step === k ? "" : `<button type="button" class="copy" ${editAttr}="${k}" title="Edit" aria-label="Edit step ${k}: ${title}"${open ? " disabled" : ""}>${ICON_EDIT}</button>`}</div>${open?.step === k ? open.html : body}</div>`;
-  return sec(1, "Provide guardrail details", `<div class="fcard"><div class="kv2">${kv("Name", esc(d.name || "—"))}${kv("Description", esc(d.description || "—"))}${kv("Messaging shown for blocked prompts", esc(d.blockedInput))}${kv("Messaging shown for blocked responses", esc(d.blockedOutput || d.blockedInput))}</div></div>`)
-    + sec(2, "Configure content filters", `<div class="fcard"><h4>Harmful categories</h4><div class="kv2">${kv("Prompt filters", pill(harmfulOn && G.CATEGORIES.some(k => G.side(c[k], "INPUT").enabled)))}${kv("Response filters", pill(harmfulOn && G.CATEGORIES.some(k => G.side(c[k], "OUTPUT").enabled)))}
-        ${G.CATEGORIES.map(k => kv(`${G.CATEGORY_NAME[k]} filter for prompts`, c.enabled ? actTxt(G.side(c[k], "INPUT")) : "—") + kv(`${G.CATEGORY_NAME[k]} filter for responses`, c.enabled ? actTxt(G.side(c[k], "OUTPUT")) : "—")).join("")}</div></div>
-      <div class="fcard"><h4>Prompt attacks</h4><div class="kv2">${kv("Prompt attack filter", pill(paOn))}${kv("Action and threshold", paOn ? actTxt(G.side(c.PROMPT_ATTACK, "INPUT")) : "—")}</div></div>`)
-    + sec(3, "Configure denied topics", `<div class="fcard"><h4>Denied topics (${d.deniedTopics.topics.length})</h4>${roTable(["Name", "Definition", "Sample phrases", "Input action", "Output action"], d.deniedTopics.topics.map(t => [esc(t.name), esc(t.definition), esc((t.examples || []).join(" · ") || "—"), sideTxt(t, "INPUT"), sideTxt(t, "OUTPUT")]))}</div>`)
-    + sec(4, "Add word filters", `<div class="fcard"><h4>Profanity filter</h4><div class="kv2">${kv("Profanity filter", pill(w.enabled && w.profanity))}${kv("Input and output", w.profanity ? `${sideTxt(pr, "INPUT")} · ${sideTxt(pr, "OUTPUT")}` : "—")}</div></div>
-      <div class="fcard"><h4>Words and phrases (${(w.words || []).length})</h4>${roTable(["No.", "Word or phrase", "Input action", "Output action"], (w.words || []).map((x, i) => typeof x === "string" ? [i + 1, esc(x), "Block", "Block"] : [i + 1, esc(x.text), sideTxt(x, "INPUT"), sideTxt(x, "OUTPUT")]))}</div>`)
-    + sec(5, "Add sensitive information filters", `<div class="fcard"><h4>PII types (${d.pii.types.length})</h4>${roTable(["PII type", "Input action", "Output action"], d.pii.types.map(x => [esc(G.piiName(x.type)), sideTxt(x, "INPUT"), sideTxt(x, "OUTPUT")]))}</div>
-      <div class="fcard"><h4>Regex patterns (${(d.pii.regex || []).length})</h4>${roTable(["Name", "Regex pattern", "Input action", "Output action", "Description"], (d.pii.regex || []).map(x => [esc(x.name), `<code>${esc(x.pattern)}</code>`, sideTxt(x, "INPUT"), sideTxt(x, "OUTPUT"), esc(x.description || "—")]))}</div>`)
-    + sec(6, "Add contextual grounding check", `<div class="fcard"><div class="kv2">${kv("Grounding check", pill(gr.grounding?.enabled) + (gr.grounding?.enabled ? ` · threshold ${gr.grounding.threshold} · ${LVa(gr.grounding.action)}` : ""))}${kv("Relevance check", pill(gr.relevance?.enabled) + (gr.relevance?.enabled ? ` · threshold ${gr.relevance.threshold} · ${LVa(gr.relevance.action)}` : ""))}</div></div>`)
-    + sec(7, "Add Automated Reasoning check", `<div class="fcard"><div class="kv2">${kv("Policy enabled", pill(false) + " · not available in LM Trace")}</div></div>`);
+// Step 8 and the page of a saved guardrail: every step in its own layout. Read only, a step is the same markup in a disabled
+// fieldset (.ro draws the fields as text), so nothing moves when a pencil opens it. Cancel and Save take the place of the pencil.
+const stepBody = (n, d) => [wizStep1, wizStep2, wizStep3, wizStep4, wizStep5, wizStep6, wizStep7][n - 1](d);
+function roBody(n, d) {   // the steps read their search and selection from wiz: give them an empty one
+  const was = wiz; wiz = { step: n, draft: d };
+  try { return stepBody(n, d); } finally { wiz = was; }
+}
+function reviewHtml(d, editAttr, open = 0) {   // open: the step that shows its fields; the other pencils wait
+  return WSTEPS.slice(0, 7).map(([title], i) => {
+    const k = i + 1, on = open === k, list = (k === 3 || k === 5) && editAttr === "data-vstep", live = on || (list && !open);   // list: its rows open a dialog
+    const ctl = k === 7 || list ? "" : on ? `<span class="error">${esc(wiz.error)}</span><button type="button" class="btn ghost" data-wact="cancel">Cancel</button><button type="button" class="btn" data-wact="create">Save</button>`
+      : `<button type="button" class="copy" ${editAttr}="${k}" title="Edit" aria-label="Edit step ${k}: ${title}"${open ? " disabled" : ""}>${ICON_EDIT}</button>`;
+    return `<div class="rv-sec"><div class="rv-hd"><h4>Step ${k}: ${title}</h4><span class="rv-ctl">${ctl}</span></div>
+      ${k === 7 ? '<div class="fcard"><span class="hint-s">Not available in LM Trace</span></div>' : `<fieldset class="wbody rv-edit${live ? "" : " ro"}"${live ? "" : " disabled"}>${on ? stepBody(k, d) : roBody(k, d)}</fieldset>`}</div>`;
+  }).join("");
 }
 function wizStep8(d) { return `<h3>Review and create</h3>${reviewHtml(d, "data-wstep")}`; }
 function renderWizard() {
   const d = wiz.draft, n = wiz.step;
   const steps = WSTEPS.map(([t, opt], i) => { const k = i + 1;
     return `<li class="${k === n ? "cur" : wiz.seen.has(k) ? "done" : ""}"><span class="dot"></span><button type="button" data-wstep="${k}"${k === n ? ' aria-current="step"' : ""}><span class="n">Step ${k}${opt ? " - <i>optional</i>" : ""}</span><span class="t">${t}</span></button></li>`; }).join("");
-  const body = n === 1 ? wizStep1(d) : n === 2 ? wizStep2(d) : n === 3 ? wizStep3(d) : n === 4 ? wizStep4(d) : n === 5 ? wizStep5(d) : n === 6 ? wizStep6(d) : n === 7 ? wizStep7() : n === 8 ? wizStep8(d)
-    : `<h3>${WSTEPS[n - 1][0]}${WSTEPS[n - 1][1] ? " - <i>optional</i>" : ""}</h3><div class="soon">This step comes in the next build step.</div>`;
+  const body = wiz.inline ? "" : n === 8 ? wizStep8(d) : stepBody(n, d);
   if (wiz.inline) $("grWiz").innerHTML = `<div class="form-wrap" style="max-width:none">
     <button type="button" class="back" data-wact="back">${ICON_BACK}Back</button>
     <div class="vhead"><h3>${esc(byUid(wiz.uid).name)}</h3></div>
-    ${reviewHtml(d, "data-vstep", { step: n, html: `<div class="wbody rv-edit">${body}
-      <div class="wfoot"><span class="error">${esc(wiz.error)}</span><button type="button" class="btn ghost" data-wact="cancel">Cancel</button><button type="button" class="btn" data-wact="create">Save</button></div></div>` })}</div>`;
+    ${reviewHtml(d, "data-vstep", n)}</div>`;
   else $("grWiz").innerHTML = `<div class="wiz"><ol class="wsteps" aria-label="Steps">${steps}</ol><div class="wbody">${body}
     <div class="wfoot"><span class="error">${esc(wiz.error)}</span><button type="button" class="btn ghost" data-wact="cancel">Cancel</button>
       ${n > 1 && n < 7 ? '<button type="button" class="btn ghost" data-wact="skip">Skip to Review and create</button>' : ""}
@@ -2088,16 +2085,12 @@ function renderWizard() {
 }
 $("grWiz").addEventListener("input", e => { const t = e.target; if (!wiz) return;
   if (t.dataset.wgt) { const k = t.dataset.wgt; wiz.draft.grounding[k].threshold = +t.value; t.style.setProperty("--fill", (+t.value / 0.99 * 100).toFixed(1) + "%"); const n = $("grWiz").querySelector(`[data-wgn="${k}"]`); if (n) n.value = t.value; return; }
-  if (t.dataset.ffind) { const k = t.dataset.ffind; wiz[k] = t.value; renderWizard(); const f = $("grWiz").querySelector(`[data-ffind="${k}"]`); f.focus(); f.setSelectionRange(f.value.length, f.value.length); return; }
   if (t.hasAttribute("data-wwfind")) { wiz.wfind = t.value; renderWizard(); const f = $("grWiz").querySelector("[data-wwfind]"); f.focus(); f.setSelectionRange(f.value.length, f.value.length); return; }
-  if (t.hasAttribute("data-wfind")) { wiz.find = t.value; renderWizard(); const f = $("grWiz").querySelector("[data-wfind]"); f.focus(); f.setSelectionRange(f.value.length, f.value.length); return; }
   if (!t.dataset.w) return; wiz.draft[t.dataset.w] = t.value; if (t.tagName === "TEXTAREA") fit(t, 200); });
 $("grWiz").addEventListener("change", e => { const t = e.target; if (!wiz) return;
   const W = wiz.draft.wordFilters;
   if (t.hasAttribute("data-wprof")) { W.profanity = t.checked; return renderWizard(); }
-  if (t.dataset.wpr) { W.profanityRule[t.dataset.wpr].enabled = t.checked; return renderWizard(); }
-  if (t.dataset.wpra) { W.profanityRule[t.dataset.wpra].action = t.value; return; }
-  if (t.dataset.wsrc) { wiz.wsrc = t.dataset.wsrc; wiz.wmsg = ""; return renderWizard(); }
+  if (t.dataset.wpra) { setSide(W.profanityRule[t.dataset.wpra], t.value); return; }
   if (t.hasAttribute("data-wfile") && t.files[0]) {
     const f = t.files[0];
     if (f.size > 2e6) { wiz.wmsg = "The file is larger than 2 MB."; return renderWizard(); }
@@ -2108,15 +2101,11 @@ $("grWiz").addEventListener("change", e => { const t = e.target; if (!wiz) retur
   if (t.dataset.wg) { Gc[t.dataset.wg].enabled = t.checked; return renderWizard(); }
   if (t.dataset.wga) { Gc[t.dataset.wga].action = t.value; return; }
   if (t.dataset.wgn) { const v = Math.min(0.99, Math.max(0, +t.value || 0)); Gc[t.dataset.wgn].threshold = Math.round(v * 100) / 100; return renderWizard(); }
-  if (t.dataset.psel != null) { const i = +t.dataset.psel; t.checked ? wiz.psel.add(i) : wiz.psel.delete(i); return renderWizard(); }
-  if (t.dataset.rsel != null) { const i = +t.dataset.rsel; t.checked ? wiz.rsel.add(i) : wiz.rsel.delete(i); return renderWizard(); }
   if (t.dataset.wwsel != null) { const i = +t.dataset.wwsel; t.checked ? wiz.wsel.add(i) : wiz.wsel.delete(i); return renderWizard(); }
-  if (t.dataset.wwio != null) { W.words[+t.dataset.wwio][t.dataset.k].enabled = t.checked; return renderWizard(); }
-  if (t.dataset.wwa != null) { W.words[+t.dataset.wwa][t.dataset.k].action = t.value; return; }
+  if (t.dataset.wwa != null) { setSide(W.words[+t.dataset.wwa][t.dataset.k], t.value); return; }
   if (t.dataset.wwtext != null) { const i = +t.dataset.wwtext, v = t.value.trim();
     if (v && !WORD_OK(v)) { wiz.error = "A word or phrase can have 3 words and 100 characters at most."; return renderWizard(); }
     W.words[i].text = v; wiz.wedit = null; wiz.error = ""; return renderWizard(); }
-  if (t.dataset.wsel != null) { const i = +t.dataset.wsel; t.checked ? wiz.sel.add(i) : wiz.sel.delete(i); return renderWizard(); }
   if (t.dataset.wsw) { const c = wiz.draft.contentFilters; c[t.dataset.wsw] = t.checked; cfSync(c); return renderWizard(); }
   if (t.dataset.wcf) { const c = wiz.draft.contentFilters; c[t.dataset.wcf][t.dataset.side][t.dataset.k] = t.value; cfSync(c); return; }
   if (t.hasAttribute("data-w-same")) { const d = wiz.draft; d.blockedSame = t.checked; d.blockedOutput = t.checked ? "" : (d.blockedOutput || d.blockedInput); renderWizard(); } });
@@ -2126,21 +2115,11 @@ $("grWiz").addEventListener("click", e => {
   const st = e.target.closest("[data-wstep]"), a = e.target.closest("[data-wact]")?.dataset.wact;
   if (a && document.activeElement?.closest("#grWiz")) { wiz.error = ""; document.activeElement.blur(); if (wiz.error && (a === "create" || a === "next")) return; }
   if (st) return wizGo(+st.dataset.wstep);
-  const wt = e.target.closest("[data-wt]")?.dataset.wt;
-  if (wt === "add") return openTopicDlg(null);
+  const item = itemHit(e); if (item) return openItem(item);
   const wgr = e.target.closest("[data-wgr]")?.dataset.wgr; if (wgr) { wiz.draft.grounding[wgr].threshold = 0.7; return renderWizard(); }
-  const wp = e.target.closest("[data-wp]")?.dataset.wp, wr = e.target.closest("[data-wr]")?.dataset.wr;
-  if (wp === "add") return openPiiDlg(null);
-  if (wp === "edit" && wiz.psel?.size === 1) return openPiiDlg([...wiz.psel][0]);
-  if (wp === "delete" && wiz.psel?.size) { wiz.draft.pii.types = wiz.draft.pii.types.filter((_, i) => !wiz.psel.has(i)); wiz.psel = new Set(); return renderWizard(); }
-  if (wr === "add") return openRegexDlg(null);
-  if (wr === "edit" && wiz.rsel?.size === 1) return openRegexDlg([...wiz.rsel][0]);
-  if (wr === "delete" && wiz.rsel?.size) { wiz.draft.pii.regex = wiz.draft.pii.regex.filter((_, i) => !wiz.rsel.has(i)); wiz.rsel = new Set(); return renderWizard(); }
   const ww = e.target.closest("[data-ww]")?.dataset.ww;
   if (ww === "add") { const W = wiz.draft.wordFilters; W.words.unshift(newWord("")); wiz.wsel = new Set(); wiz.wedit = 0; renderWizard(); $("grWiz").querySelector('[data-wwtext="0"]')?.focus(); return; }
   if (ww === "delete" && wiz.wsel?.size) { const W = wiz.draft.wordFilters; W.words = W.words.filter((_, i) => !wiz.wsel.has(i)); wiz.wsel = new Set(); return renderWizard(); }
-  if (wt === "edit" && wiz.sel?.size === 1) return openTopicDlg([...wiz.sel][0]);
-  if (wt === "delete" && wiz.sel?.size) { wiz.draft.deniedTopics.topics = wiz.draft.deniedTopics.topics.filter((_, i) => !wiz.sel.has(i)); wiz.sel = new Set(); return renderWizard(); }
   if (a === "cancel" && wiz.inline) closeSection();
   else if (a === "cancel" || a === "back") { wiz = null; renderDetails(); }
   else if (a === "next") wizGo(wiz.step + 1);
