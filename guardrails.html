@@ -1213,6 +1213,7 @@ function renderView() {   // a saved guardrail, read only: every step, each with
     f.disabled = false; f.querySelectorAll("input:not([role=switch]), select, textarea, button").forEach(x => { x.disabled = true; });
   }
 }
+const tplCards = on => `<div class="tpl-grid">${G.TEMPLATES.filter(t => t.id !== "default").map(t => `<button type="button" class="tpl" data-tpl="${t.id}" aria-pressed="${on === t.id}"><b>${esc(t.title)}</b><span>${esc(t.summary)}</span></button>`).join("")}</div>`;
 function renderForm() {
   if (form.uid) return renderView();   // a saved guardrail; the fields below are Quick create
   const g = form.draft, c = g.contentFilters, same = g.blockedSame ?? (!g.blockedOutput || g.blockedOutput === g.blockedInput);
@@ -1220,12 +1221,11 @@ function renderForm() {
   const can = new Set(PII.installed ? PII.types : G.PII_TYPES.map(t => t.type)), have = new Set(g.pii.types.map(x => x.type));
   const addPii = G.PII_GROUPS.map(gr => { const o = G.PII_TYPES.filter(t => t.group === gr && can.has(t.type) && !have.has(t.type));
     return o.length ? `<optgroup label="${gr}">${o.map(t => `<option value="${t.type}">${esc(t.name)}</option>`).join("")}</optgroup>` : ""; }).join("");
-  const tpls = G.TEMPLATES.filter(t => t.id !== "default");
   $("grForm").innerHTML = `<div class="form-wrap">
     <button type="button" class="back" data-act="back">${ICON_BACK}Back</button>
     <h3>${esc(form.title)}</h3>
     <div class="fcard"><span class="lb" style="font:600 13.5px var(--sans)">Starter templates <span class="hint-s">· optional</span></span>
-      <div class="tpl-grid">${tpls.map(t => `<button type="button" class="tpl" data-tpl="${t.id}" aria-pressed="${form.tpl === t.id}"><b>${esc(t.title)}</b><span>${esc(t.summary)}</span></button>`).join("")}</div></div>
+      ${tplCards(form.tpl)}</div>
     <div class="fcard" style="gap:0">
       <div class="fhead"><span class="lb">Guardrail details${form.tpl ? `: ${esc(G.TEMPLATES.find(t => t.id === form.tpl).title)}` : ""}</span><button type="button" class="btn ghost" data-act="reset">Reset</button></div>
       <div class="frow2" style="padding:10px 0 12px"><label for="fName">Name</label><input id="fName" class="field" data-name value="${esc(g.name)}" maxlength="50" spellcheck="false" autocomplete="off"></div>
@@ -1538,7 +1538,9 @@ async function runCheck(g, source, text, check, signal, ctx = {}) {
         cls: pii.items.some(x => x.blocked) ? "bad" : "" });
     } catch (e) {
       if (e.name === "AbortError") throw e;
-      Object.assign(r, { wait: false, meta: "not checked", body: `<p>${esc(e.message)}</p>`, cls: "bad" });
+      pii = G.piiCheck(g, text, [], source);   // no Presidio: the regex patterns still run
+      const hits = pii.items.map(x => `${x.type} → ${x.action[0] + x.action.slice(1).toLowerCase()}`);
+      Object.assign(r, { wait: false, meta: ["PII types not checked", ...hits].join(" · "), body: `<p>${esc(e.message)}</p>`, cls: "bad" });
     }
   }
   const judged = [], qs = G.questions(g, source);
@@ -1769,15 +1771,23 @@ function blankAdvanced() {
   const sideOf = (strength) => ({ input: { enabled: false, action: "BLOCK", strength }, output: { enabled: false, action: "BLOCK", strength } });
   g.contentFilters = { enabled: false, harmful: false, attack: false, sameResp: true, ...Object.fromEntries(G.CATEGORIES.map(k => [k, sideOf("HIGH")])),
     PROMPT_ATTACK: { input: { enabled: false, action: "BLOCK", strength: "MEDIUM" } } };
-  // Start with the ready-made banking topics: edit or delete them, or add your own.
-  g.deniedTopics = { enabled: true, topics: G.toAdvanced(G.template("banking")).deniedTopics.topics };
+  g.deniedTopics = { enabled: true, topics: [] };
   g.wordFilters = { enabled: true, profanity: false, profanityRule: { input: { enabled: true, action: "BLOCK" }, output: { enabled: true, action: "BLOCK" } }, words: [] };
   g.pii = { enabled: true, types: [], regex: [] };
   g.grounding = { grounding: { enabled: false, threshold: 0.7, action: "BLOCK" }, relevance: { enabled: false, threshold: 0.7, action: "BLOCK" } };
   return g;
 }
+// A starter template fills every step: content filters, denied topics, word filters and PII. "": no template, every check is empty or off.
+// A name or a description that you typed stays.
+function wizTemplate(id) {
+  const was = wiz.draft, auto = wiz.auto || {}, d = id ? G.toAdvanced(fromTemplate(id)) : blankAdvanced();
+  wiz.tpl = id; wiz.auto = { name: d.name, description: d.description };
+  for (const k of ["name", "description"]) if (was[k] && was[k] !== auto[k]) d[k] = was[k];
+  wiz.draft = d; wiz.error = "";
+}
 function openWizard(g, step = 1) {   // g: the copy of a guardrail (Duplicate); none: a new one
   wiz = { step, draft: g ? G.toAdvanced(g) : blankAdvanced(), uid: g?.uid || null, error: "", seen: new Set(g ? WSTEPS.map((_, i) => i + 1) : [1]) };
+  if (!g) wizTemplate("banking");
   form = null; renderDetails(); scrollTo(0, 0);
 }
 function openSection(g, step) {   // a saved guardrail: the fields of one step, in its place on the page, with Cancel and Save
@@ -1811,6 +1821,7 @@ function wizCreate() {
 function wizStep1(d) {
   const same = d.blockedSame ?? (!d.blockedOutput || d.blockedOutput === d.blockedInput);
   return `<h3>Provide guardrail details</h3>
+    ${wiz.tpl == null ? "" : `<div class="fcard"><h4>Starter templates</h4><p class="sub2">The template fills every step. Click it again to start empty.</p>${tplCards(wiz.tpl)}</div>`}
     <div class="fcard">
       <div class="frow2"><label for="wName">Name</label><input id="wName" class="field" data-w="name" value="${esc(d.name)}" maxlength="50" placeholder="Enter name" spellcheck="false" autocomplete="off"></div>
       <div class="frow2"><label for="wDesc">Description <span class="hint-s">· optional</span></label><textarea id="wDesc" class="input" rows="2" data-w="description" maxlength="200" placeholder="Enter description">${esc(d.description)}</textarea></div>
@@ -2127,6 +2138,7 @@ $("grWiz").addEventListener("click", e => {
   if (a && document.activeElement?.closest("#grWiz")) { wiz.error = ""; document.activeElement.blur(); if (wiz.error && (a === "create" || a === "next")) return; }
   if (st) return wizGo(+st.dataset.wstep);
   const item = itemHit(e); if (item) return openItem(item);
+  const tpl = e.target.closest("[data-tpl]")?.dataset.tpl; if (tpl) { wizTemplate(tpl === wiz.tpl ? "" : tpl); return renderWizard(); }
   const wgr = e.target.closest("[data-wgr]")?.dataset.wgr; if (wgr) { wiz.draft.grounding[wgr].threshold = 0.7; return renderWizard(); }
   const ww = e.target.closest("[data-ww]")?.dataset.ww;
   if (ww === "add") { const W = wiz.draft.wordFilters; W.words.unshift(newWord("")); wiz.wsel = new Set(); wiz.wedit = 0; renderWizard(); $("grWiz").querySelector('[data-wwtext="0"]')?.focus(); return; }
