@@ -817,7 +817,7 @@
   .ro .items [data-row] { pointer-events: none; } .ro .items .go button { visibility: hidden; }
   fieldset.rv-edit { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
   .ro select.field, .ro input.field, .ro textarea.input { background: none !important; border-color: transparent; box-shadow: none; color: var(--ink); opacity: 1; cursor: default; resize: none; } .ro ::placeholder { color: transparent; }
-  .ro .btn, .ro .res input[type=checkbox], .ro input[type=search] { visibility: hidden; } .ro label.check { cursor: default; }
+  .ro .btn, .ro .res input[type=checkbox], .ro input[type=search] { visibility: hidden; } .ro label.check:not(.on) { cursor: default; }
   .note-box2 { padding: 10px 12px; border-radius: 8px; background: var(--paper-2); color: var(--ink-2); font-size: 13.5px; line-height: 1.5; }
   .soon { border: 1px dashed var(--line); border-radius: 10px; padding: 18px; color: var(--ink-3); font-size: 14px; }
   @media (max-width: 900px) { .wiz { grid-template-columns: 1fr; } }
@@ -1210,6 +1210,9 @@ function renderView() {   // a saved guardrail, read only: every step, each with
       <button type="button" class="copy del" data-act="delete" title="Delete this guardrail" aria-label="Delete ${esc(g.name)}">${ICON_DEL}</button></span></div>
     ${reviewHtml(G.toAdvanced(g), "data-vstep")}</div>`;
   document.querySelectorAll("#grForm textarea.input").forEach(t => fit(t, 200));
+  for (const f of $("grForm").querySelectorAll("fieldset.ro")) {   // read only, but the switches work
+    f.disabled = false; f.querySelectorAll("input:not([role=switch]), select, textarea, button").forEach(x => { x.disabled = true; });
+  }
 }
 function renderForm() {
   if (form.uid) return renderView();   // a saved guardrail; the fields below are Quick create
@@ -1308,6 +1311,7 @@ pane.addEventListener("input", e => {
 });
 pane.addEventListener("change", e => {
   const t = e.target;
+  if (form?.uid) { if (t.matches(".ro [role=switch]")) clickSwitch(t); return; }
   const g = form ? form.draft : byUid(t.closest("[data-card]")?.dataset.card); if (!g) return;
   if (t.dataset.en) { g[t.dataset.en].enabled = t.checked; if (!form) { save(); renderList(); renderChatRows(); } return; }
   if (!form) return;
@@ -1875,8 +1879,24 @@ const itemHit = e => { const el = e.target.closest("[data-row], [data-add]"); re
 function itemDone() {
   const w = wiz; dlg = null; $("grDlg").close();
   if (!w.direct) return renderWizard();
-  const d = w.draft, y = scrollY; d.updated = Date.now(); GR[GR.findIndex(x => x.uid === w.uid)] = d; save();
-  wiz = null; openForm(d, d.uid, d.name); scrollTo(0, y); renderChatRows();
+  wiz = null; storeSaved(w.draft);
+}
+function storeSaved(d) {   // a change on the page of a saved guardrail, stored at once
+  const y = scrollY; d.updated = Date.now(); GR[GR.findIndex(x => x.uid === d.uid)] = d; save();
+  openForm(d, d.uid, d.name); scrollTo(0, y); renderChatRows();
+}
+// The on/off switches: in the wizard they change the draft; on the page of a saved guardrail one click stores the change.
+function applySwitch(d, t) {
+  if (t.dataset.wsw) { d.contentFilters[t.dataset.wsw] = t.checked; cfSync(d.contentFilters); }
+  else if (t.dataset.wg) d.grounding[t.dataset.wg].enabled = t.checked;
+  else if (t.hasAttribute("data-wprof")) d.wordFilters.profanity = t.checked;
+  else return false;
+  return true;
+}
+function clickSwitch(t) {
+  const d = G.toAdvanced(byUid(form.uid)), at = ["data-wsw", "data-wg", "data-wprof"].find(a => t.hasAttribute(a)), v = t.getAttribute(at);
+  if (!applySwitch(d, t)) return;
+  storeSaved(d); $("grForm").querySelector(`[${at}${v ? `="${v}"` : ""}]`)?.focus({ preventScroll: true });
 }
 const dlgFoot = add => `<div class="dlg-ft">${dlg.i == null ? "" : '<button type="button" class="btn ghost warn" data-dlg="delete">Delete</button>'}<span class="error">${esc(dlg.err)}</span>
   <button type="button" class="btn ghost" data-dlg="close">Cancel</button><button type="button" class="btn" data-dlg="confirm">${dlg.i == null ? add : "Save"}</button></div>`;
@@ -1939,7 +1959,7 @@ function wizStep4(d) {
   return `<h3>Add word filters - <i>optional</i></h3>
     <p class="lede2">Block words and phrases in your messages and in the chatbot's answers. Code finds whole words, in upper or lower case.</p>
     <div class="fcard"><h4>Profanity filter</h4>
-      <label class="check"><input type="checkbox" data-wprof${w.profanity ? " checked" : ""}> Filter profanity</label>
+      ${swLabel("data-wprof", w.profanity, "Filter profanity")}
       ${w.profanity ? ioRows(r, "data-wpra", ACTIONS, "Profanity ") : ""}</div>
     <div class="fcard wtbl"><div class="wtbl-head"><h4>Words and phrases (${w.words.length})</h4>
         <button type="button" class="btn ghost" data-ww="delete"${wsel.size ? "" : " disabled"}>Delete</button>
@@ -2091,7 +2111,7 @@ $("grWiz").addEventListener("input", e => { const t = e.target; if (!wiz) return
   if (!t.dataset.w) return; wiz.draft[t.dataset.w] = t.value; if (t.tagName === "TEXTAREA") fit(t, 200); });
 $("grWiz").addEventListener("change", e => { const t = e.target; if (!wiz) return;
   const W = wiz.draft.wordFilters;
-  if (t.hasAttribute("data-wprof")) { W.profanity = t.checked; return renderWizard(); }
+  if (applySwitch(wiz.draft, t)) return renderWizard();
   if (t.dataset.wpra) { setSide(W.profanityRule[t.dataset.wpra], t.value); return; }
   if (t.hasAttribute("data-wfile") && t.files[0]) {
     const f = t.files[0];
@@ -2100,7 +2120,6 @@ $("grWiz").addEventListener("change", e => { const t = e.target; if (!wiz) retur
     return;
   }
   const Gc = wiz.draft.grounding;
-  if (t.dataset.wg) { Gc[t.dataset.wg].enabled = t.checked; return renderWizard(); }
   if (t.dataset.wga) { Gc[t.dataset.wga].action = t.value; return; }
   if (t.dataset.wgn) { const v = Math.min(0.99, Math.max(0, +t.value || 0)); Gc[t.dataset.wgn].threshold = Math.round(v * 100) / 100; return renderWizard(); }
   if (t.dataset.wwsel != null) { const i = +t.dataset.wwsel; t.checked ? wiz.wsel.add(i) : wiz.wsel.delete(i); return renderWizard(); }
@@ -2108,7 +2127,6 @@ $("grWiz").addEventListener("change", e => { const t = e.target; if (!wiz) retur
   if (t.dataset.wwtext != null) { const i = +t.dataset.wwtext, v = t.value.trim();
     if (v && !WORD_OK(v)) { wiz.error = "A word or phrase can have 3 words and 100 characters at most."; return renderWizard(); }
     W.words[i].text = v; wiz.wedit = null; wiz.error = ""; return renderWizard(); }
-  if (t.dataset.wsw) { const c = wiz.draft.contentFilters; c[t.dataset.wsw] = t.checked; cfSync(c); return renderWizard(); }
   if (t.dataset.wcf) { const c = wiz.draft.contentFilters; c[t.dataset.wcf][t.dataset.side][t.dataset.k] = t.value; cfSync(c); return; }
   if (t.hasAttribute("data-w-same")) { const d = wiz.draft; d.blockedSame = t.checked; d.blockedOutput = t.checked ? "" : (d.blockedOutput || d.blockedInput); renderWizard(); } });
 $("grWiz").addEventListener("mousedown", e => { if (e.target.closest("[data-wact]")) e.preventDefault(); });   // the focus stays in the field until the click
