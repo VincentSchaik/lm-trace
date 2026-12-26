@@ -503,7 +503,7 @@ Each check has an action. **Block** replaces the text with your blocked message.
 
 The page has two tabs: **Chat** and **Details**.
 
-**Details** has your guardrails. Start from a template: banking, healthcare or marketplace reviews. The template selects the content filters, the denied topics and the PII types. **Quick create** is one short form. **Advanced create** (the arrow next to it) goes through each check in 7 steps, with separate settings for the input and the output. Click the name of a guardrail to change it. The switches save with one click, a click on a topic or a PII type opens it, and the pencil opens the other fields.
+**Details** has your guardrails. Start from a template: banking, healthcare or marketplace reviews. The template selects the content filters, the denied topics and the PII types. **Quick create** is one short form. **Advanced create** (the arrow next to it) goes through each check in 7 steps, with separate settings for the input and the output. Click the name of a guardrail to change it. Each change saves at once. Click a topic or a PII type to open it. The pencil opens the name, the description and the blocked message.
 
 **Chat** tests a guardrail. Select it in the **Guardrail** row, and send a message or select an example. The trace shows each check with its score, its threshold and its result. Open a check to see the exact question that the decision model got.
 

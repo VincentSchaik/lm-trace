@@ -1178,7 +1178,7 @@ function summary(g, key) {
 }
 const ROWS = [["contentFilters", "Content filters"], ["deniedTopics", "Denied topics"], ["wordFilters", "Word filters"], ["pii", "PII"]];
 
-// ---- The form: Quick create (uid null), or a saved guardrail, read only. A pencil opens one step on the page (openSection); Duplicate opens the wizard.
+// ---- The form: Quick create. A saved guardrail opens as a page (openPage), Duplicate and Advanced create as the wizard.
 let form = null;   // { draft, uid: the guardrail it shows (null = new), title, error }
 const ICON_BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>';
 function openForm(draft, uid, title) { form = { draft: JSON.parse(JSON.stringify(draft)), uid, title, error: "", tpl: uid ? null : "", open: new Set() }; moreOpen = null; renderDetails(); scrollTo(0, 0); }
@@ -1201,21 +1201,8 @@ const qrow = (key, title, count, on, body) => {
     ${on == null ? "" : `<label class="check">${sw(key, on, title)} Enable</label>`}</div>${open ? `<div class="qb">${body}</div>` : ""}</div>`;
 };
 const LV = x => x[0] + x.slice(1).toLowerCase();
-function renderView() {   // a saved guardrail, read only: every step, each with Edit
-  const g = form.draft;
-  $("grForm").innerHTML = `<div class="form-wrap" style="max-width:none">
-    <button type="button" class="back" data-act="back">${ICON_BACK}Back</button>
-    <div class="vhead"><h3>${esc(g.name)}</h3><span class="right">
-      <button type="button" class="copy del" data-act="delete" title="Delete this guardrail" aria-label="Delete ${esc(g.name)}">${ICON_DEL}</button></span></div>
-    ${reviewHtml(G.toAdvanced(g), "data-vstep")}</div>`;
-  document.querySelectorAll("#grForm textarea.input").forEach(t => fit(t, 200));
-  for (const f of $("grForm").querySelectorAll("fieldset.ro")) {   // read only, but the switches work
-    f.disabled = false; f.querySelectorAll("input:not([role=switch]), select, textarea, button").forEach(x => { x.disabled = true; });
-  }
-}
 const tplCards = on => `<div class="tpl-grid">${G.TEMPLATES.filter(t => t.id !== "default").map(t => `<button type="button" class="tpl" data-tpl="${t.id}" aria-pressed="${on === t.id}"><b>${esc(t.title)}</b><span>${esc(t.summary)}</span></button>`).join("")}</div>`;
 function renderForm() {
-  if (form.uid) return renderView();   // a saved guardrail; the fields below are Quick create
   const g = form.draft, c = g.contentFilters, same = g.blockedSame ?? (!g.blockedOutput || g.blockedOutput === g.blockedInput);
   const cat = k => `<span>${G.CATEGORY_NAME[k]}</span>${sel(`data-cf="${k}" data-k="action" aria-label="${G.CATEGORY_NAME[k]} action"`, ACTIONS, c[k].action)}${sel(`data-cf="${k}" data-k="strength" aria-label="${G.CATEGORY_NAME[k]} threshold"`, STRENGTHS, c[k].strength)}`;
   const can = new Set(PII.installed ? PII.types : G.PII_TYPES.map(t => t.type)), have = new Set(g.pii.types.map(x => x.type));
@@ -1289,7 +1276,7 @@ $("actMenu").onclick = e => {
   const g = byUid(picked), del = e.target.closest("[data-act-del]"); if (g && del && !confirmDelete(del)) return;
   openAct(false); if (!g) return;
   if (e.target.closest("[data-act-use]")) { useGuardrail(g.uid); renderList(); renderChatRows(); }
-  else if (e.target.closest("[data-act-edit]")) openForm(g, g.uid, g.name);
+  else if (e.target.closest("[data-act-edit]")) openPage(g);
   else if (e.target.closest("[data-act-dup]")) { const c = JSON.parse(JSON.stringify(g)); c.uid = newId(); c.name = uniqueName(`${g.name}-copy`); delete c.created; openWizard(c, 1); wiz.uid = null; }
   else if (del) { deleteGuardrail(g.uid); renderList(); }
 };
@@ -1310,7 +1297,6 @@ pane.addEventListener("input", e => {
 });
 pane.addEventListener("change", e => {
   const t = e.target;
-  if (form?.uid) { if (t.matches(".ro [role=switch]")) clickSwitch(t); return; }
   const g = form ? form.draft : byUid(t.closest("[data-card]")?.dataset.card); if (!g) return;
   if (t.dataset.en) { g[t.dataset.en].enabled = t.checked; if (!form) { save(); renderList(); renderChatRows(); } return; }
   if (!form) return;
@@ -1325,9 +1311,6 @@ pane.addEventListener("click", e => {
   const hit = q => e.target.closest(q);
   if (form) {
     const g = form.draft;
-    if (form.uid && itemHit(e)) return openItem(itemHit(e));
-    if (hit("[data-vstep]")) return openSection(byUid(form.uid), +hit("[data-vstep]").dataset.vstep);
-    if (hit('[data-act="delete"]')) { if (confirmDelete(hit('[data-act="delete"]'))) { deleteGuardrail(form.uid); closeForm(); } return; }
     if (hit('[data-act="back"]')) return closeForm();
     if (hit('[data-act="save"]')) return saveForm();
     if (hit("[data-tpl]")) return applyTpl(hit("[data-tpl]").dataset.tpl);
@@ -1340,7 +1323,7 @@ pane.addEventListener("click", e => {
     return;
   }
   const g = byUid(e.target.closest("[data-card]")?.dataset.card); if (!g) return;
-  if (hit("[data-edit]")) return openForm(g, g.uid, g.name);
+  if (hit("[data-edit]")) return openPage(g);
   picked = g.uid; renderList();
 });
 
@@ -1790,12 +1773,16 @@ function openWizard(g, step = 1) {   // g: the copy of a guardrail (Duplicate); 
   if (!g) wizTemplate("banking");
   form = null; renderDetails(); scrollTo(0, 0);
 }
-function openSection(g, step) {   // a saved guardrail: the fields of one step, in its place on the page, with Cancel and Save
-  const y = scrollY;
-  wiz = { step, draft: G.toAdvanced(g), uid: g.uid, error: "", seen: new Set(), inline: true };
-  form = null; renderDetails(); scrollTo(0, y);
+// The page of a saved guardrail: the same steps, all on one page. Each change saves at once (autosave). Only step 1, the text
+// fields, opens with a pencil and has Cancel and Save: the name must be right before it is stored.
+function openPage(g) { form = null; wiz = { page: true, step: 0, uid: g.uid, draft: G.toAdvanced(g), error: "", seen: new Set() }; renderDetails(); scrollTo(0, 0); }
+function autosave() {
+  if (!wiz?.page || wiz.step) return;
+  const d = JSON.parse(JSON.stringify(wiz.draft)), at = GR.findIndex(x => x.uid === wiz.uid);
+  d.wordFilters.words = d.wordFilters.words.filter(x => x.text.trim());   // a new row without text is not stored
+  if (at < 0 || JSON.stringify(d) === JSON.stringify(G.toAdvanced(GR[at]))) return;
+  d.updated = wiz.draft.updated = Date.now(); GR[at] = d; save(); renderChatRows();
 }
-function closeSection() { const g = byUid(wiz.uid), y = scrollY; wiz = null; openForm(g, g.uid, g.name); scrollTo(0, y); }
 function wizCheck(step) {   // what must be right before the next step
   const d = wiz.draft;
   if (step === 1) {
@@ -1815,7 +1802,7 @@ function wizCreate() {
   wiz.draft.wordFilters.words = wiz.draft.wordFilters.words.filter(x => x.text.trim());
   const e = wizCheck(1); if (e) { wiz.error = e; wiz.step = 1; return renderWizard(); }
   const d = wiz.draft; d.name = d.name.trim(); d.description = d.description.trim(); d.updated = Date.now();
-  if (wiz.uid) { GR[GR.findIndex(x => x.uid === wiz.uid)] = d; picked = d.uid; save(); closeSection(); renderChatRows(); return; }
+  if (wiz.page) { wiz.step = 0; wiz.error = ""; picked = wiz.uid; return renderWizard(); }   // renderWizard stores it
   d.created = d.updated; GR.unshift(d); useGuardrail(d.uid); picked = d.uid; save(); wiz = null; renderDetails(); renderChatRows();
 }
 function wizStep1(d) {
@@ -1879,35 +1866,21 @@ function wizStep3(d) {
         x => [esc(x.name), esc(x.definition), (x.examples || []).length ? esc(x.examples.join(" · ")) : "—", sideTxt(x, "INPUT"), sideTxt(x, "OUTPUT")], x => x.name)
         : `<div class="wempty"><b>No denied topics added</b></div>`}</div>`;
 }
-// ---- The item dialog. On the page of a saved guardrail (wiz.direct), Save stores the change at once.
+// ---- The item dialog. On the page of a saved guardrail, Save stores the change at once.
 const itemList = kind => kind === "topic" ? wiz.draft.deniedTopics.topics : kind === "pii" ? wiz.draft.pii.types : (wiz.draft.pii.regex ||= []);
 function openItem(el) {   // el: a row, or an Add button
   const kind = el.dataset.row || el.dataset.add, i = el.dataset.row ? +el.dataset.i : null;
-  if (!wiz) wiz = { draft: G.toAdvanced(byUid(form.uid)), uid: form.uid, error: "", seen: new Set(), direct: true };
   kind === "topic" ? openTopicDlg(i) : kind === "pii" ? openPiiDlg(i) : openRegexDlg(i);
 }
 const itemHit = e => { const el = e.target.closest("[data-row], [data-add]"); return el && !el.closest(".ro") ? el : null; };
-function itemDone() {
-  const w = wiz; dlg = null; $("grDlg").close();
-  if (!w.direct) return renderWizard();
-  wiz = null; storeSaved(w.draft);
-}
-function storeSaved(d) {   // a change on the page of a saved guardrail, stored at once
-  const y = scrollY; d.updated = Date.now(); GR[GR.findIndex(x => x.uid === d.uid)] = d; save();
-  openForm(d, d.uid, d.name); scrollTo(0, y); renderChatRows();
-}
-// The on/off switches: in the wizard they change the draft; on the page of a saved guardrail one click stores the change.
+function itemDone() { dlg = null; $("grDlg").close(); renderWizard(); }
+// The on/off switches.
 function applySwitch(d, t) {
   if (t.dataset.wsw) { d.contentFilters[t.dataset.wsw] = t.checked; cfSync(d.contentFilters); }
   else if (t.dataset.wg) d.grounding[t.dataset.wg].enabled = t.checked;
   else if (t.hasAttribute("data-wprof")) d.wordFilters.profanity = t.checked;
   else return false;
   return true;
-}
-function clickSwitch(t) {
-  const d = G.toAdvanced(byUid(form.uid)), at = ["data-wsw", "data-wg", "data-wprof"].find(a => t.hasAttribute(a)), v = t.getAttribute(at);
-  if (!applySwitch(d, t)) return;
-  storeSaved(d); $("grForm").querySelector(`[${at}${v ? `="${v}"` : ""}]`)?.focus({ preventScroll: true });
 }
 const dlgFoot = add => `<div class="dlg-ft">${dlg.i == null ? "" : '<button type="button" class="btn ghost warn" data-dlg="delete">Delete</button>'}<span class="error">${esc(dlg.err)}</span>
   <button type="button" class="btn ghost" data-dlg="close">Cancel</button><button type="button" class="btn" data-dlg="confirm">${dlg.i == null ? add : "Save"}</button></div>`;
@@ -1959,7 +1932,7 @@ $("grDlg").addEventListener("click", e => { if (!dlg) return; const a = e.target
   else if (a === "phrases") { dlg.phrases = !dlg.phrases; if (dlg.phrases && !(dlg.t.examples || []).length) dlg.t.examples = [""]; renderDlg(); }
   else if (a === "addphrase") { (dlg.t.examples ||= []).push(""); renderDlg(); $("grDlg").querySelector(`[data-dph="${dlg.t.examples.length - 1}"]`)?.focus(); }
   else if (rm) { dlg.t.examples.splice(+rm.dataset.drm, 1); renderDlg(); } });
-$("grDlg").addEventListener("close", () => { if ($("grDlg").open) return; dlg = null; if (wiz?.direct) wiz = null; });
+$("grDlg").addEventListener("close", () => { if ($("grDlg").open) return; dlg = null; });
 
 // Step 4: word filters. The profanity list with its input and output rule; your words in a table (manual or from a file).
 const WORD_OK = w => w.length <= 100 && w.split(/\s+/).filter(Boolean).length >= 1 && w.split(/\s+/).filter(Boolean).length <= 3;
@@ -2083,22 +2056,25 @@ function roBody(n, d) {   // the steps read their search and selection from wiz:
 }
 function reviewHtml(d, editAttr, open = 0) {   // open: the step that shows its fields; the other pencils wait
   return SECTIONS.map((name, i) => {
-    const k = i + 1, title = editAttr === "data-vstep" ? name : `Step ${k}: ${WSTEPS[i][0]}`, on = open === k, list = (k === 3 || k === 5) && editAttr === "data-vstep", live = on || (list && !open);   // list: its rows open a dialog
-    const ctl = list ? "" : on ? `<span class="error">${esc(wiz.error)}</span><button type="button" class="btn ghost" data-wact="cancel">Cancel</button><button type="button" class="btn" data-wact="create">Save</button>`
+    const k = i + 1, page = editAttr === "data-vstep", title = editAttr === "data-vstep" ? name : `Step ${k}: ${WSTEPS[i][0]}`, on = open === k, live = on || (page && k > 1 && !open);   // on the page, steps 2 to 6 are always open
+    const ctl = page && k > 1 ? (k === 4 && !open ? `<span class="error">${esc(wiz.error)}</span>` : "") : on ? `<span class="error">${esc(wiz.error)}</span><button type="button" class="btn ghost" data-wact="cancel">Cancel</button><button type="button" class="btn" data-wact="create">Save</button>`
       : `<button type="button" class="copy" ${editAttr}="${k}" title="Edit" aria-label="Edit ${title}"${open ? " disabled" : ""}>${ICON_EDIT}</button>`;
     return `<div class="rv-sec"><div class="rv-hd"><h4>${title}</h4><span class="rv-ctl">${ctl}</span></div>
-      <fieldset class="wbody rv-edit${live ? "" : " ro"}"${live ? "" : " disabled"}>${on ? stepBody(k, d) : roBody(k, d)}</fieldset></div>`;
+      <fieldset class="wbody rv-edit${live ? "" : " ro"}"${live ? "" : " disabled"}>${live ? stepBody(k, d) : roBody(k, d)}</fieldset></div>`;
   }).join("");
 }
 function wizReview(d) { return `<h3>Review and create</h3>${reviewHtml(d, "data-wstep")}`; }
 function renderWizard() {
+  autosave();
   const d = wiz.draft, n = wiz.step;
   const steps = WSTEPS.map(([t, opt], i) => { const k = i + 1;
     return `<li class="${k === n ? "cur" : wiz.seen.has(k) ? "done" : ""}"><span class="dot"></span><button type="button" data-wstep="${k}"${k === n ? ' aria-current="step"' : ""}><span class="n">Step ${k}${opt ? " - <i>optional</i>" : ""}</span><span class="t">${t}</span></button></li>`; }).join("");
-  const body = wiz.inline ? "" : n === LAST ? wizReview(d) : stepBody(n, d);
-  if (wiz.inline) $("grWiz").innerHTML = `<div class="form-wrap" style="max-width:none">
+  const body = wiz.page ? "" : n === LAST ? wizReview(d) : stepBody(n, d);
+  const f = document.activeElement?.closest("#grWiz") ? [...document.activeElement.attributes].filter(a => a.name.startsWith("data-")).map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join("") : "";
+  if (wiz.page) $("grWiz").innerHTML = `<div class="form-wrap" style="max-width:none">
     <button type="button" class="back" data-wact="back">${ICON_BACK}Back</button>
-    <div class="vhead"><h3>${esc(byUid(wiz.uid).name)}</h3></div>
+    <div class="vhead"><h3>${esc(byUid(wiz.uid).name)}</h3><span class="right">
+      <button type="button" class="copy del" data-wact="delete" title="Delete this guardrail" aria-label="Delete ${esc(byUid(wiz.uid).name)}">${ICON_DEL}</button></span></div>
     ${reviewHtml(d, "data-vstep", n)}</div>`;
   else $("grWiz").innerHTML = `<div class="wiz"><ol class="wsteps" aria-label="Steps">${steps}</ol><div class="wbody">${body}
     <div class="wfoot"><span class="error">${esc(wiz.error)}</span><button type="button" class="btn ghost" data-wact="cancel">Cancel</button>
@@ -2106,6 +2082,7 @@ function renderWizard() {
       ${n > 1 ? '<button type="button" class="btn ghost" data-wact="prev">Previous</button>' : ""}
       ${n < LAST ? '<button type="button" class="btn" data-wact="next">Next</button>' : `<button type="button" class="btn" data-wact="create">Create guardrail</button>`}</div></div></div>`;
   document.querySelectorAll("#grWiz textarea.input").forEach(t => fit(t, 200));
+  if (f) $("grWiz").querySelector(f)?.focus({ preventScroll: true });
 }
 $("grWiz").addEventListener("input", e => { const t = e.target; if (!wiz) return;
   if (t.dataset.wgt) { const k = t.dataset.wgt; wiz.draft.grounding[k].threshold = +t.value; t.style.setProperty("--fill", (+t.value / 0.99 * 100).toFixed(1) + "%"); const n = $("grWiz").querySelector(`[data-wgn="${k}"]`); if (n) n.value = t.value; return; }
@@ -2143,13 +2120,16 @@ $("grWiz").addEventListener("click", e => {
   const ww = e.target.closest("[data-ww]")?.dataset.ww;
   if (ww === "add") { const W = wiz.draft.wordFilters; W.words.unshift(newWord("")); wiz.wsel = new Set(); wiz.wedit = 0; renderWizard(); $("grWiz").querySelector('[data-wwtext="0"]')?.focus(); return; }
   if (ww === "delete" && wiz.wsel?.size) { const W = wiz.draft.wordFilters; W.words = W.words.filter((_, i) => !wiz.wsel.has(i)); wiz.wsel = new Set(); return renderWizard(); }
-  if (a === "cancel" && wiz.inline) closeSection();
+  if (e.target.closest("[data-vstep]")) { wiz.before = JSON.stringify(wiz.draft); wiz.step = +e.target.closest("[data-vstep]").dataset.vstep; wiz.error = ""; return renderWizard(); }
+  if (a === "delete") { if (confirmDelete(e.target.closest("[data-wact]"))) { deleteGuardrail(wiz.uid); wiz = null; renderDetails(); } }
+  else if (a === "cancel" && wiz.page) { wiz.draft = JSON.parse(wiz.before); wiz.step = 0; wiz.error = ""; renderWizard(); }
   else if (a === "cancel" || a === "back") { wiz = null; renderDetails(); }
   else if (a === "next") wizGo(wiz.step + 1);
   else if (a === "prev") wizGo(wiz.step - 1);
   else if (a === "skip") wizGo(LAST);
   else if (a === "create") wizCreate();
 });
+$("grWiz").addEventListener("change", autosave);   // after the listener above: a menu or a slider that does not render again
 // The menu next to Quick create
 $("newMenu").innerHTML = `<button type="button" role="menuitem" data-adv>${ICON_SHIELD}<span>Advanced create</span><span></span><span class="d">Set up each policy step by step, with input and output apart.</span></button>`;
 $("newMore").onclick = e => { e.stopPropagation(); const o = $("newMenu").hidden; $("newMenu").hidden = !o; $("newMore").setAttribute("aria-expanded", o); };
