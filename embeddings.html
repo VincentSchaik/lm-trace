@@ -451,7 +451,10 @@ async function loadModels() {
       keys = j.data.map(m => m.id).filter(id => !/embed/i.test(id));
     }
     $("model").replaceChildren(...keys.map(k => new Option(k)));
-    $("model").value = keys.find(k => k === "google/gemma-3-12b") || keys.find(k => /gemma-3/.test(k)) || keys[0];
+    // A loaded model first: it needs no more memory. The decision model of the Guardrails page (OpenJev) only when nothing else is loaded.
+    const ready = keys.filter(k => Composer.isLoaded(k)), chat = ready.filter(k => !/openjev/i.test(k));
+    const pool = chat.length ? chat : ready.length ? ready : keys;
+    $("model").value = pool.find(k => k === "google/gemma-3-12b") || pool.find(k => /gemma-3/.test(k)) || pool[0];
     chatPick.render();
   } catch (e) {
     $("error").textContent = `LM Studio unreachable: ${e.message || e}`;
