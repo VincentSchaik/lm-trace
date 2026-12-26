@@ -546,7 +546,7 @@ Results with Gemma 4 12B, OpenJev Flash 9B and a threshold of 0.7, one run for e
 
 A guardrail also makes mistakes, as the false positive in the screenshot shows. Test your guardrail with normal messages too, not only with attacks.
 
-Your guardrails are in `guardrails.json`, and your archived chats in `guard-chats/`. Git ignores them.
+Your guardrails are in `guardrails.json`, your archived chats in `guard-chats/`, and your saved examples in `guard-prompts.json`. Git ignores them.
 
 Tests for the guardrails (thresholds, word filters, PII actions, grounding): `node --test tests/guardrail.test.js`. For the PII detection: `uv run python -m unittest tests.test_pii_lab`.
 
@@ -585,6 +585,8 @@ With the first version of the page (short descriptions and no system prompts), 5
 
 Tests for the subagent runs (a subagent tool call runs a whole agent loop, and its run nests under the call): `node --test tests/evaluate.test.js`.
 
+Your saved examples are in `agent-prompts.json`. Git ignores this file.
+
 ### Remote agent (A2A)
 
 A subagent can be **remote**: an agent on another server, with its own model, tools and owner. The orchestrator calls it with the [A2A protocol](https://a2a-protocol.org/latest/specification/) (version 1.0, JSON-RPC binding). MCP connects an agent to tools; A2A connects an agent to another agent. LM Trace runs one remote agent, the **Finance agent**, on its own port (8766), so for the page it is a different server.
@@ -596,7 +598,7 @@ A subagent can be **remote**: an agent on another server, with its own model, to
 
 To use it:
 
-1. Settings › A2A server › **Generate new token**. The page shows the token once: copy it. LM Trace keeps only its SHA-256 hash, in `a2a-token.json` (not in Git).
+1. Settings › A2A server › **Generate token** (**Replace** if there is a token already). The page shows the token once: copy it. LM Trace keeps only its SHA-256 hash, in `a2a-token.json` (not in Git).
 2. Multi-agent › Agents › Finance agent › **Edit**: paste the token, then **Done**. Turn the agent on.
 3. Ask, for example, **0.5 BTC in CAD**.
 
