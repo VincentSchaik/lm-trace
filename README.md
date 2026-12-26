@@ -27,6 +27,16 @@
 
 Python, plain HTML, CSS and JavaScript, [LM Studio](https://lmstudio.ai), open-weight models, [MCP](https://modelcontextprotocol.io) and [A2A 1.0](https://a2a-protocol.org/latest/specification/).
 
+## Articles
+
+| Article | What it explains |
+|---|---|
+| [How LLMs Use Tools](https://www.linkedin.com/pulse/how-llms-use-tools-vincent-van-schaik-4r4pc/) (Nov 2026) | The five steps of a tool call, on the **Tools** page |
+| [The Model Remembers Nothing](https://www.linkedin.com/pulse/model-remembers-nothing-vincent-van-schaik-bskfc/) (Nov 2026) | Why a model needs help to remember, on the **Memory** page |
+| [Watching a Model Reason](https://www.linkedin.com/pulse/watching-model-reason-vincent-van-schaik-mmimc/) (Oct 2026) | How a model selects each token, on the **Trace** page |
+| [The Model Knew How to Reason. It Just Needed a Reminder.](https://www.linkedin.com/pulse/model-knew-how-reason-just-needed-reminder-vincent-van-schaik-oavkc/) (Oct 2026) | How "Think step-by-step" corrects a wrong answer |
+| [Why Fine-Tuning LLMs on Enterprise Data Fails](https://www.linkedin.com/pulse/why-fine-tuning-llms-enterprise-data-fails-vincent-van-schaik-sddhc/) (Oct 2026) | When to use RAG, and when to use fine-tuning |
+
 ## About LM Trace
 
 **A hands-on guide to how LLMs and agents work**
