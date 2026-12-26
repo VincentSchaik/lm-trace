@@ -215,7 +215,21 @@ When all the steps are completed, give the final answer.`;
     return !/\S/.test(t.slice(-n));
   }
 
-  const api = { streamReply, emptyLoop, LOOP_CHARS, REACT_PROMPT, PLAN_PROMPT, UPDATE_PLAN, ASK_USER, ASK_RESULT, STATUSES, balanced, finalText, parseReact, checkPlan, openSteps, answersLastStep, planLines, planResult, REACT_NUDGE, planNudge };
+  // The line in the Plan box when there is no valid plan to show, or when the last update of the plan was not valid.
+  // The box is there from the start, so the plan never appears without a reason. steps: the steps of the turn.
+  function planNote(steps, { plan = null, done = false } = {}) {
+    let bad = 0;  // the update_plan calls with errors since the last valid plan
+    for (const s of steps || []) {
+      if (s.type !== "check") continue;
+      s.calls.forEach((c, i) => { if (c.name === "update_plan") bad = s.checks[i].errors.length ? bad + 1 : 0; });
+    }
+    if (plan) return bad ? (bad === 1 ? "the last update was not valid" : `the last ${bad} updates were not valid`) : "";
+    const tries = `${bad} ${bad === 1 ? "try" : "tries"}`;
+    if (done) return bad ? `No valid plan after ${tries}` : "No plan";
+    return bad ? `The plan of the model was not valid (${tries}). The harness sent the error back, so the model can try again.` : "Waiting for the plan of the model";
+  }
+
+  const api = { streamReply, planNote, emptyLoop, LOOP_CHARS, REACT_PROMPT, PLAN_PROMPT, UPDATE_PLAN, ASK_USER, ASK_RESULT, STATUSES, balanced, finalText, parseReact, checkPlan, openSteps, answersLastStep, planLines, planResult, REACT_NUDGE, planNudge };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.Planner = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
