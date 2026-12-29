@@ -31,6 +31,7 @@ Python, plain HTML, CSS and JavaScript, [LM Studio](https://lmstudio.ai), open-w
 
 | Article | What it explains |
 |---|---|
+| [A Practical Guide to AI Guardrails](https://www.linkedin.com/pulse/practical-guide-ai-guardrails-vincent-van-schaik-5yr2c/) (Dec 2026) | How guardrails check messages and responses, on the **Guardrails** page |
 | [How LLMs Use Tools](https://www.linkedin.com/pulse/how-llms-use-tools-vincent-van-schaik-4r4pc/) (Nov 2026) | The five steps of a tool call, on the **Tools** page |
 | [The Model Remembers Nothing](https://www.linkedin.com/pulse/model-remembers-nothing-vincent-van-schaik-bskfc/) (Nov 2026) | Why a model needs help to remember, on the **Memory** page |
 | [Watching a Model Reason](https://www.linkedin.com/pulse/watching-model-reason-vincent-van-schaik-mmimc/) (Oct 2026) | How a model selects each token, on the **Trace** page |
