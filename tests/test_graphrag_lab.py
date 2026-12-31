@@ -1,6 +1,7 @@
 """Tests for graphrag_lab.py (the AI Dictionary: Markdown entries → graph.json). Run: python3 -m unittest discover tests"""
 import json
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -189,6 +190,53 @@ class Curriculum(Corpus):
         self.write("Token.md", "See [[Hallucination]] and [[Nothing]].")
         edges, problems = g.build_edges(g.parse_folder(self.dir)[0], where)
         self.assertEqual((edges, len(problems)), ([], 1))
+
+
+class Export(Corpus):
+    def setUp(self):
+        super().setUp()
+        self.write("Model.md", "---\nstatus: ready\n---\nIt reads a [[token]].")
+        self.write("Token.md", "Secret draft.")
+        self.site = os.path.join(self.tmp, "site")
+
+    def read(self, name):
+        with open(os.path.join(self.site, name), encoding="utf-8") as f:
+            return f.read()
+
+    def test_the_site_is_complete_and_has_no_part_of_lm_trace(self):
+        g.export(self.site, self.dir)
+        page = self.read("index.html")
+        for word in ("lm-trace", "LM Trace", "LM Studio", "sideToggle", "settings.html", "class=\"side\""):
+            self.assertNotIn(word, page)
+        self.assertEqual(page.count("<script"), page.count("</script>"))
+        files = re.findall(r'(?:src|href)="([^"$?#]+)"|s\.src = "([^"]+)"|import\("\./([^"]+)"\)|fetch\("([^"]+)"', page)
+        files = {next(filter(None, f)) for f in files}
+        self.assertIn("graphrag-data/graph.json", files)
+        self.assertIn("vendor/three.core.js", files)
+        for f in files:
+            self.assertFalse(f.startswith(("/", "http")), f)
+            self.assertTrue(os.path.isfile(os.path.join(self.site, f)), f)
+        self.assertTrue(os.path.isfile(os.path.join(self.site, "vendor", "LICENSE-d3.txt")))
+
+    def test_drafts_only_when_asked(self):
+        g.export(self.site, self.dir)
+        self.assertNotIn("Secret draft", self.read("graphrag-data/graph.json"))
+        g.export(self.site, self.dir, drafts=True)  # also: again into the same folder
+        self.assertIn("Secret draft", self.read("graphrag-data/graph.json"))
+
+    def test_another_folder_is_safe(self):
+        os.mkdir(self.site)
+        for name in ("notes.txt", "index.html"):
+            with open(os.path.join(self.site, name), "w") as f:
+                f.write("mine")
+            with self.assertRaises(ValueError):
+                g.export(self.site, self.dir)
+            self.assertEqual(self.read(name), "mine")
+        self.assertEqual(sorted(os.listdir(self.site)), ["index.html", "notes.txt"])
+
+    def test_a_mark_without_a_partner(self):
+        with self.assertRaises(ValueError):
+            g.static_page("<!-- lm-trace:start --> a")
 
 
 class StarterDictionary(unittest.TestCase):

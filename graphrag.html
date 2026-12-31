@@ -4,17 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI Dictionary</title>
+<!-- lm-trace:start -->
 <!-- This page also runs as a static site: it reads graph.json and needs no LM Studio and no LM Trace server.
-     Paths are relative. The parts between lm-trace marks are only for LM Trace; the export removes them. -->
+     Paths are relative. The parts between lm-trace marks are only for LM Trace; the export removes them:
+     python3 graphrag_lab.py export FOLDER -->
+<!-- lm-trace:end -->
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
   body { background: var(--paper); color: var(--ink); font: 14px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
   .app { height: 100vh; padding: 0 24px 20px; display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); gap: 16px; }
 
-  /* Sidebar, as in LM Studio: one row per page. The toggle folds it to a rail of icons. Same block in index.html. */
   body { display: flex; }
   .app { flex: 1; min-width: 0; }
+  /* lm-trace:start */
+  /* Sidebar, as in LM Studio: one row per page. The toggle folds it to a rail of icons. Same block in index.html. */
   .side {
     position: sticky; top: 0; flex: none; width: 200px; height: 100vh; display: flex; flex-direction: column; gap: 2px;
     padding: 0 10px 12px; background: var(--paper-2); border-right: 1px solid var(--line); overflow: hidden; transition: width .15s;
@@ -32,6 +36,7 @@
   :root[data-side="closed"] .side { width: 57px; }
   :root[data-side="closed"] .side a span { display: none; }
   .side a.side-foot { margin-top: auto; }  /* Settings: at the bottom of the sidebar */
+  /* lm-trace:end */
 
 
   .top { display: flex; align-items: center; gap: 12px; height: 64px; border-bottom: 1px solid var(--line); }
@@ -146,11 +151,13 @@
   let t = null;
   try { t = localStorage.getItem("theme"); } catch {}
   document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  /* lm-trace:start */
   // Sidebar: always folded on a narrow screen; else the saved choice, or open.
   const narrow = matchMedia("(max-width: 860px)");
   const sideFor = () => { let v = null; try { v = localStorage.getItem("sidebar"); } catch {} return narrow.matches ? "closed" : v || "open"; };
   document.documentElement.dataset.side = sideFor();
   narrow.addEventListener("change", () => document.documentElement.dataset.side = sideFor());
+  /* lm-trace:end */
 </script>
 </head>
 <body>
@@ -228,7 +235,7 @@ const LOOK = {
 };
 const look = () => LOOK[document.documentElement.dataset.theme] || LOOK.light;
 
-// ---- Theme (and the sidebar, in LM Trace)
+// ---- Theme
 let G = null, ready = false;  // ready: the terms of the 3D graph have their positions
 $("theme").onclick = () => {
   const v = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
@@ -237,6 +244,7 @@ $("theme").onclick = () => {
   if (G) paint();
 };
 /* lm-trace:start */
+// ---- Sidebar
 $("sideToggle").onclick = () => {
   const v = document.documentElement.dataset.side === "closed" ? "open" : "closed";
   document.documentElement.dataset.side = v;

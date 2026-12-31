@@ -12,6 +12,9 @@ Two file formats:
     python3 graphrag_lab.py build --mentions            also lists the mentions: terms that an entry names but does not link
     python3 graphrag_lab.py build --ready               the same, with only the entries marked "status: ready"
 
+    python3 graphrag_lab.py export FOLDER               writes the dictionary as a static site, with only the ready entries
+    python3 graphrag_lab.py export FOLDER --drafts      the same, with the drafts too: for a look at it, not to publish
+
 The default source is dictionary-source/ if it exists, else the sample entries in dictionary-corpus/.
 dictionary-source/ is the work in progress, in its own private git repo, so it is in .gitignore here.
 Each entry has a status in its frontmatter: draft (also when there is none) or ready.
@@ -20,6 +23,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import sys
 import threading
 import urllib.parse
@@ -310,6 +314,39 @@ def build(corpus=None, out=GRAPH_FILE, ready=False):
     return graph, problems + more, mentions
 
 
+PAGE_TITLE = "<title>AI Dictionary</title>"
+
+
+def static_page(html):
+    """The page without the parts that need LM Trace: what is between the lm-trace marks."""
+    html, n = re.subn(r"[ \t]*(<!--|/\*) lm-trace:start (?:-->|\*/).*?\1 lm-trace:end (?:-->|\*/)\n?", "", html, flags=re.S)
+    if not n or "lm-trace:" in html:
+        raise ValueError("graphrag.html: an lm-trace mark has no partner")
+    return html
+
+
+def export(folder, corpus=None, drafts=False):
+    """Write the dictionary as a static site: any web server can serve the folder. Returns the same as build().
+    It replaces the files of an earlier export, and leaves all other files in the folder as they are."""
+    index = os.path.join(folder, "index.html")
+    if os.path.exists(index):
+        with open(index, encoding="utf-8", errors="replace") as f:
+            if PAGE_TITLE not in f.read():
+                raise ValueError(f"{index} is another page. Use an empty folder.")
+    elif os.path.isdir(folder) and any(not n.startswith(".") for n in os.listdir(folder)):
+        raise ValueError(f"{folder} has other files. Use an empty folder.")
+    with open(os.path.join(ROOT, "graphrag.html"), encoding="utf-8") as f:
+        page = static_page(f.read())
+    result = build(corpus, os.path.join(folder, "graphrag-data", "graph.json"), ready=not drafts)
+    for name in ("theme.css", "dictionary.js"):
+        shutil.copyfile(os.path.join(ROOT, name), os.path.join(folder, name))
+    shutil.copytree(os.path.join(ROOT, "vendor"), os.path.join(folder, "vendor"), dirs_exist_ok=True,
+                    ignore=shutil.ignore_patterns(".*", "README.md"))
+    with open(index, "w", encoding="utf-8") as f:
+        f.write(page)
+    return result
+
+
 _lock = threading.Lock()
 
 
@@ -333,19 +370,26 @@ def main(argv=None):
     b.add_argument("--corpus", help="a folder with Markdown entries, in place of the default source")
     b.add_argument("--mentions", action="store_true", help="list the terms that an entry names but does not link")
     b.add_argument("--ready", action="store_true", help="only the entries marked ready")
+    x = sub.add_parser("export", help="write the dictionary as a static site")
+    x.add_argument("folder", help="an empty folder, or the folder of an earlier export")
+    x.add_argument("--corpus", help="a folder with Markdown entries, in place of the default source")
+    x.add_argument("--drafts", action="store_true", help="the drafts too: for a look at it, not to publish")
     a = p.parse_args(argv)
     try:
-        graph, problems, mentions = build(a.corpus, ready=a.ready)
+        if a.cmd == "export":
+            graph, problems, mentions = export(a.folder, a.corpus, a.drafts)
+        else:
+            graph, problems, mentions = build(a.corpus, ready=a.ready)
     except (ValueError, OSError) as e:
         print(e, file=sys.stderr)
         return 1
     print(f"{len(graph['nodes'])} terms ({sum(n['status'] == 'ready' for n in graph['nodes'])} ready), {len(graph['links'])} links, {len(mentions)} mentions not linked")
-    if a.mentions:
+    if a.cmd == "build" and a.mentions:
         for e in mentions:
             print(f"Mention: {e['source']} → {e['target']}")
     for x in problems:
         print("Problem:", x)
-    print(GRAPH_FILE)
+    print(GRAPH_FILE if a.cmd == "build" else os.path.abspath(a.folder))
     return 0
 
 
