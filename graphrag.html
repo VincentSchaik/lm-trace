@@ -54,9 +54,9 @@
   .legend:empty { display: none; }
   .legend button { display: flex; align-items: center; gap: 8px; height: 26px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: #d5d8df; font: 500 12.5px var(--sans); cursor: pointer; }
   .legend button:hover { background: rgba(255, 255, 255, .1); }
-  .legend button[aria-pressed="true"] { background: rgba(255, 255, 255, .18); color: #fff; }
+  .legend button[aria-pressed="true"] { background: #4c8dff; color: #fff; }
+  .legend button[aria-pressed="true"] .n { color: #fff; }
   .legend button:focus-visible { outline: 2px solid #8ab4ff; }
-  .legend i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
   .legend .n { color: #9aa0ad; font-weight: 400; }
   .tip { max-width: 280px; padding: 8px 11px; border-radius: 8px; background: #efefef; color: #191919; font: 12.5px/1.45 var(--sans); text-align: left; }
   .tip b { display: block; font-size: 13px; }
@@ -81,7 +81,6 @@
   <a href="/" title="Trace: tokens and their probabilities"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h5M12 6h8M4 12h10M17 12h3M4 18h3M10 18h10"/></svg><span>Trace</span></a>
   <a href="/embeddings.html" title="Tokenizer: tokens, IDs and embeddings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="5" height="5" rx="1"/><rect x="3" y="14" width="5" height="5" rx="1"/><path d="M11 7.5h10M11 16.5h10M14 5v5M17 5v5M14 14v5M17 14v5"/></svg><span>Tokenizer</span></a>
   <a href="/rag.html" title="RAG: answers from your documents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h10M4 9h7M4 13h5"/><circle cx="15.5" cy="15.5" r="4"/><path d="M18.5 18.5 21 21"/></svg><span>RAG</span></a>
-  <a href="/graphrag.html" aria-current="page" title="Dictionary: AI terms in plain English, and how they connect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/><path d="M9 7.5h6"/></svg><span>Dictionary</span></a>
   <a href="/memory.html" title="Memory: what the agent remembers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg><span>Memory</span></a>
   <a href="/tools.html" title="Tools: how a model uses tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L3 17.7 6.3 21l6.3-6.3a4 4 0 0 0 5.1-5.4l-2.6 2.6-2.4-.5-.5-2.4z"/></svg><span>Tools</span></a>
   <a href="/mcp.html" title="MCP: connect a model to tools and data"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.97 11.84c.66-.66 1.02-1.53 1.02-2.46s-.36-1.8-1.02-2.46l-.04-.04a3.45 3.45 0 0 0-2.46-1.02c-.17 0-.34.03-.51.05c.02-.17.05-.33.05-.51c0-.93-.36-1.8-1.02-2.46s-1.53-1.02-2.46-1.02s-1.8.36-2.46 1.02L3.2 10.81a.694.694 0 0 0 .98.98l7.87-7.87c.39-.39.92-.61 1.47-.61A2.08 2.08 0 0 1 15.6 5.4c0 .56-.22 1.08-.61 1.48l-5.86 5.86l-.08.08c-.27.27-.27.71 0 .98c.14.14.31.2.49.2s.36-.07.49-.2l5.94-5.94a2.09 2.09 0 0 1 2.95 0l.04.04c.39.39.61.92.61 1.47s-.22 1.08-.61 1.48l-7.11 7.11c-.63.63-.63 1.66 0 2.29l1.46 1.46c.14.14.31.2.49.2s.36-.07.49-.2c.27-.27.27-.71 0-.98l-1.46-1.46a.235.235 0 0 1 0-.33l7.11-7.11Z"/><path d="M17.96 9.83a.694.694 0 0 0-.98-.98l-5.82 5.82c-.81.81-2.14.81-2.95 0s-.81-2.14 0-2.95l5.82-5.82a.694.694 0 0 0-.98-.98l-5.82 5.82a3.476 3.476 0 0 0 0 4.92c.68.68 1.57 1.02 2.46 1.02s1.78-.34 2.46-1.02l5.82-5.82Z"/></svg><span>MCP</span></a>
@@ -90,6 +89,7 @@
   <a href="/evaluation.html" title="Evaluation: how well an agent does a task, and how often"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg><span>Evaluation</span></a>
   <a href="/guardrails.html" title="Guardrails: checks around the model, before and after it"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6l-8-3z"/><path d="m9 12 2 2 4-4"/></svg><span>Guardrails</span></a>
   <a href="/multiagent.html" title="Multi-agent systems: orchestrating agents. A lead agent gives the work to subagents, and uses each one as a tool."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-2h12v2"/></svg><span>Multi-agent</span></a>
+  <a href="/graphrag.html" class="side-foot" aria-current="page" title="Dictionary: AI terms in plain English, and how they connect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/><path d="M9 7.5h6"/></svg><span>Dictionary</span></a>
   <a href="/settings.html" class="side-foot" title="Settings: model formats, embedding prefixes and LM Studio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></a>
 </nav>
 <!-- lm-trace:end -->
@@ -119,9 +119,8 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const BG = "#0b0f19";
-// One colour per category, in the order of the legend. Eight colours are not all distinct for every reader, so each
-// term also has its label, and a category can be highlighted in the legend.
-const COLORS = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"], OTHER = "#8b93a3";
+// One neutral colour for all terms. Blue marks only what you select.
+const PLAIN = "#aeb7c6", PICKED = "#4c8dff", DIM = "#2a3140";
 
 // ---- Theme (and the sidebar, in LM Trace)
 $("theme").onclick = () => {
@@ -139,7 +138,7 @@ $("sideToggle").onclick = () => {
 
 // ---- Data
 let G = null, nodes = [], links = [], cats = [], cat = null;  // cat: the highlighted category, or null
-const color = n => COLORS[cats.indexOf(n.category)] || OTHER;
+const color = n => !cat ? PLAIN : lit(n) ? PICKED : DIM;
 const radius = n => 2.6 * Math.cbrt(1 + n.in_degree);
 const lit = n => !cat || n.category === cat;
 
@@ -180,6 +179,11 @@ function categoryForce(alpha) {
     n.vx += (m.x / m.k - n.x) * s; n.vy += (m.y / m.k - n.y) * s; n.vz += (m.z / m.k - n.z) * s;
   }
 }
+// In a wide window, a pull to the horizontal middle line: the graph then uses the width.
+function wideForce(alpha) {
+  const k = Math.min(1.2, Math.max(0, $("stage").clientWidth / $("stage").clientHeight - 1)) * .09 * alpha;
+  for (const n of nodes) { n.vy -= n.y * k; n.vz -= n.z * k * .6; }
+}
 function draw(THREE) {
   const glow = glowTexture(THREE);
   G = ForceGraph3D({ controlType: "orbit" })($("graph"))
@@ -201,6 +205,7 @@ function draw(THREE) {
   G.d3Force("charge").strength(-300);
   G.d3Force("link").distance(52);
   G.d3Force("category", categoryForce);
+  G.d3Force("wide", wideForce);
   // The first time only: the engine stops when the positions are known, and the next frame has drawn them.
   let fitted = false;
   G.onEngineStop(() => { if (!fitted) { fitted = true; requestAnimationFrame(() => requestAnimationFrame(() => { fitAll(); $("graph").dataset.ready = "1"; })); } });
@@ -221,13 +226,13 @@ function fitAll(ms = 0) {
 // Colours for the highlighted category, or for all terms.
 function paint() {
   const end = x => typeof x === "object" ? x : nodes.find(n => n.id === x);
-  G.nodeColor(n => lit(n) ? color(n) : "#2a3140")
+  G.nodeColor(color)
     .linkColor(l => !cat ? "#8fa3c8" : lit(end(l.source)) || lit(end(l.target)) ? "#b9c8e6" : "#28303f")
     .linkOpacity(.32);
-  for (const n of nodes) if (n.label) { n.label.material.opacity = lit(n) ? 1 : .22; n.glow.visible = lit(n); }
+  for (const n of nodes) if (n.label) { n.label.material.opacity = lit(n) ? 1 : .22; n.glow.visible = lit(n); n.glow.material.color.set(color(n)); n.glow.material.opacity = cat ? 1 : .55; }
 }
 function legend() {
-  $("legend").innerHTML = cats.map((c, i) => `<button type="button" data-c="${i}" aria-pressed="${c === cat}"><i style="background:${COLORS[i] || OTHER}"></i>${esc(c)} <span class="n">${nodes.filter(n => n.category === c).length}</span></button>`).join("");
+  $("legend").innerHTML = cats.map((c, i) => `<button type="button" data-c="${i}" aria-pressed="${c === cat}">${esc(c)} <span class="n">${nodes.filter(n => n.category === c).length}</span></button>`).join("");
 }
 $("legend").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;

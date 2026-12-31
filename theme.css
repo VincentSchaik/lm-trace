@@ -113,3 +113,6 @@
 .ctx circle.arc { stroke: var(--primary); stroke-linecap: round; }
 .ctx.high circle.arc { stroke: #d98e04; }
 .ctx.full circle.arc { stroke: var(--danger); }
+
+/* The foot of the sidebar: Dictionary, then Settings. Only the first one moves down. */
+.side a.side-foot + a.side-foot { margin-top: 0; }
