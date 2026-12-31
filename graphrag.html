@@ -316,6 +316,7 @@ function draw(THREE) {
     })
     .onNodeClick(n => selectTerm(n.id)).onBackgroundClick(() => closeTerm()).linkHoverPrecision(0)  // a click on a line counts as the background
     .linkWidth(0).linkCurvature(.2).linkDirectionalParticleWidth(1.8).linkDirectionalParticleSpeed(.005).warmupTicks(200).cooldownTicks(0);
+  Object.assign(G.controls(), { zoomToCursor: true, minDistance: 40, maxDistance: 2500 });  // zoom to the mouse, as in the trees
   G.d3Force("charge").strength(-300);
   G.d3Force("link").distance(52);
   G.d3Force("category", categoryForce);
