@@ -315,8 +315,9 @@ function draw(THREE) {
       return g;
     })
     .onNodeClick(n => selectTerm(n.id)).onBackgroundClick(() => closeTerm()).linkHoverPrecision(0)  // a click on a line counts as the background
-    .linkWidth(0).linkCurvature(.2).linkDirectionalParticleWidth(1.8).linkDirectionalParticleSpeed(.005).warmupTicks(200).cooldownTicks(0);
-  Object.assign(G.controls(), { zoomToCursor: true, minDistance: 40, maxDistance: 2500 });  // zoom to the mouse, as in the trees
+    .linkWidth(0).linkCurvature(.2).warmupTicks(200).cooldownTicks(0);
+  G.controls().zoomToCursor = true;  // for touch; the wheel has its own zoom
+  smoothWheel($("graph"));
   G.d3Force("charge").strength(-300);
   G.d3Force("link").distance(52);
   G.d3Force("category", categoryForce);
@@ -330,13 +331,45 @@ function draw(THREE) {
   size();
   new ResizeObserver(size).observe($("stage"));
 }
+// The wheel zoom of the trees, in 3D: each turn of the wheel sets a goal, and each frame goes a part of the way to it.
+// The term nearest to the mouse gives the depth, so that term stays under the mouse.
+let wheel = null, flying = 0;  // flying: the time when the present camera flight ends
+function smoothWheel(box) {
+  const cam = G.camera(), ctl = G.controls();
+  const start = (x, y) => {
+    const f = ctl.target.clone().sub(cam.position).normalize(), v = cam.position.clone();
+    const depth = n => v.set(n.x, n.y, n.z).sub(cam.position).dot(f);
+    const front = nodes.filter(n => depth(n) > 10), off = n => { const p = G.graph2ScreenCoords(n.x, n.y, n.z); return Math.hypot(p.x - x, p.y - y); };
+    const n = front.length ? front.reduce((a, b) => off(b) < off(a) ? b : a) : null, d = n ? depth(n) : ctl.target.distanceTo(cam.position);
+    const ray = v.set(x / G.width() * 2 - 1, 1 - y / G.height() * 2, .5).unproject(cam).sub(cam.position).normalize().clone();
+    return { x, y, f, now: d, goal: d, at: cam.position.clone().addScaledVector(ray, d / ray.dot(f)) };
+  };
+  const glide = () => {
+    const w = wheel; if (!w) return;
+    const end = still.matches || Math.abs(w.goal / w.now - 1) < .002, next = end ? w.goal : w.now + (w.goal - w.now) * .2;
+    cam.position.sub(w.at).multiplyScalar(next / w.now).add(w.at);
+    ctl.target.copy(cam.position).addScaledVector(w.f, next);
+    w.now = next;
+    if (end) wheel = null; else requestAnimationFrame(glide);
+  };
+  box.addEventListener("wheel", e => {
+    e.preventDefault(); e.stopPropagation();
+    if (!ready || performance.now() < flying) return;
+    const b = box.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, idle = !wheel;
+    if (idle || Math.hypot(x - wheel.x, y - wheel.y) > 4) { const left = idle ? 1 : wheel.goal / wheel.now; wheel = start(x, y); wheel.goal *= left; }
+    wheel.goal = Math.min(2500, Math.max(40, wheel.goal * 2 ** (e.deltaY * (e.deltaMode === 1 ? .05 : e.ctrlKey ? .01 : .002))));
+    if (idle) requestAnimationFrame(glide);
+  }, { capture: true, passive: false });
+  box.addEventListener("pointerdown", () => { wheel = null; }, true);
+}
+function fly(eye, to, ms) { wheel = null; flying = performance.now() + ms; G.cameraPosition(eye, to, ms); }
 // The camera in front of the graph, as near as possible with every term in view. (zoomToFit of the library looks at
 // the origin and leaves wide borders.)
 function fitAll(ms = 0) {
   const c = ["x", "y", "z"].map(k => { const v = nodes.map(n => n[k]); return (Math.min(...v) + Math.max(...v)) / 2; });
   const ty = Math.tan(G.camera().fov * Math.PI / 360) * .9, tx = ty * G.width() / G.height();
   const d = Math.max(...nodes.map(n => Math.max((Math.abs(n.x - c[0]) + 22) / tx, (Math.abs(n.y - c[1]) + 14) / ty) + n.z - c[2]));
-  G.cameraPosition({ x: c[0], y: c[1], z: c[2] + d }, { x: c[0], y: c[1], z: c[2] }, ms);
+  fly({ x: c[0], y: c[1], z: c[2] + d }, { x: c[0], y: c[1], z: c[2] }, ms);
 }
 // The camera to one term, from the side where the camera is now, near enough to read the connected terms. The Reader
 // covers a part of the graph, so the term goes to the middle of the free part.
@@ -353,7 +386,7 @@ function flyTo(n, ms) {
   const d = Math.min(420, Math.max(150, need[need.length > 8 ? Math.floor(need.length * .8) : need.length - 1] || 0));
   const sx = low ? 0 : (W - w) / H * t * d, sy = low ? (H - h) / H * t * d : 0;
   const mid = [n.x, n.y, n.z].map((v, i) => v + side[i] * sx - up[i] * sy), eye = mid.map((v, i) => v - f[i] * d);
-  G.cameraPosition({ x: eye[0], y: eye[1], z: eye[2] }, { x: mid[0], y: mid[1], z: mid[2] }, ms);
+  fly({ x: eye[0], y: eye[1], z: eye[2] }, { x: mid[0], y: mid[1], z: mid[2] }, ms);
 }
 // The colours of the theme, and of the highlighted category or all terms.
 function paint() {
@@ -361,8 +394,7 @@ function paint() {
   const active = l => term ? id(l.source) === term || id(l.target) === term : cat ? lit(byId.get(id(l.source))) || lit(byId.get(id(l.target))) : false;
   G.backgroundColor(L.bg).nodeColor(color)
     .linkColor(l => !on() ? L.line : active(l) ? L.lineOn : L.lineDim)
-    .linkOpacity(on() ? .5 : .32)
-    .linkDirectionalParticleColor(() => L.picked).linkDirectionalParticles(l => term && active(l) && !still.matches ? 2 : 0);
+    .linkOpacity(on() ? .5 : .32);
   for (const n of nodes) if (n.label) style(n);
 }
 function style(n) {
