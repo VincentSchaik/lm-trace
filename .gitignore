@@ -63,3 +63,8 @@ guard-prompts.json
 
 # The Multi-agent page: your saved examples.
 agent-prompts.json
+
+# The AI Dictionary page: the graph that graphrag_lab.py builds from dictionary-corpus/.
+graphrag-data/
+# The AI dictionary in progress: its own private repo. Never push it here.
+dictionary-source/
