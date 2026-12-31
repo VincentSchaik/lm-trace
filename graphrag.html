@@ -206,7 +206,7 @@ function draw(THREE) {
       g.add(n.glow, n.label);
       return g;
     })
-    .linkWidth(0).warmupTicks(200).cooldownTicks(0);
+    .linkWidth(0).linkCurvature(.2).warmupTicks(200).cooldownTicks(0);
   G.d3Force("charge").strength(-300);
   G.d3Force("link").distance(52);
   G.d3Force("category", categoryForce);
@@ -233,7 +233,7 @@ function paint() {
   const L = look(), end = x => typeof x === "object" ? x : nodes.find(n => n.id === x);
   G.backgroundColor(L.bg).nodeColor(color)
     .linkColor(l => !cat ? L.line : lit(end(l.source)) || lit(end(l.target)) ? L.lineOn : L.lineDim)
-    .linkOpacity(.45);
+    .linkOpacity(cat ? .5 : .32);
   for (const n of nodes) if (n.label) style(n);
 }
 function style(n) {
