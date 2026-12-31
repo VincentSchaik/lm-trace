@@ -150,7 +150,7 @@ def embed_prefixes(model):
         or next((r for r in rows if r.get("name") and r["name"].lower() in m), None)
     return (row.get("query", ""), row.get("doc", "")) if row else ("", "")
 PAGES = ("/index.html", "/embeddings.html", "/rag.html", "/graphrag.html", "/memory.html", "/tools.html", "/mcp.html", "/skills.html", "/planning.html", "/evaluation.html", "/guardrails.html", "/multiagent.html", "/settings.html", "/composer.js", "/composer.css", "/lms-status.js", "/skill-slash.js", "/skill-draft.js", "/math-text.js", "/planner.js", "/reflexion.js", "/evaluate.js", "/guardrail.js", "/dictionary.js", "/theme.css",
-         "/vendor/3d-force-graph.min.js", "/vendor/three.core.js", "/vendor/three-spritetext.min.js")
+         "/vendor/3d-force-graph.min.js", "/vendor/three.core.js", "/vendor/three-spritetext.min.js", "/vendor/d3.min.js")
 MEM_DIR = os.path.join(ROOT, "agent-memory")  # long-term memory of the Memory page
 LMS_CLI = shutil.which("lms") or os.path.expanduser("~/.lmstudio/bin/lms")
 # Only local names: a different Host means DNS rebinding; a different Origin means another website.

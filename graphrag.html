@@ -10,7 +10,7 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
   body { background: var(--paper); color: var(--ink); font: 14px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
-  .app { height: 100vh; padding: 0 24px 20px; display: grid; grid-template-rows: auto auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .app { height: 100vh; padding: 0 24px 20px; display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); gap: 16px; }
 
   /* Sidebar, as in LM Studio: one row per page. The toggle folds it to a rail of icons. Same block in index.html. */
   body { display: flex; }
@@ -46,7 +46,27 @@
   .more p { margin: 6px 0 0; max-width: 90ch; }
 
   .stage { position: relative; min-height: 320px; border-radius: var(--r); overflow: hidden; background: var(--field); border: 1px solid var(--line); box-shadow: var(--lift); }
-  #graph { position: absolute; inset: 0; }
+  #graph, #flat { position: absolute; inset: 0; }
+  #graph[hidden], #flat[hidden], .legend[hidden] { display: none; }
+
+  /* The two tree views (SVG). */
+  #flat { overflow: auto; }
+  #flat svg { display: block; font: 12.5px var(--sans); user-select: none; }
+  #flat.tree svg { width: 100%; min-width: 660px; }
+  #flat.radial { overflow: hidden; }
+  #flat.radial svg { cursor: grab; }
+  #flat .branch { fill: none; stroke: var(--ink-3); stroke-opacity: .4; }
+  #flat .ref { fill: none; stroke: var(--red); stroke-opacity: .55; stroke-width: 1.3; }
+  #flat text { fill: var(--ink); stroke: var(--field); stroke-width: 4; stroke-linejoin: round; paint-order: stroke; }
+  #flat circle { fill: var(--ink-3); }
+  #flat .cat text, #flat .root text { font-weight: 600; }
+  #flat .cat circle, #flat .root circle { fill: var(--ink-2); }
+  #flat a, #flat .cat { cursor: pointer; outline: none; }
+  #flat a:hover text, #flat .cat:hover text, #flat .on text { fill: var(--red); }
+  #flat a:focus-visible text, #flat .cat:focus-visible text { fill: var(--red); text-decoration: underline; }
+  #flat .on circle { fill: var(--red); }
+  #flat .on text { font-weight: 600; }
+  #flat .dim { opacity: .3; }
   .note { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--ink-3); }
   .note:empty { display: none; }
   .legend { position: absolute; left: 14px; bottom: 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 6px; border-radius: 10px; background: color-mix(in oklab, var(--field) 82%, transparent); }
@@ -103,11 +123,6 @@
   .msg { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 2; padding: 8px 14px; border-radius: 8px; background: var(--tip-bg); color: var(--tip-fg); font-size: 13px; }
   .msg:empty { display: none; }
 
-  /* Without WebGL: all the terms as a list. */
-  .all { position: absolute; inset: 0; overflow: auto; padding: 64px 20px 20px; }
-  .all[hidden] { display: none; }
-  .all h3 { margin: 16px 0 8px; font-size: 14px; }
-
   @media (max-width: 860px) {
     .app { padding: 0 12px 12px; }
     .reader { top: auto; left: 0; width: 100%; height: 58%; border-left: 0; border-top: 1px solid var(--line); border-radius: 12px 12px 0 0; transform: translateY(100%); }
@@ -160,14 +175,19 @@
   </header>
   <div class="lede">AI terms in plain English, and how they connect.
     <details class="more"><summary>How it works</summary>
-      <p>Each ball is a term. A line connects two terms when the definition of one refers to the other. The more terms refer to a term, the larger its ball.</p>
-      <p>Select a term to read its definition. The camera moves to it, and its connected terms stay visible. Select one of those terms to follow the thread. Your browser's Back button returns to the term before.</p>
-      <p>Drag to turn the graph, and scroll to zoom. Select a category to highlight its terms.</p>
+      <p>Select a term to read its definition. Its connected terms stay visible. Select one of those terms to follow the thread. Your browser's Back button returns to the term before.</p>
+      <p><b>3D graph:</b> each ball is a term. A line connects two terms when the definition of one refers to the other. The more terms refer to a term, the larger its ball. Drag to turn the graph, and scroll to zoom.</p>
+      <p><b>Radial tree</b> and <b>Tree:</b> each term is in its category. Select a term to see blue curves to its connected terms. Select a category to highlight its terms. In the radial tree, drag to move, and scroll to zoom.</p>
     </details></div>
-  <section class="stage" id="stage" aria-label="Graph of the terms">
+  <div class="tabs" id="views" role="tablist" aria-label="View">
+    <button type="button" role="tab" data-view="3d" aria-controls="stage" aria-selected="true">3D graph</button>
+    <button type="button" role="tab" data-view="radial" aria-controls="stage" aria-selected="false" tabindex="-1">Radial tree</button>
+    <button type="button" role="tab" data-view="tree" aria-controls="stage" aria-selected="false" tabindex="-1">Tree</button>
+  </div>
+  <section class="stage" id="stage" role="tabpanel" aria-label="The terms">
     <div id="graph"></div>
+    <div id="flat" hidden></div>
     <div class="legend" id="legend" role="group" aria-label="Categories"></div>
-    <div class="all" id="all" hidden></div>
     <div class="find" id="find" hidden>
       <input id="q" type="text" placeholder="Find a term" autocomplete="off" spellcheck="false" role="combobox" aria-label="Find a term" aria-expanded="false" aria-controls="hits" aria-autocomplete="list">
       <ul class="hits" id="hits" role="listbox" aria-label="Terms" hidden></ul>
@@ -187,6 +207,7 @@
 </div>
 
 <script src="dictionary.js"></script>
+<script src="vendor/d3.min.js"></script>
 <script src="vendor/3d-force-graph.min.js"></script>
 <script type="module">
 const $ = id => document.getElementById(id);
@@ -199,7 +220,7 @@ const LOOK = {
 const look = () => LOOK[document.documentElement.dataset.theme] || LOOK.light;
 
 // ---- Theme (and the sidebar, in LM Trace)
-let G = null;
+let G = null, ready = false;  // ready: the terms of the 3D graph have their positions
 $("theme").onclick = () => {
   const v = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
   document.documentElement.dataset.theme = v;
@@ -292,7 +313,7 @@ function draw(THREE) {
   G.d3Force("wide", wideForce);
   // The first time only: the engine stops when the positions are known, and the next frame has drawn them.
   let fitted = false;
-  G.onEngineStop(() => { if (!fitted) { fitted = true; requestAnimationFrame(() => requestAnimationFrame(() => { fitAll(); $("graph").dataset.ready = "1"; fromUrl(); })); } });
+  G.onEngineStop(() => { if (!fitted) { fitted = true; requestAnimationFrame(() => requestAnimationFrame(() => { ready = true; $("graph").dataset.ready = "1"; aim(0); if (view !== "3d") G.pauseAnimation(); })); } });
   paint();
   G.graphData({ nodes, links });
   const size = () => G.width($("stage").clientWidth).height($("stage").clientHeight);
@@ -344,10 +365,18 @@ function legend() {
   $("legend").innerHTML = cats.map((c, i) => `<button type="button" data-c="${i}" aria-pressed="${c === cat}">${esc(c)} <span class="n">${nodes.filter(n => n.category === c).length}</span></button>`).join("");
 }
 const markLegend = () => $("legend").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", cats[+x.dataset.c] === cat));
+function pickCat(c) { cat = cat === c ? null : c; markLegend(); repaint(); }
+// The view that is open: its colours, and its position for the selected term or for all terms.
+const repaint = () => { if (view === "3d") { if (G) paint(); } else paintFlat(); };
+function aim(ms) {
+  if (view !== "3d") return aimFlat(ms);
+  if (!ready) return;
+  if (term) flyTo(byId.get(term), ms); else fitAll(ms);
+}
 $("legend").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
   const c = cats[+b.dataset.c];
-  cat = cat === c ? null : c; markLegend(); if (G) paint();
+  pickCat(c);
 };
 
 // ---- Select a term: a ball, a chip, a link in the text and a search result all come here.
@@ -356,6 +385,7 @@ const TITLE = document.title;
 const moveMs = () => still.matches ? 0 : 1100;
 function setUrl(id) {
   const u = new URL(location.href);
+  if (view === "3d") u.searchParams.delete("view"); else u.searchParams.set("view", view);
   if (id) u.searchParams.set("term", id); else u.searchParams.delete("term");
   if (u.href !== location.href) history.pushState(null, "", u);
 }
@@ -374,17 +404,19 @@ function selectTerm(id, { url = true, focus = true } = {}) {
   document.title = `${n.title} · ${TITLE}`;
   if (url) setUrl(id);
   if (focus) $("rTitle").focus({ preventScroll: true });
-  if (G) { paint(); flyTo(n, moveMs()); }
+  repaint(); aim(moveMs());
 }
 function closeTerm({ url = true } = {}) {
   if (!term) return;
   term = null; $("reader").classList.remove("open"); document.title = TITLE;
   if (url) setUrl(null);
-  if (G) { paint(); fitAll(moveMs()); }
+  repaint(); aim(moveMs());
 }
-// The term in the address: at the start, and for the Back and Forward buttons.
+// The view and the term in the address: at the start, and for the Back and Forward buttons.
 function fromUrl() {
-  const want = new URLSearchParams(location.search).get("term"), id = want && names.get(Dictionary.slug(want));
+  const q = new URLSearchParams(location.search), v = q.get("view");
+  setView(["radial", "tree"].includes(v) ? v : "3d", { url: false });
+  const want = q.get("term"), id = want && names.get(Dictionary.slug(want));
   $("msg").textContent = want && !id ? `There is no term "${want.slice(0, 60)}".` : "";
   if (id) selectTerm(id, { url: false, focus: false }); else closeTerm({ url: false });
 }
@@ -396,6 +428,112 @@ $("stage").addEventListener("click", e => {
   e.preventDefault(); selectTerm(a.dataset.term);
 });
 addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("hits").hidden) hideHits(); else closeTerm(); } });
+
+// ---- The views
+let view = null, no3d = false;
+function setView(v, { url = true } = {}) {
+  if (v === "3d" && no3d) v = "tree";
+  if (v === view) return;
+  view = v;
+  for (const b of $("views").children) { const on = b.dataset.view === v; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; }
+  $("graph").hidden = v !== "3d"; $("legend").hidden = v !== "3d"; $("flat").hidden = v === "3d";
+  if (url) setUrl(term);
+  if (v === "3d") { if (G) G.resumeAnimation(); else start3d(); }
+  else { if (ready) G.pauseAnimation(); drawFlat(); }
+  repaint(); aim(0);
+}
+$("views").onclick = e => { const b = e.target.closest("button"); if (b && nodes.length) setView(b.dataset.view); };
+$("views").onkeydown = e => {
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!step || !nodes.length) return;
+  const all = [...$("views").children].filter(b => !b.disabled), b = all[(all.indexOf(document.activeElement) + step + all.length) % all.length];
+  e.preventDefault(); b.focus(); setView(b.dataset.view);
+};
+let starting = null;
+const start3d = () => starting ||= (async () => {
+  try { draw(await loadLabels()); legend(); markLegend(); }
+  catch (e) {  // no WebGL: the tree has all the terms too
+    console.warn("The 3D graph did not start:", e);
+    G = null; no3d = true; $("graph").innerHTML = ""; $("views").children[0].disabled = true;
+    if (view === "3d") setView("tree", { url: false });
+    $("msg").textContent = "This browser cannot show the 3D graph.";
+  }
+})();
+
+// ---- The tree views: dictionary → categories → terms
+let flat = null;  // { svg, at: term id → position, zoom, R }
+const polar = (a, d) => [d * Math.sin(a), -d * Math.cos(a)];
+// A category name in lines of about 14 letters.
+const wrap = t => t.split(" ").reduce((l, w) => { if (l.length && (l.at(-1) + " " + w).length <= 14) l[l.length - 1] += " " + w; else l.push(w); return l; }, []);
+function drawFlat() {
+  const radial = view === "radial", box = $("flat");
+  box.className = view; box.innerHTML = ""; box.scrollTop = box.scrollLeft = 0;
+  const root = d3.hierarchy({ name: "AI Dictionary", children: cats.map(c => ({ cat: c, children: nodes.filter(n => n.category === c).map(n => ({ n })) })) });
+  const svg = d3.select(box).append("svg"), g = svg.append("g"), R = 250, X = [100, 340, 440], ROW = 23;
+  if (radial) d3.tree().size([2 * Math.PI, R]).separation((a, b) => (a.parent === b.parent ? 1 : 1.8) / a.depth)(root);
+  else {
+    d3.tree().nodeSize([ROW, 1]).separation((a, b) => a.parent === b.parent ? 1 : 1.7)(root);
+    const top = d3.min(root.leaves(), d => d.x) - 76, h = d3.max(root.leaves(), d => d.x) - top + 28;
+    root.each(d => { d.x -= top; d.y = X[d.depth]; });
+    svg.attr("height", h).attr("data-h", h);
+  }
+  const place = d => radial ? polar(d.x, d.y) : [d.y, d.x];
+  g.append("g").selectAll("path").data(root.links()).join("path").attr("class", "branch")
+    .attr("d", radial ? d => d.source.depth ? d3.linkRadial().angle(d => d.x).radius(d => d.y)(d) : `M0,0L${place(d.target)}` : d3.linkHorizontal().x(d => d.y).y(d => d.x));
+  const refs = g.append("g").attr("class", "refs");
+  const spot = (sel, size) => sel.attr("transform", d => `translate(${place(d)})`).append("circle").attr("r", size);
+  const top = g.append("g").attr("class", "root").datum(root);
+  spot(top, 4); top.append("text").attr("dy", radial ? "-.9em" : ".32em").attr("x", radial ? 0 : -9).attr("text-anchor", radial ? "middle" : "end").text(d => d.data.name);
+  const c = g.append("g").selectAll("g").data(root.children).join("g").attr("class", "cat").attr("role", "button").attr("tabindex", 0);
+  spot(c, 4);
+  c.append("text").attr("text-anchor", radial ? "middle" : "end").selectAll("tspan").data(d => radial ? wrap(d.data.cat) : [d.data.cat]).join("tspan")
+    .attr("x", radial ? 0 : -9).attr("dy", (_, i) => !radial ? ".32em" : i ? "1.15em" : "1.4em").text(t => t);
+  c.on("click", (_, d) => { if (term) closeTerm(); pickCat(d.data.cat); })
+    .on("keydown", (e, d) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (term) closeTerm(); pickCat(d.data.cat); } });
+  const a = g.append("g").selectAll("a").data(root.leaves()).join("a").attr("href", d => "?term=" + encodeURIComponent(d.data.n.id) + "&view=" + view).attr("data-term", d => d.data.n.id);
+  spot(a, 3); a.append("title").text(d => d.data.n.summary);
+  const t = a.append("text").attr("dy", ".32em").attr("x", 8).text(d => d.data.n.title);
+  if (radial) t.attr("x", d => d.x < Math.PI ? 8 : -8).attr("text-anchor", d => d.x < Math.PI ? "start" : "end").attr("transform", d => `rotate(${d.x * 180 / Math.PI - 90 + (d.x < Math.PI ? 0 : 180)})`);
+  const at = new Map(); let long = 0;  // the longest label
+  a.each(function (d) { const [x, y] = place(d); long = Math.max(long, this.querySelector("text").getComputedTextLength()); at.set(d.data.n.id, radial ? { x, y } : { x: x + 14 + this.querySelector("text").getComputedTextLength(), y }); });
+  flat = { svg, refs, cats: c, terms: a, branches: g.selectAll(".branch"), at, zoom: null, r: R + long + 20 };
+  if (radial) {
+    svg.attr("width", "100%").attr("height", "100%");
+    flat.zoom = d3.zoom().scaleExtent([.3, 5]).on("zoom", e => g.attr("transform", e.transform));
+    svg.call(flat.zoom).on("dblclick.zoom", null);
+  }
+}
+// What is highlighted, and blue curves from the selected term to its connected terms.
+function paintFlat() {
+  if (!flat) return;
+  const { refs, cats: c, terms, branches, at } = flat, id = d => d.data.n.id, open = d => !on() || (term ? byId.get(term).category : cat) === d.data.cat;
+  terms.classed("on", d => term ? id(d) === term : !!cat && d.data.n.category === cat).classed("dim", d => !lit(d.data.n)).attr("aria-current", d => id(d) === term ? "true" : null);
+  c.classed("on", d => !term && d.data.cat === cat).classed("dim", d => !open(d)).attr("aria-pressed", d => d.data.cat === cat);
+  branches.classed("dim", d => on() && !(d.target.data.n ? (term ? id(d.target) === term : d.target.data.n.category === cat) : open(d.target)));
+  const p = term && at.get(term), others = term ? [...new Set([...outs.get(term), ...ins.get(term)])] : [];
+  refs.selectAll("path").data(others).join("path").attr("class", "ref").attr("d", x => {
+    const q = at.get(x);
+    if (view === "radial") return `M${p.x},${p.y}C${p.x * .45},${p.y * .45} ${q.x * .45},${q.y * .45} ${q.x},${q.y}`;
+    const out = Math.max(p.x, q.x) + 24 + Math.min(90, Math.abs(p.y - q.y) * .12);
+    return `M${p.x},${p.y}C${out},${p.y} ${out},${q.y} ${q.x},${q.y}`;
+  });
+}
+// Radial tree: all of it, in the part that the Reader leaves free. Tree: scroll to the selected term.
+function aimFlat(ms) {
+  if (!flat) return;
+  const box = $("flat"), low = narrowGraph.matches, w = box.clientWidth - (term && !low ? $("reader").offsetWidth : 0), h = box.clientHeight - (term && low ? $("reader").offsetHeight : 0);
+  if (view === "radial") {
+    const k = Math.min(w, h) / (2 * flat.r), to = d3.zoomIdentity.translate(w / 2, h / 2).scale(k);
+    (ms ? flat.svg.transition().duration(ms) : flat.svg).call(flat.zoom.transform, to);
+    return;
+  }
+  flat.svg.attr("height", +flat.svg.attr("data-h") + box.clientHeight - h);  // room to scroll above the Reader
+  if (!term) return;
+  const p = flat.at.get(term), y = p.y - box.scrollTop, behavior = ms ? "smooth" : "auto";
+  const go = { behavior, left: low ? 320 : 0 };
+  if (y < 70 || y > h - 40) go.top = p.y - h / 2;
+  box.scrollTo(go);
+}
+new ResizeObserver(() => { if (flat && view !== "3d") aimFlat(0); }).observe($("stage"));
 
 // ---- Find a term
 let hits = [], at = 0;
@@ -419,7 +557,7 @@ $("q").onkeydown = e => {
 };
 $("hits").onmousedown = e => { e.preventDefault(); const li = e.target.closest("li[data-i]"); if (li) pick(+li.dataset.i); };  // before the blur of the box
 
-// ---- Start. The dictionary works without the graph: if WebGL does not start, the terms show as a list.
+// ---- Start
 try {
   const data = await loadGraph();
   ({ nodes, links } = data);
@@ -428,12 +566,7 @@ try {
   outs = new Map(nodes.map(n => [n.id, []])); ins = new Map(nodes.map(n => [n.id, []]));
   for (const l of links) { outs.get(l.source).push(l.target); ins.get(l.target).push(l.source); }
   $("find").hidden = false;
-  try { draw(await loadLabels()); legend(); }
-  catch (e) {
-    console.warn("The 3D graph did not start:", e); G = null; $("graph").innerHTML = "";
-    $("all").innerHTML = "<p>This browser cannot show the 3D graph. All terms are in this list.</p>" + cats.map(c => `<h3>${esc(c)}</h3><div class="chips">${nodes.filter(n => n.category === c).map(n => Dictionary.termLink(n.id, esc(n.title))).join("")}</div>`).join("");
-    $("all").hidden = false; fromUrl();
-  }
+  fromUrl();
   $("note").textContent = "";
 } catch (e) { $("note").textContent = e.message; }
 </script>
