@@ -15,6 +15,7 @@
 | [**Multi-agent**](#multi-agent) | How agents share work, also with a [remote agent (A2A)](#remote-agent-a2a) |
 | [**Evaluation**](#evaluation) | How often an agent is correct, and if it is correct every time |
 | [**Guardrails**](#guardrails) | Which rule blocks a message or an answer, and why |
+| [**Dictionary**](#ai-dictionary) | What AI terms mean in plain English, and how they connect |
 
 ## Design principles
 
@@ -700,6 +701,25 @@ curl -s http://localhost:8766/a2a -H "Content-Type: application/json" -H "A2A-Ve
 
 Without `returnImmediately`, `SendMessage` waits until the task is done. Tests: `python -m unittest tests.test_a2a_lab`.
 
+## AI Dictionary
+
+Open **Dictionary** in the sidebar, above Settings. Each term has a definition in plain English and a workplace example. The page uses no model, so it works without LM Studio.
+
+- **Three views:** **3D graph** shows which terms refer to each other. **Radial tree** and **Tree** show the terms in their categories.
+- **Follow the thread:** select a term to read its definition. Its connected terms stay visible. Select one of them to continue, and use the Back button of the browser to return.
+- **Share a term:** the address keeps the term and the view, for example `graphrag.html?term=token&view=tree`.
+
+The repo has 6 sample entries in `dictionary-corpus/`. To add a term, add a Markdown file: the file name is the term, and the folder is its category. Write `[[model]]` in the text to connect it to another term. The page shows the change after a reload.
+
+```bash
+python3 graphrag_lab.py build                          # checks the entries, for example for broken links
+python3 graphrag_lab.py export ~/ai-dictionary-site    # writes a static site for any web server
+```
+
+The export contains only the entries with `status: ready`. Add `--drafts` to see the others too.
+
+Tests: `python -m unittest tests.test_graphrag_lab` and `node --test tests/dictionary.test.js`.
+
 ## Limitations
 
 These limitations come from LM Studio:
@@ -731,4 +751,5 @@ Thank you to the authors of these works. They are the basis of the ideas and exa
 - Amazon Web Services. [Amazon Bedrock Guardrails](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html). The policies, the actions and the create steps of the Guardrails page. The definitions of the topics and the threshold rule are LM Trace's own.
 - [Presidio](https://github.com/data-privacy-stack/presidio). PII detection on the Guardrails page.
 - OpenJev. [OpenJev Flash 9B](https://huggingface.co/openjev/OpenJev-Flash-9B). The decision model of the Guardrails page, its prompt format and its calibration.
+- [D3](https://d3js.org), [3d-force-graph](https://github.com/vasturiano/3d-force-graph), [three-spritetext](https://github.com/vasturiano/three-spritetext) and [three.js](https://threejs.org). The three views of the AI Dictionary. The tree views follow the D3 examples [Radial tidy tree](https://observablehq.com/@d3/radial-tree/2) and [Tidy tree](https://observablehq.com/@d3/tree/2).
 - LM Studio. [Tool Use](https://lmstudio.ai/docs/developer/openai-compat/tools). The OpenAI-compatible tool use API that the Tools page is built on.
