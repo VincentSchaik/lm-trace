@@ -45,20 +45,19 @@
   .more > summary { display: inline; margin-left: 6px; cursor: pointer; font-weight: 500; color: var(--red); }
   .more p { margin: 6px 0 0; max-width: 90ch; }
 
-  /* The canvas is dark in both themes, so that the glow of the terms is visible. */
-  .stage { position: relative; min-height: 320px; border-radius: var(--r); overflow: hidden; background: #0b0f19; border: 1px solid var(--line); color: #efefef; }
+  .stage { position: relative; min-height: 320px; border-radius: var(--r); overflow: hidden; background: var(--field); border: 1px solid var(--line); box-shadow: var(--lift); }
   #graph { position: absolute; inset: 0; }
-  .note { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: #b9bdc7; }
+  .note { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--ink-3); }
   .note:empty { display: none; }
-  .legend { position: absolute; left: 14px; bottom: 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 6px; border-radius: 10px; background: rgba(11, 15, 25, .78); }
+  .legend { position: absolute; left: 14px; bottom: 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 6px; border-radius: 10px; background: color-mix(in oklab, var(--field) 82%, transparent); }
   .legend:empty { display: none; }
-  .legend button { display: flex; align-items: center; gap: 8px; height: 26px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: #d5d8df; font: 500 12.5px var(--sans); cursor: pointer; }
-  .legend button:hover { background: rgba(255, 255, 255, .1); }
-  .legend button[aria-pressed="true"] { background: #4c8dff; color: #fff; }
+  .legend button { display: flex; align-items: center; gap: 8px; height: 26px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--ink-2); font: 500 12.5px var(--sans); cursor: pointer; }
+  .legend button:hover { background: var(--paper-2); color: var(--ink); }
+  .legend button[aria-pressed="true"] { background: #1f6ff2; color: #fff; }
   .legend button[aria-pressed="true"] .n { color: #fff; }
-  .legend button:focus-visible { outline: 2px solid #8ab4ff; }
-  .legend .n { color: #9aa0ad; font-weight: 400; }
-  .tip { max-width: 280px; padding: 8px 11px; border-radius: 8px; background: #efefef; color: #191919; font: 12.5px/1.45 var(--sans); text-align: left; }
+  .legend button:focus-visible { outline: 2px solid var(--red); }
+  .legend .n { color: var(--ink-3); font-weight: 400; }
+  .tip { max-width: 280px; padding: 8px 11px; border-radius: 8px; background: var(--tip-bg); color: var(--tip-fg); font: 12.5px/1.45 var(--sans); text-align: left; }
   .tip b { display: block; font-size: 13px; }
 </style>
 <link rel="stylesheet" href="theme.css">
@@ -118,15 +117,20 @@
 <script type="module">
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const BG = "#0b0f19";
 // One neutral colour for all terms. Blue marks only what you select.
-const PLAIN = "#aeb7c6", PICKED = "#4c8dff", DIM = "#2a3140";
+const LOOK = {
+  light: { bg: "#ffffff", plain: "#66738a", picked: "#1f6ff2", dim: "#dde1e8", text: "#1b1f27", line: "#7f8ca3", lineOn: "#3f6fc4", lineDim: "#e6e9ef", glow: .34 },
+  dark: { bg: "#171717", plain: "#aeb7c6", picked: "#4c8dff", dim: "#34373d", text: "#f2f4f8", line: "#8f9ab0", lineOn: "#9dbcf5", lineDim: "#2b2d31", glow: .4 },
+};
+const look = () => LOOK[document.documentElement.dataset.theme] || LOOK.light;
 
 // ---- Theme (and the sidebar, in LM Trace)
+let G = null;
 $("theme").onclick = () => {
   const v = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
   document.documentElement.dataset.theme = v;
   try { localStorage.setItem("theme", v); } catch {}
+  if (G) paint();
 };
 /* lm-trace:start */
 $("sideToggle").onclick = () => {
@@ -137,8 +141,8 @@ $("sideToggle").onclick = () => {
 /* lm-trace:end */
 
 // ---- Data
-let G = null, nodes = [], links = [], cats = [], cat = null;  // cat: the highlighted category, or null
-const color = n => !cat ? PLAIN : lit(n) ? PICKED : DIM;
+let nodes = [], links = [], cats = [], cat = null;  // cat: the highlighted category, or null
+const color = n => !cat ? look().plain : lit(n) ? look().picked : look().dim;
 const radius = n => 2.6 * Math.cbrt(1 + n.in_degree);
 const lit = n => !cat || n.category === cat;
 
@@ -187,17 +191,18 @@ function wideForce(alpha) {
 function draw(THREE) {
   const glow = glowTexture(THREE);
   G = ForceGraph3D({ controlType: "orbit" })($("graph"))
-    .backgroundColor(BG).showNavInfo(false).enableNodeDrag(false)
+    .showNavInfo(false).enableNodeDrag(false)
     .nodeRelSize(2.6).nodeVal(n => 1 + n.in_degree).nodeResolution(20).nodeOpacity(1)
     .nodeLabel(n => `<div class="tip"><b>${esc(n.title)}</b>${esc(n.summary)}</div>`)
     .nodeThreeObjectExtend(true).nodeThreeObject(n => {
       const g = new THREE.Group(), r = radius(n);
-      n.glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: color(n), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+      n.glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, transparent: true, depthWrite: false }));
       n.glow.scale.setScalar(r * 5.5);
-      n.label = new SpriteText(n.title, 4.6 + r * .34, "#f2f4f8");
+      n.label = new SpriteText(n.title, 4.6 + r * .34);
       n.label.fontFace = "-apple-system, BlinkMacSystemFont, system-ui, sans-serif"; n.label.fontWeight = "600";
-      n.label.strokeColor = BG; n.label.strokeWidth = 1.2; n.label.material.depthWrite = false;
+      n.label.strokeWidth = 1.2; n.label.material.depthWrite = false;
       n.label.position.y = r + 5.5;
+      style(n);
       g.add(n.glow, n.label);
       return g;
     })
@@ -223,13 +228,19 @@ function fitAll(ms = 0) {
   const d = Math.max(...nodes.map(n => Math.max((Math.abs(n.x - c[0]) + 22) / tx, (Math.abs(n.y - c[1]) + 14) / ty) + n.z - c[2]));
   G.cameraPosition({ x: c[0], y: c[1], z: c[2] + d }, { x: c[0], y: c[1], z: c[2] }, ms);
 }
-// Colours for the highlighted category, or for all terms.
+// The colours of the theme, and of the highlighted category or all terms.
 function paint() {
-  const end = x => typeof x === "object" ? x : nodes.find(n => n.id === x);
-  G.nodeColor(color)
-    .linkColor(l => !cat ? "#8fa3c8" : lit(end(l.source)) || lit(end(l.target)) ? "#b9c8e6" : "#28303f")
-    .linkOpacity(.32);
-  for (const n of nodes) if (n.label) { n.label.material.opacity = lit(n) ? 1 : .22; n.glow.visible = lit(n); n.glow.material.color.set(color(n)); n.glow.material.opacity = cat ? 1 : .55; }
+  const L = look(), end = x => typeof x === "object" ? x : nodes.find(n => n.id === x);
+  G.backgroundColor(L.bg).nodeColor(color)
+    .linkColor(l => !cat ? L.line : lit(end(l.source)) || lit(end(l.target)) ? L.lineOn : L.lineDim)
+    .linkOpacity(.45);
+  for (const n of nodes) if (n.label) style(n);
+}
+function style(n) {
+  const L = look();
+  n.label.color = L.text; n.label.strokeColor = L.bg;
+  n.label.material.opacity = lit(n) ? 1 : .22;
+  n.glow.visible = lit(n); n.glow.material.color.set(color(n)); n.glow.material.opacity = L.glow * (cat ? 1.5 : 1);
 }
 function legend() {
   $("legend").innerHTML = cats.map((c, i) => `<button type="button" data-c="${i}" aria-pressed="${c === cat}">${esc(c)} <span class="n">${nodes.filter(n => n.category === c).length}</span></button>`).join("");
