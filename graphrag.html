@@ -59,6 +59,63 @@
   .legend .n { color: var(--ink-3); font-weight: 400; }
   .tip { max-width: 280px; padding: 8px 11px; border-radius: 8px; background: var(--tip-bg); color: var(--tip-fg); font: 12.5px/1.45 var(--sans); text-align: left; }
   .tip b { display: block; font-size: 13px; }
+
+  /* Find a term: a box over the graph, with a list of terms below it. */
+  .find { position: absolute; left: 14px; top: 14px; width: 260px; z-index: 3; }
+  .find input { width: 100%; height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); font: 14px var(--sans); outline: none; box-shadow: var(--lift); }
+  .find input:focus { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(var(--red-rgb), .18); }
+  .find input::placeholder { color: var(--ink-3); }
+  .hits { margin: 6px 0 0; padding: 4px; max-height: min(320px, 50vh); overflow: auto; list-style: none; background: var(--field); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, .12); }
+  .hits[hidden] { display: none; }
+  .hits li { padding: 6px 9px; border-radius: 6px; cursor: pointer; }
+  .hits li[aria-selected="true"], .hits li[role="option"]:hover { background: var(--paper-2); }
+  .hits .none { color: var(--ink-3); cursor: default; }
+
+  /* The Term Reader: a drawer over the graph, so nothing on the page moves. */
+  .reader { position: absolute; top: 0; right: 0; bottom: 0; width: min(380px, 100%); z-index: 4; display: flex; flex-direction: column; background: var(--field); border-left: 1px solid var(--line); box-shadow: -8px 0 24px rgba(0, 0, 0, .06); visibility: hidden; transform: translateX(100%); transition: transform .25s, visibility .25s; }
+  .reader.open { visibility: visible; transform: none; transition: transform .25s; }  /* visible at once: the title takes the focus */
+  .stage:has(.reader.open) .legend { display: none; }  /* the space is for the connected terms */
+  .reader header { display: flex; align-items: flex-start; gap: 12px; padding: 16px 14px 10px 20px; }
+  .reader header > div { flex: 1; min-width: 0; }
+  .reader .cat { font-size: 12.5px; color: var(--ink-3); }
+  .reader h2 { margin: 2px 0 0; font-size: 20px; line-height: 1.3; font-weight: 600; outline: none; overflow-wrap: anywhere; }
+  .reader .aka { font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
+  .reader .x { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 0; border-radius: 7px; background: transparent; color: var(--ink-2); cursor: pointer; }
+  .reader .x:hover { background: var(--paper-2); color: var(--ink); }
+  .reader .x svg { width: 16px; height: 16px; }
+  .reader .scroll { flex: 1; min-height: 0; overflow: auto; padding: 0 20px 20px; }
+  .reader .text { font-size: 15px; line-height: 1.6; }
+  .reader .text p { margin: 0 0 12px; }
+  .reader .text ul { margin: 0 0 12px; padding-left: 20px; }
+  .reader .text h3 { margin: 16px 0 6px; font-size: 15px; }
+  .reader .text a { color: var(--red); text-decoration: none; border-bottom: 1px solid rgba(var(--red-rgb), .35); }
+  .reader .text a:hover { border-bottom-color: currentColor; }
+  .reader .text em { font-style: normal; font-weight: 600; }
+  .reader h3.lbl { margin: 16px 0 8px; font-size: 13px; font-weight: 600; }
+  .reader h3.lbl span { color: var(--ink-3); font-weight: 400; margin-left: 4px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips a { padding: 4px 11px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); text-decoration: none; font-size: 13px; }
+  .chips a:hover { background: var(--paper-2); border-color: var(--stone-2); }
+  .chips .none { color: var(--ink-3); font-size: 13px; }
+  .stage a:focus-visible, .stage button:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+
+  /* A short message over the graph, for example for a wrong link. */
+  .msg { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 2; padding: 8px 14px; border-radius: 8px; background: var(--tip-bg); color: var(--tip-fg); font-size: 13px; }
+  .msg:empty { display: none; }
+
+  /* Without WebGL: all the terms as a list. */
+  .all { position: absolute; inset: 0; overflow: auto; padding: 64px 20px 20px; }
+  .all[hidden] { display: none; }
+  .all h3 { margin: 16px 0 8px; font-size: 14px; }
+
+  @media (max-width: 860px) {
+    .app { padding: 0 12px 12px; }
+    .reader { top: auto; left: 0; width: 100%; height: 58%; border-left: 0; border-top: 1px solid var(--line); border-radius: 12px 12px 0 0; transform: translateY(100%); }
+    .legend { flex-direction: row; flex-wrap: wrap; right: 14px; }
+    .find { width: auto; right: 14px; }
+    .msg { top: 58px; white-space: nowrap; }
+  }
+  @media (prefers-reduced-motion: reduce) { .reader, .reader.open { transition: none; } }
 </style>
 <link rel="stylesheet" href="theme.css">
 <script>
@@ -104,19 +161,36 @@
   <div class="lede">AI terms in plain English, and how they connect.
     <details class="more"><summary>How it works</summary>
       <p>Each ball is a term. A line connects two terms when the definition of one refers to the other. The more terms refer to a term, the larger its ball.</p>
-      <p>Drag to turn the graph, and scroll to zoom. Point at a term to read a short definition. Select a category to highlight its terms.</p>
+      <p>Select a term to read its definition. The camera moves to it, and its connected terms stay visible. Select one of those terms to follow the thread. Your browser's Back button returns to the term before.</p>
+      <p>Drag to turn the graph, and scroll to zoom. Select a category to highlight its terms.</p>
     </details></div>
   <section class="stage" id="stage" aria-label="Graph of the terms">
     <div id="graph"></div>
     <div class="legend" id="legend" role="group" aria-label="Categories"></div>
+    <div class="all" id="all" hidden></div>
+    <div class="find" id="find" hidden>
+      <input id="q" type="text" placeholder="Find a term" autocomplete="off" spellcheck="false" role="combobox" aria-label="Find a term" aria-expanded="false" aria-controls="hits" aria-autocomplete="list">
+      <ul class="hits" id="hits" role="listbox" aria-label="Terms" hidden></ul>
+    </div>
+    <div class="msg" id="msg" role="status"></div>
+    <aside class="reader" id="reader" aria-label="Term">
+      <header><div><div class="cat" id="rCat"></div><h2 id="rTitle" tabindex="-1"></h2><div class="aka" id="rAka"></div></div>
+        <button type="button" class="x" id="rClose" aria-label="Close" title="Close (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+      <div class="scroll" id="rScroll">
+        <div class="text" id="rText"></div>
+        <h3 class="lbl">Refers to <span id="rOutN"></span></h3><div class="chips" id="rOut"></div>
+        <h3 class="lbl">Referred to by <span id="rInN"></span></h3><div class="chips" id="rIn"></div>
+      </div>
+    </aside>
     <div class="note" id="note" role="status">Loading the dictionary…</div>
   </section>
 </div>
 
+<script src="dictionary.js"></script>
 <script src="vendor/3d-force-graph.min.js"></script>
 <script type="module">
 const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const { esc } = Dictionary;
 // One neutral colour for all terms. Blue marks only what you select.
 const LOOK = {
   light: { bg: "#ffffff", plain: "#66738a", picked: "#1f6ff2", dim: "#dde1e8", text: "#1b1f27", line: "#7f8ca3", lineOn: "#3f6fc4", lineDim: "#e6e9ef", glow: .34 },
@@ -141,10 +215,14 @@ $("sideToggle").onclick = () => {
 /* lm-trace:end */
 
 // ---- Data
-let nodes = [], links = [], cats = [], cat = null;  // cat: the highlighted category, or null
-const color = n => !cat ? look().plain : lit(n) ? look().picked : look().dim;
+// Highlighted is one of: a term (and its neighbours), a category, or nothing.
+let nodes = [], links = [], cats = [], cat = null, term = null;
+let byId = new Map(), names = new Map(), outs = new Map(), ins = new Map();  // outs, ins: term id → ids of the connected terms
+const near = id => id === term || outs.get(term).includes(id) || ins.get(term).includes(id);
+const on = () => cat || term;
+const color = n => !on() ? look().plain : !lit(n) ? look().dim : term && n.id !== term ? look().plain : look().picked;
 const radius = n => 2.6 * Math.cbrt(1 + n.in_degree);
-const lit = n => !cat || n.category === cat;
+const lit = n => term ? near(n.id) : !cat || n.category === cat;
 
 async function loadGraph() {
   const r = await fetch("graphrag-data/graph.json"), j = await r.json().catch(() => null);
@@ -206,14 +284,15 @@ function draw(THREE) {
       g.add(n.glow, n.label);
       return g;
     })
-    .linkWidth(0).linkCurvature(.2).warmupTicks(200).cooldownTicks(0);
+    .onNodeClick(n => selectTerm(n.id))
+    .linkWidth(0).linkCurvature(.2).linkDirectionalParticleWidth(1.8).linkDirectionalParticleSpeed(.005).warmupTicks(200).cooldownTicks(0);
   G.d3Force("charge").strength(-300);
   G.d3Force("link").distance(52);
   G.d3Force("category", categoryForce);
   G.d3Force("wide", wideForce);
   // The first time only: the engine stops when the positions are known, and the next frame has drawn them.
   let fitted = false;
-  G.onEngineStop(() => { if (!fitted) { fitted = true; requestAnimationFrame(() => requestAnimationFrame(() => { fitAll(); $("graph").dataset.ready = "1"; })); } });
+  G.onEngineStop(() => { if (!fitted) { fitted = true; requestAnimationFrame(() => requestAnimationFrame(() => { fitAll(); $("graph").dataset.ready = "1"; fromUrl(); })); } });
   paint();
   G.graphData({ nodes, links });
   const size = () => G.width($("stage").clientWidth).height($("stage").clientHeight);
@@ -228,38 +307,135 @@ function fitAll(ms = 0) {
   const d = Math.max(...nodes.map(n => Math.max((Math.abs(n.x - c[0]) + 22) / tx, (Math.abs(n.y - c[1]) + 14) / ty) + n.z - c[2]));
   G.cameraPosition({ x: c[0], y: c[1], z: c[2] + d }, { x: c[0], y: c[1], z: c[2] }, ms);
 }
+// The camera to one term, from the side where the camera is now, near enough to read the connected terms. The Reader
+// covers a part of the graph, so the term goes to the middle of the free part.
+function flyTo(n, ms) {
+  const cam = G.camera().position, to = G.controls().target, W = G.width(), H = G.height();
+  const unit = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const f = unit([to.x - cam.x, to.y - cam.y, to.z - cam.z]), side = unit(cross(f, [0, 1, 0])), up = cross(side, f);
+  const dot = (a, m) => a[0] * (m.x - n.x) + a[1] * (m.y - n.y) + a[2] * (m.z - n.z);
+  const box = $("reader"), low = narrowGraph.matches, w = low ? W : W - box.offsetWidth, h = low ? H - box.offsetHeight : H;
+  const t = Math.tan(G.camera().fov * Math.PI / 360), ty = t * .8 * h / H, tx = t * .8 * w / H;
+  // All neighbours in view; of more than 8, most of them: one far neighbour must not make the term small.
+  const need = [...outs.get(n.id), ...ins.get(n.id)].map(id => byId.get(id)).map(m => Math.max((Math.abs(dot(side, m)) + 26) / tx, (Math.abs(dot(up, m)) + 14) / ty) - dot(f, m)).sort((a, b) => a - b);
+  const d = Math.min(420, Math.max(150, need[need.length > 8 ? Math.floor(need.length * .8) : need.length - 1] || 0));
+  const sx = low ? 0 : (W - w) / H * t * d, sy = low ? (H - h) / H * t * d : 0;
+  const mid = [n.x, n.y, n.z].map((v, i) => v + side[i] * sx - up[i] * sy), eye = mid.map((v, i) => v - f[i] * d);
+  G.cameraPosition({ x: eye[0], y: eye[1], z: eye[2] }, { x: mid[0], y: mid[1], z: mid[2] }, ms);
+}
 // The colours of the theme, and of the highlighted category or all terms.
 function paint() {
-  const L = look(), end = x => typeof x === "object" ? x : nodes.find(n => n.id === x);
+  const L = look(), id = x => typeof x === "object" ? x.id : x;
+  const active = l => term ? id(l.source) === term || id(l.target) === term : cat ? lit(byId.get(id(l.source))) || lit(byId.get(id(l.target))) : false;
   G.backgroundColor(L.bg).nodeColor(color)
-    .linkColor(l => !cat ? L.line : lit(end(l.source)) || lit(end(l.target)) ? L.lineOn : L.lineDim)
-    .linkOpacity(cat ? .5 : .32);
+    .linkColor(l => !on() ? L.line : active(l) ? L.lineOn : L.lineDim)
+    .linkOpacity(on() ? .5 : .32)
+    .linkDirectionalParticleColor(() => L.picked).linkDirectionalParticles(l => term && active(l) && !still.matches ? 2 : 0);
   for (const n of nodes) if (n.label) style(n);
 }
 function style(n) {
   const L = look();
   n.label.color = L.text; n.label.strokeColor = L.bg;
-  n.label.material.opacity = lit(n) ? 1 : .22;
-  n.glow.visible = lit(n); n.glow.material.color.set(color(n)); n.glow.material.opacity = L.glow * (cat ? 1.5 : 1);
+  n.label.material.opacity = lit(n) ? 1 : term ? .14 : .22;
+  n.glow.visible = lit(n); n.glow.material.color.set(color(n)); n.glow.material.opacity = L.glow * (n.id === term || cat ? 1.5 : 1);
 }
 function legend() {
   $("legend").innerHTML = cats.map((c, i) => `<button type="button" data-c="${i}" aria-pressed="${c === cat}">${esc(c)} <span class="n">${nodes.filter(n => n.category === c).length}</span></button>`).join("");
 }
+const markLegend = () => $("legend").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", cats[+x.dataset.c] === cat));
 $("legend").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
   const c = cats[+b.dataset.c];
-  cat = cat === c ? null : c;
-  $("legend").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", cats[+x.dataset.c] === cat));
-  paint();
+  cat = cat === c ? null : c; markLegend(); if (G) paint();
 };
 
+// ---- Select a term: a ball, a chip, a link in the text and a search result all come here.
+const still = matchMedia("(prefers-reduced-motion: reduce)"), narrowGraph = matchMedia("(max-width: 860px)");
+const TITLE = document.title;
+const moveMs = () => still.matches ? 0 : 1100;
+function setUrl(id) {
+  const u = new URL(location.href);
+  if (id) u.searchParams.set("term", id); else u.searchParams.delete("term");
+  if (u.href !== location.href) history.pushState(null, "", u);
+}
+function selectTerm(id, { url = true, focus = true } = {}) {
+  const n = byId.get(id); if (!n) return;
+  term = id; cat = null; markLegend(); $("msg").textContent = "";
+  $("rCat").textContent = n.category; $("rTitle").textContent = n.title;
+  $("rAka").textContent = n.aliases.length ? "Also called: " + n.aliases.join(", ") : "";
+  $("rText").innerHTML = Dictionary.render(n.body, names);
+  for (const [box, num, ids] of [["rOut", "rOutN", outs.get(id)], ["rIn", "rInN", ins.get(id)]]) {
+    $(num).textContent = ids.length;
+    $(box).innerHTML = ids.map(x => Dictionary.termLink(x, esc(byId.get(x).title))).join("") || '<span class="none">No terms</span>';
+  }
+  $("rScroll").scrollTop = 0;
+  $("reader").classList.add("open");
+  document.title = `${n.title} · ${TITLE}`;
+  if (url) setUrl(id);
+  if (focus) $("rTitle").focus({ preventScroll: true });
+  if (G) { paint(); flyTo(n, moveMs()); }
+}
+function closeTerm({ url = true } = {}) {
+  if (!term) return;
+  term = null; $("reader").classList.remove("open"); document.title = TITLE;
+  if (url) setUrl(null);
+  if (G) { paint(); fitAll(moveMs()); }
+}
+// The term in the address: at the start, and for the Back and Forward buttons.
+function fromUrl() {
+  const want = new URLSearchParams(location.search).get("term"), id = want && names.get(Dictionary.slug(want));
+  $("msg").textContent = want && !id ? `There is no term "${want.slice(0, 60)}".` : "";
+  if (id) selectTerm(id, { url: false, focus: false }); else closeTerm({ url: false });
+}
+addEventListener("popstate", fromUrl);
+$("rClose").onclick = () => { closeTerm(); $("q").focus({ preventScroll: true }); hideHits(); };
+$("stage").addEventListener("click", e => {
+  const a = e.target.closest("a[data-term]");
+  if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;  // a new tab or window: the browser opens the link
+  e.preventDefault(); selectTerm(a.dataset.term);
+});
+addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("hits").hidden) hideHits(); else closeTerm(); } });
+
+// ---- Find a term
+let hits = [], at = 0;
+const hideHits = () => { $("hits").hidden = true; $("q").setAttribute("aria-expanded", "false"); $("q").removeAttribute("aria-activedescendant"); };
+function showHits() {
+  $("hits").innerHTML = hits.map((n, i) => `<li role="option" id="hit${i}" data-i="${i}" aria-selected="${i === at}">${esc(n.title)}</li>`).join("") || '<li class="none">No term found</li>';
+  $("hits").hidden = false; $("q").setAttribute("aria-expanded", "true");
+  if (hits.length) { $("q").setAttribute("aria-activedescendant", "hit" + at); $("hit" + at).scrollIntoView({ block: "nearest" }); }
+}
+const search = () => { hits = Dictionary.find(nodes, $("q").value); at = 0; showHits(); };
+function pick(i) { const n = hits[i]; if (!n) return; $("q").value = ""; hideHits(); selectTerm(n.id); }
+$("q").oninput = $("q").onclick = search;
+$("q").onblur = hideHits;
+$("q").onkeydown = e => {
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    if ($("hits").hidden) return search();
+    if (hits.length) at = (at + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % hits.length;
+    showHits();
+  } else if (e.key === "Enter" && !$("hits").hidden) { e.preventDefault(); pick(at); }
+};
+$("hits").onmousedown = e => { e.preventDefault(); const li = e.target.closest("li[data-i]"); if (li) pick(+li.dataset.i); };  // before the blur of the box
+
+// ---- Start. The dictionary works without the graph: if WebGL does not start, the terms show as a list.
 try {
-  const [data, THREE] = await Promise.all([loadGraph(), loadLabels()]);
+  const data = await loadGraph();
   ({ nodes, links } = data);
   cats = [...new Set(nodes.map(n => n.category))];
-  draw(THREE); legend();
+  byId = new Map(nodes.map(n => [n.id, n])); names = Dictionary.nameIndex(nodes);
+  outs = new Map(nodes.map(n => [n.id, []])); ins = new Map(nodes.map(n => [n.id, []]));
+  for (const l of links) { outs.get(l.source).push(l.target); ins.get(l.target).push(l.source); }
+  $("find").hidden = false;
+  try { draw(await loadLabels()); legend(); }
+  catch (e) {
+    console.warn("The 3D graph did not start:", e); G = null; $("graph").innerHTML = "";
+    $("all").innerHTML = "<p>This browser cannot show the 3D graph. All terms are in this list.</p>" + cats.map(c => `<h3>${esc(c)}</h3><div class="chips">${nodes.filter(n => n.category === c).map(n => Dictionary.termLink(n.id, esc(n.title))).join("")}</div>`).join("");
+    $("all").hidden = false; fromUrl();
+  }
   $("note").textContent = "";
-} catch (e) { $("note").textContent = e.message; $("legend").innerHTML = ""; }
+} catch (e) { $("note").textContent = e.message; }
 </script>
 </body>
 </html>
