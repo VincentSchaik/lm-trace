@@ -21,6 +21,7 @@ import json
 import os
 import re
 import sys
+import threading
 import urllib.parse
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -285,6 +286,8 @@ def build(corpus=None, out=GRAPH_FILE, ready=False):
         problems += [f"{t['title']}: not in {CURRICULUM}, so it has no category" for t in terms if t["id"] not in where]
         for t in terms:
             t["category"] = where.get(t["id"], t["category"])
+        order = list(where)  # the legend shows the categories in the order of the curriculum
+        terms.sort(key=lambda t: order.index(t["id"]) if t["id"] in where else len(order))
         todo = len(where.keys() - {t["id"] for t in terms})
         if todo:
             problems.append(f"{todo} terms in {CURRICULUM} have no entry yet")
@@ -305,6 +308,22 @@ def build(corpus=None, out=GRAPH_FILE, ready=False):
         json.dump(graph, f, ensure_ascii=False, indent=1)
     os.replace(out + ".tmp", out)  # atomic: never a half-written file
     return graph, problems + more, mentions
+
+
+_lock = threading.Lock()
+
+
+def fresh_graph(out=GRAPH_FILE):
+    """The path of graph.json, built again when an entry is newer (for the server: an edit shows after a reload)."""
+    with _lock:
+        folder = SOURCE_DIR if os.path.isfile(os.path.join(SOURCE_DIR, CURRICULUM)) else CORPUS
+        files = [os.path.abspath(__file__)]
+        for here, dirs, names in os.walk(folder):
+            dirs[:] = [d for d in dirs if not d.startswith(".")]
+            files += [here] + [os.path.join(here, n) for n in names if n.endswith(".md")]  # a folder changes when a file goes
+        if not os.path.exists(out) or os.path.getmtime(out) < max(map(os.path.getmtime, files)):
+            build(out=out)
+        return out
 
 
 def main(argv=None):

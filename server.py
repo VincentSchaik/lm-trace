@@ -24,6 +24,7 @@ import atexit, datetime, decimal, glob, http.server, json, math, os, re, shutil,
 import mcp_lab  # the MCP page: mcp.json, the Inspect client, and the MCP server of LM Trace
 import skills_lab  # the Skills page: the skill folders, the three skill tools, import from GitHub
 import a2a_lab  # the Multi-agent page: a remote agent (A2A) on its own port
+import graphrag_lab  # the AI Dictionary page: Markdown entries → graph.json
 import pii_lab  # the Guardrails page: PII detection with Presidio (optional: uv sync --extra guardrails)
 
 LMS = os.environ.get("LMS_URL", "http://localhost:1234")
@@ -148,7 +149,8 @@ def embed_prefixes(model):
     row = next((r for r in rows if r.get("name", "").lower() == m), None) \
         or next((r for r in rows if r.get("name") and r["name"].lower() in m), None)
     return (row.get("query", ""), row.get("doc", "")) if row else ("", "")
-PAGES = ("/index.html", "/embeddings.html", "/rag.html", "/memory.html", "/tools.html", "/mcp.html", "/skills.html", "/planning.html", "/evaluation.html", "/guardrails.html", "/multiagent.html", "/settings.html", "/composer.js", "/composer.css", "/lms-status.js", "/skill-slash.js", "/skill-draft.js", "/math-text.js", "/planner.js", "/reflexion.js", "/evaluate.js", "/guardrail.js", "/theme.css")
+PAGES = ("/index.html", "/embeddings.html", "/rag.html", "/graphrag.html", "/memory.html", "/tools.html", "/mcp.html", "/skills.html", "/planning.html", "/evaluation.html", "/guardrails.html", "/multiagent.html", "/settings.html", "/composer.js", "/composer.css", "/lms-status.js", "/skill-slash.js", "/skill-draft.js", "/math-text.js", "/planner.js", "/reflexion.js", "/evaluate.js", "/guardrail.js", "/theme.css",
+         "/vendor/3d-force-graph.min.js", "/vendor/three.core.js", "/vendor/three-spritetext.min.js")
 MEM_DIR = os.path.join(ROOT, "agent-memory")  # long-term memory of the Memory page
 LMS_CLI = shutil.which("lms") or os.path.expanduser("~/.lmstudio/bin/lms")
 # Only local names: a different Host means DNS rebinding; a different Origin means another website.
@@ -1176,6 +1178,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if self.path.startswith(("/v1/", "/api/v1/models")):  # api/v1/models lists reasoning options
             return self._proxy("GET")
         path = urllib.parse.urlparse(self.path).path
+        if path == "/graphrag-data/graph.json":  # the AI Dictionary page; the only file of that folder that is served
+            try:
+                with open(graphrag_lab.fresh_graph(), encoding="utf-8") as f:
+                    return self._json(200, json.load(f))
+            except (OSError, ValueError) as e:
+                return self._json(500, {"error": {"message": f"The dictionary cannot be built: {e}"}})
         if path in ("/",) + PAGES:
             self.path = path if path in PAGES else "/index.html"
             return super().do_GET()

@@ -4,6 +4,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import graphrag_lab as g  # noqa: E402
@@ -159,6 +160,20 @@ class Graph(Corpus):
         self.write("Model.md", "Text.")
         with self.assertRaises(ValueError):
             g.build(self.dir, os.path.join(self.tmp, "graph.json"), ready=True)
+
+    def test_the_server_builds_again_after_an_edit(self):
+        out = os.path.join(self.tmp, "graph.json")
+        self.write("Model.md", "Old.")
+        self.write("Token.md", "Text.")
+        body = lambda: [n["body"] for n in json.load(open(g.fresh_graph(out), encoding="utf-8"))["nodes"]]
+        with mock.patch.multiple(g, CORPUS=self.dir, SOURCE_DIR=os.path.join(self.tmp, "none")):
+            self.assertEqual(body(), ["Old.", "Text."])
+            os.utime(out, (2e9, 2e9))  # newer than each entry: not built again
+            self.write("Model.md", "New.")
+            self.assertEqual(body(), ["Old.", "Text."])
+            os.utime(out, (1, 1))
+            os.remove(os.path.join(self.dir, "Token.md"))
+            self.assertEqual(body(), ["New."])
 
     def test_empty_or_missing_folder(self):
         for folder in (self.dir, os.path.join(self.tmp, "none")):
