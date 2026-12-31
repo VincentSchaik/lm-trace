@@ -50,11 +50,9 @@
   #graph[hidden], #flat[hidden], .legend[hidden] { display: none; }
 
   /* The two tree views (SVG). */
-  #flat { overflow: auto; }
-  #flat svg { display: block; font: 12.5px var(--sans); user-select: none; }
-  #flat.tree svg { width: 100%; min-width: 660px; }
-  #flat.radial { overflow: hidden; }
-  #flat.radial svg { cursor: grab; }
+  #flat { overflow: hidden; }
+  #flat svg { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; font: 12.5px var(--sans); user-select: none; }
+  #flat svg:active { cursor: grabbing; }
   #flat .branch { fill: none; stroke: var(--ink-3); stroke-opacity: .4; }
   #flat .ref { fill: none; stroke: var(--red); stroke-opacity: .55; stroke-width: 1.3; }
   #flat text { fill: var(--ink); stroke: var(--field); stroke-width: 4; stroke-linejoin: round; paint-order: stroke; }
@@ -67,6 +65,16 @@
   #flat .on circle { fill: var(--red); }
   #flat .on text { font-weight: 600; }
   #flat .dim { opacity: .3; }
+  /* Mouse over a term: the ball and the label grow from the position of the term, and the curves draw themselves. */
+  #flat a, #flat .cat, #flat .branch { transition: opacity .25s; }
+  #flat circle, #flat text { transition: transform .22s cubic-bezier(.2, .9, .3, 1.3), fill .15s; }
+  #flat .hot text { transform: scale(1.4); fill: var(--red); font-weight: 600; }
+  #flat .hot circle { transform: scale(2.2); fill: var(--red); }
+  #flat .on circle { transform: scale(1.6); }
+  #flat .ref { stroke-dasharray: 1; animation: grow .45s ease-out both; }
+  @keyframes grow { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  #flatTip { position: absolute; z-index: 3; left: 0; top: 0; pointer-events: none; opacity: 0; transition: opacity .15s; }
+  #flatTip.show { opacity: 1; }
   .note { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--ink-3); }
   .note:empty { display: none; }
   .legend { position: absolute; left: 14px; bottom: 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 6px; border-radius: 10px; background: color-mix(in oklab, var(--field) 82%, transparent); }
@@ -130,7 +138,7 @@
     .find { width: auto; right: 14px; }
     .msg { top: 58px; white-space: nowrap; }
   }
-  @media (prefers-reduced-motion: reduce) { .reader, .reader.open { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { #flat * { transition: none !important; animation: none !important; } .reader, .reader.open { transition: none; } }
 </style>
 <link rel="stylesheet" href="theme.css">
 <script>
@@ -177,7 +185,7 @@
     <details class="more"><summary>How it works</summary>
       <p>Select a term to read its definition. Its connected terms stay visible. Select one of those terms to follow the thread. Your browser's Back button returns to the term before.</p>
       <p><b>3D graph:</b> each ball is a term. A line connects two terms when the definition of one refers to the other. The more terms refer to a term, the larger its ball. Drag to turn the graph, and scroll to zoom.</p>
-      <p><b>Radial tree</b> and <b>Tree:</b> each term is in its category. Select a term to see blue curves to its connected terms. Select a category to highlight its terms. In the radial tree, drag to move, and scroll to zoom.</p>
+      <p><b>Radial tree</b> and <b>Tree:</b> each term is in its category. Select a term to see blue curves to its connected terms. Select a category to highlight its terms. Drag to move, and scroll to zoom. Double-click the background to go back to the start position.</p>
     </details></div>
   <div class="tabs" id="views" role="tablist" aria-label="View">
     <button type="button" role="tab" data-view="3d" aria-controls="stage" aria-selected="true">3D graph</button>
@@ -187,6 +195,7 @@
   <section class="stage" id="stage" role="tabpanel" aria-label="The terms">
     <div id="graph"></div>
     <div id="flat" hidden></div>
+    <div class="tip" id="flatTip" aria-hidden="true"></div>
     <div class="legend" id="legend" role="group" aria-label="Categories"></div>
     <div class="find" id="find" hidden>
       <input id="q" type="text" placeholder="Find a term" autocomplete="off" spellcheck="false" role="combobox" aria-label="Find a term" aria-expanded="false" aria-controls="hits" aria-autocomplete="list">
@@ -460,21 +469,19 @@ const start3d = () => starting ||= (async () => {
 })();
 
 // ---- The tree views: dictionary → categories → terms
-let flat = null;  // { svg, at: term id → position, zoom, R }
+let flat = null, hot = null;  // hot: the term under the mouse
 const polar = (a, d) => [d * Math.sin(a), -d * Math.cos(a)];
 // A category name in lines of about 14 letters.
 const wrap = t => t.split(" ").reduce((l, w) => { if (l.length && (l.at(-1) + " " + w).length <= 14) l[l.length - 1] += " " + w; else l.push(w); return l; }, []);
 function drawFlat() {
   const radial = view === "radial", box = $("flat");
-  box.className = view; box.innerHTML = ""; box.scrollTop = box.scrollLeft = 0;
+  box.className = view; box.innerHTML = ""; hot = null; showTip(null);
   const root = d3.hierarchy({ name: "AI Dictionary", children: cats.map(c => ({ cat: c, children: nodes.filter(n => n.category === c).map(n => ({ n })) })) });
   const svg = d3.select(box).append("svg"), g = svg.append("g"), R = 250, X = [100, 340, 440], ROW = 23;
   if (radial) d3.tree().size([2 * Math.PI, R]).separation((a, b) => (a.parent === b.parent ? 1 : 1.8) / a.depth)(root);
   else {
     d3.tree().nodeSize([ROW, 1]).separation((a, b) => a.parent === b.parent ? 1 : 1.7)(root);
-    const top = d3.min(root.leaves(), d => d.x) - 76, h = d3.max(root.leaves(), d => d.x) - top + 28;
-    root.each(d => { d.x -= top; d.y = X[d.depth]; });
-    svg.attr("height", h).attr("data-h", h);
+    root.each(d => { d.y = X[d.depth]; });
   }
   const place = d => radial ? polar(d.x, d.y) : [d.y, d.x];
   g.append("g").selectAll("path").data(root.links()).join("path").attr("class", "branch")
@@ -490,48 +497,90 @@ function drawFlat() {
   c.on("click", (_, d) => { if (term) closeTerm(); pickCat(d.data.cat); })
     .on("keydown", (e, d) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (term) closeTerm(); pickCat(d.data.cat); } });
   const a = g.append("g").selectAll("a").data(root.leaves()).join("a").attr("href", d => "?term=" + encodeURIComponent(d.data.n.id) + "&view=" + view).attr("data-term", d => d.data.n.id);
-  spot(a, 3); a.append("title").text(d => d.data.n.summary);
-  const t = a.append("text").attr("dy", ".32em").attr("x", 8).text(d => d.data.n.title);
-  if (radial) t.attr("x", d => d.x < Math.PI ? 8 : -8).attr("text-anchor", d => d.x < Math.PI ? "start" : "end").attr("transform", d => `rotate(${d.x * 180 / Math.PI - 90 + (d.x < Math.PI ? 0 : 180)})`);
+  spot(a, 3);
+  const t = a.append("g").append("text").attr("dy", ".32em").attr("x", 8).text(d => d.data.n.title);
+  if (radial) {
+    t.attr("x", d => d.x < Math.PI ? 8 : -8).attr("text-anchor", d => d.x < Math.PI ? "start" : "end");
+    a.select("g").attr("transform", d => `rotate(${d.x * 180 / Math.PI - 90 + (d.x < Math.PI ? 0 : 180)})`);  // apart from the text: the mouse-over effect uses the transform of the text
+  }
   const at = new Map(); let long = 0;  // the longest label
   a.each(function (d) { const [x, y] = place(d); long = Math.max(long, this.querySelector("text").getComputedTextLength()); at.set(d.data.n.id, radial ? { x, y } : { x: x + 14 + this.querySelector("text").getComputedTextLength(), y }); });
-  flat = { svg, refs, cats: c, terms: a, branches: g.selectAll(".branch"), at, zoom: null, r: R + long + 20 };
-  if (radial) {
-    svg.attr("width", "100%").attr("height", "100%");
-    flat.zoom = d3.zoom().scaleExtent([.3, 5]).on("zoom", e => g.attr("transform", e.transform));
-    svg.call(flat.zoom).on("dblclick.zoom", null);
+  flat = { svg, refs, cats: c, terms: a, branches: g.selectAll(".branch"), at, r: R + long + 20, first: d3.min(root.leaves(), d => d.x) };
+  const heat = id => { if (hot === id) return; hot = id; paintFlat(); };
+  a.on("pointerenter", (e, d) => { if (e.pointerType !== "touch") { heat(d.data.n.id); showTip(d.data.n, e); } })
+    .on("pointermove", (e, d) => { if (hot) showTip(d.data.n, e); })
+    .on("pointerleave", () => { heat(null); showTip(null); })
+    .on("focus", function (_, d) { if (this.matches(":focus-visible")) { heat(d.data.n.id); if (view === "tree") panTo(at.get(d.data.n.id), 300); } })
+    .on("blur", () => heat(null));
+  c.on("pointerenter", function () { this.classList.add("hot"); }).on("pointerleave", function () { this.classList.remove("hot"); });
+  // Drag moves the tree. The wheel sets a goal, and each frame goes a part of the way to it: a smooth zoom.
+  const zoom = flat.zoom = d3.zoom().scaleExtent([.2, 5]).on("start", e => { if (e.sourceEvent) { flat.goal = null; showTip(null); } }).on("zoom", e => g.attr("transform", e.transform));
+  svg.call(zoom).on("dblclick.zoom", null).on("wheel.zoom", null)
+    .on("dblclick", e => { if (!e.target.closest("a, .cat")) aimFlat(still.matches ? 0 : 600, true); })
+    .on("wheel", e => {
+      e.preventDefault(); svg.interrupt(); showTip(null);
+      const from = flat.goal || d3.zoomTransform(svg.node()), [x, y] = d3.pointer(e, svg.node());
+      const k = Math.min(5, Math.max(.2, from.k * 2 ** (-e.deltaY * (e.deltaMode === 1 ? .05 : e.ctrlKey ? .01 : .002)))), p = from.invert([x, y]);
+      const idle = !flat.goal; flat.goal = d3.zoomIdentity.translate(x - p[0] * k, y - p[1] * k).scale(k);
+      if (idle) requestAnimationFrame(glide);
+    }, { passive: false });
+  const mine = flat;
+  function glide() {
+    const to = mine.goal; if (!to || flat !== mine) return;
+    const now = d3.zoomTransform(svg.node()), near = still.matches || Math.abs(to.k / now.k - 1) < .002 && Math.hypot(to.x - now.x, to.y - now.y) < .5, f = near ? 1 : .2;
+    svg.call(zoom.transform, d3.zoomIdentity.translate(now.x + (to.x - now.x) * f, now.y + (to.y - now.y) * f).scale(now.k + (to.k - now.k) * f));
+    if (near) mine.goal = null; else requestAnimationFrame(glide);
   }
+}
+// The short definition next to the mouse, as in the 3D graph.
+function showTip(n, e) {
+  const tip = $("flatTip"); tip.classList.toggle("show", !!n); if (!n) return;
+  tip.innerHTML = `<b>${esc(n.title)}</b>${esc(n.summary)}`;
+  const b = $("stage").getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.transform = `translate(${Math.max(8, Math.min(x + 16, b.width - w - 8))}px, ${y + 22 + h > b.height ? y - h - 14 : y + 22}px)`;
 }
 // What is highlighted, and blue curves from the selected term to its connected terms.
 function paintFlat() {
   if (!flat) return;
-  const { refs, cats: c, terms, branches, at } = flat, id = d => d.data.n.id, open = d => !on() || (term ? byId.get(term).category : cat) === d.data.cat;
-  terms.classed("on", d => term ? id(d) === term : !!cat && d.data.n.category === cat).classed("dim", d => !lit(d.data.n)).attr("aria-current", d => id(d) === term ? "true" : null);
+  // Without a selected term, the term under the mouse shows its connections.
+  const { refs, cats: c, terms, branches, at } = flat, id = d => d.data.n.id, t = term || (cat ? null : hot);
+  const others = t ? [...new Set([...outs.get(t), ...ins.get(t)])] : [], some = t || cat;
+  const shown = d => t ? id(d) === t || others.includes(id(d)) : !cat || d.data.n.category === cat;
+  const open = d => !some || (t ? byId.get(t).category : cat) === d.data.cat;
+  terms.classed("on", d => term ? id(d) === term : !!cat && d.data.n.category === cat).classed("hot", d => id(d) === hot)
+    .classed("dim", d => !shown(d) && id(d) !== hot).attr("aria-current", d => id(d) === term ? "true" : null);
   c.classed("on", d => !term && d.data.cat === cat).classed("dim", d => !open(d)).attr("aria-pressed", d => d.data.cat === cat);
-  branches.classed("dim", d => on() && !(d.target.data.n ? (term ? id(d.target) === term : d.target.data.n.category === cat) : open(d.target)));
-  const p = term && at.get(term), others = term ? [...new Set([...outs.get(term), ...ins.get(term)])] : [];
-  refs.selectAll("path").data(others).join("path").attr("class", "ref").attr("d", x => {
+  branches.classed("dim", d => some && !(d.target.data.n ? (t ? id(d.target) === t : d.target.data.n.category === cat) : open(d.target)));
+  const p = t && at.get(t);
+  refs.selectAll("path").data(others, x => t + ">" + x).join("path").attr("class", "ref").attr("pathLength", 1).attr("d", x => {
     const q = at.get(x);
     if (view === "radial") return `M${p.x},${p.y}C${p.x * .45},${p.y * .45} ${q.x * .45},${q.y * .45} ${q.x},${q.y}`;
     const out = Math.max(p.x, q.x) + 24 + Math.min(90, Math.abs(p.y - q.y) * .12);
     return `M${p.x},${p.y}C${out},${p.y} ${out},${q.y} ${q.x},${q.y}`;
   });
 }
-// Radial tree: all of it, in the part that the Reader leaves free. Tree: scroll to the selected term.
-function aimFlat(ms) {
+// The part of the view that the Reader leaves free.
+function freeBox() {
+  const box = $("flat"), low = narrowGraph.matches;
+  return [box.clientWidth - (term && !low ? $("reader").offsetWidth : 0), box.clientHeight - (term && low ? $("reader").offsetHeight : 0)];
+}
+function moveTo(to, ms) {
+  flat.goal = null; flat.svg.interrupt();
+  (ms ? flat.svg.transition().duration(ms) : flat.svg).call(flat.zoom.transform, to);
+}
+function panTo(p, ms, k = d3.zoomTransform(flat.svg.node()).k) {
+  const [w, h] = freeBox(); moveTo(d3.zoomIdentity.translate(w / 2 - (p.x - 60) * k, h / 2 - p.y * k).scale(k), ms);
+}
+// Radial tree: all of it. Tree: the selected term with as many of its connected terms as are readable, or the start of the tree.
+function aimFlat(ms, start = false) {
   if (!flat) return;
-  const box = $("flat"), low = narrowGraph.matches, w = box.clientWidth - (term && !low ? $("reader").offsetWidth : 0), h = box.clientHeight - (term && low ? $("reader").offsetHeight : 0);
-  if (view === "radial") {
-    const k = Math.min(w, h) / (2 * flat.r), to = d3.zoomIdentity.translate(w / 2, h / 2).scale(k);
-    (ms ? flat.svg.transition().duration(ms) : flat.svg).call(flat.zoom.transform, to);
-    return;
+  const [w, h] = freeBox();
+  if (view === "radial") return moveTo(d3.zoomIdentity.translate(w / 2, h / 2).scale(Math.min(w, h) / (2 * flat.r)), ms);
+  if (term) {
+    const p = flat.at.get(term), far = d3.max([...outs.get(term), ...ins.get(term)], x => Math.abs(flat.at.get(x).y - p.y)) || 0;
+    return panTo(p, ms, Math.min(1.2, Math.max(.8, h / 2 / (far + 30))));
   }
-  flat.svg.attr("height", +flat.svg.attr("data-h") + box.clientHeight - h);  // room to scroll above the Reader
-  if (!term) return;
-  const p = flat.at.get(term), y = p.y - box.scrollTop, behavior = ms ? "smooth" : "auto";
-  const go = { behavior, left: low ? 320 : 0 };
-  if (y < 70 || y > h - 40) go.top = p.y - h / 2;
-  box.scrollTo(go);
+  if (!ms || start) moveTo(d3.zoomIdentity.translate(narrowGraph.matches ? w / 2 - 440 : Math.max(0, w / 2 - 400), 76 - flat.first), ms);
 }
 new ResizeObserver(() => { if (flat && view !== "3d") aimFlat(0); }).observe($("stage"));
 
