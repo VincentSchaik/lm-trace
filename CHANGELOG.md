@@ -1,0 +1,15 @@
+# Changelog
+
+All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+## [0.1.0] - 2027-01-01
+
+### Changed
+- The README is now a short landing page. The detail moved to `docs/` (setup, concepts, using, one document for each page, example results, limitations, references).
+
+### Added
+- MIT `LICENSE`.
+- `docs/architecture.md`, `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, this changelog, and issue and pull request templates.
+- A CI job that checks the links and anchors of the Markdown documents (`tests/check_docs.py`).
