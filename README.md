@@ -71,7 +71,7 @@ flowchart LR
     S -->|OpenAI-compatible API| L[LM Studio :1234]
     S -->|lms CLI, SDK| L
     S --> C[(Chroma, files<br/>local data)]
-    S -->|MCP at /mcp| L
+    L -->|MCP tool calls at /mcp| S
     B -->|A2A 1.0| A[Finance agent<br/>a2a_lab.py :8766]
     A --> L
 ```
@@ -103,7 +103,7 @@ LM Trace is built for one user on one computer.
 
 - The server binds to `127.0.0.1` and rejects requests with a non-local `Host` or `Origin` header (protection against DNS rebinding and other websites). Do not expose it to a network.
 - Some features run code or call the network on your behalf: skill scripts (you approve each run), MCP tool calls (LM Studio runs them without asking), and tools that call URLs.
-- Tokens stay on the server side and are gitignored. The A2A token is stored only as a SHA-256 hash.
+- The server keeps the LM Studio API token in a file that Git ignores, and never sends it to the pages. It keeps only a SHA-256 hash of the A2A token. The Multi-agent page keeps your copy of the A2A token in the local storage of the browser.
 
 Report a vulnerability as described in [SECURITY.md](SECURITY.md).
 
@@ -112,6 +112,7 @@ Report a vulnerability as described in [SECURITY.md](SECURITY.md).
 ```sh
 python3 -m unittest discover tests
 node --test tests/*.test.js
+python3 tests/check_docs.py   # links and anchors in the documents
 ```
 
 The same commands run in [GitHub Actions](.github/workflows/tests.yml). More about the tests: [CONTRIBUTING.md](CONTRIBUTING.md).

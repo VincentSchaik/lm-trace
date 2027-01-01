@@ -14,5 +14,5 @@ The page reads the embedding table directly from the model files, because LM Stu
 ## Files and tests
 
 - Page: `embeddings.html`. It needs the `embeddings` extra (`lmstudio`, `numpy`).
-- Your data, ignored by Git: `token-runs/` (archived runs).
+- Your data, ignored by Git: `token-runs/` (archived runs) and `embed-texts.json` (saved texts).
 - Tests: none yet.

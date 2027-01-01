@@ -5,7 +5,7 @@ LM Trace is a small local web application. It has a Python server, static pages,
 ```mermaid
 flowchart LR
     subgraph Browser
-        P[Pages: index, rag, memory, tools, mcp,<br/>skills, planning, evaluation,<br/>guardrails, multiagent, settings]
+        P[Pages: index, embeddings, rag, memory, tools, mcp,<br/>skills, planning, evaluation,<br/>guardrails, multiagent, settings]
     end
     subgraph "LM Trace server (server.py, 127.0.0.1:8765)"
         H[Static pages and /v1 proxy]

@@ -15,11 +15,12 @@ See [Requirements and setup](docs/setup.md). A change to `server.py` needs `./lm
 
 ## Tests
 
-Run both suites before you open a pull request:
+Run these checks before you open a pull request:
 
 ```sh
 python3 -m unittest discover tests
 node --test tests/*.test.js
+python3 tests/check_docs.py   # links and anchors in the documents
 ```
 
 The Python tests use only the standard library. The PII tests need the `guardrails` extra: `uv run python -m unittest tests.test_pii_lab`. GitHub Actions runs the same commands (`.github/workflows/tests.yml`).

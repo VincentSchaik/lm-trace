@@ -1,4 +1,6 @@
-# The message box
+# Using LM Trace
+
+## The message box
 
 All pages use the same message box. Type your text, select a model, and click the round **Send** button (↑). While the model runs, the same button is **Stop** (■).
 
@@ -11,7 +13,7 @@ Click the model name in the box to open the model menu:
 
 Hold the pointer on the model name to see the model card: the data of LM Studio and the model page on Hugging Face.
 
-## Use LM Trace
+## The Trace page
 
 1. Select an example, or type a prompt.
 2. Optional: open **System prompt**, **In-context examples** or **Structured output**.
