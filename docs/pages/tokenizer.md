@@ -11,3 +11,8 @@ Click a token to see its whole vector. The same token always gets the same row, 
 
 The page reads the embedding table directly from the model files, because LM Studio does not return it. This works for models in safetensors (MLX) format, plain or quantized. It does not work for GGUF models yet.
 
+## Files and tests
+
+- Page: `embeddings.html`. It needs the `embeddings` extra (`lmstudio`, `numpy`).
+- Your data, ignored by Git: `token-runs/` (archived runs).
+- Tests: none yet.

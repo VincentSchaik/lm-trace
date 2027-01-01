@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for your interest in LM Trace. Issues and pull requests are welcome.
+Thank you for your interest in LM Trace. Issues and pull requests are welcome. By taking part you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Set up
 

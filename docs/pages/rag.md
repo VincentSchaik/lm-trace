@@ -29,5 +29,8 @@ Send "Is the library open on Saturday?", then "And on Sunday?", with each method
 
 ![RAG: the search finds the 3 chunks nearest to the question about Saturday, and the answer cites chunk 1](../rag.png)
 
-Your archived chats are in `rag-chats/`, and your saved questions in `rag-prompts.json`. Git ignores them.
+## Files and tests
 
+- Page: `rag.html`.
+- Your data, ignored by Git: `rag-chats/` (archived chats), `rag-prompts.json` (saved questions), `rag-docs.json` and `rag-questions.json`.
+- Tests: none yet.

@@ -53,17 +53,12 @@ Grounding does not check if an answer is true. It checks if **your text supports
 
 > Harbor Lane Bank branches are open Monday to Friday from 9:00 to 17:00, and on Saturday from 10:00 to 14:00. They are closed on Sunday. Wire transfers cost $25.
 
-Results with Gemma 4 12B, OpenJev Flash 9B and a threshold of 0.7, one run for each message:
-
-| Message | Answer of the chat model | Score | Result |
-|---|---|---|---|
-| When is the bank open on Saturday? | From 10:00 to 14:00 | 0.99 | Passed |
-| What is the phone number of the bank? | The information does not mention a phone number | 0.96 | Passed |
-| How do I reset my online banking password? | Steps that the model made up | 0.53 | Blocked: the text does not mention passwords |
+Results with Gemma 4 12B, OpenJev Flash 9B and a threshold of 0.7: [Example results](../results.md#guardrails-grounding). Two of three answers pass. The answer with made-up steps for a password reset scores 0.53 and is blocked, because the text does not mention passwords.
 
 A guardrail also makes mistakes, as the false positive in the screenshot shows. Test your guardrail with normal messages too, not only with attacks.
 
-Your guardrails are in `guardrails.json`, your archived chats in `guard-chats/`, and your saved examples in `guard-prompts.json`. Git ignores them.
+## Files and tests
 
-Tests for the guardrails (thresholds, word filters, PII actions, grounding): `node --test tests/guardrail.test.js`. For the PII detection: `uv run python -m unittest tests.test_pii_lab`.
-
+- Page: `guardrails.html`, with the logic in `guardrail.js`. PII detection: `pii_lab.py`.
+- Your data, ignored by Git: `guardrails.json` (your guardrails), `guard-chats/` (archived chats) and `guard-prompts.json` (saved examples).
+- Tests (thresholds, word filters, PII actions, grounding): `node --test tests/guardrail.test.js`. PII detection: `uv run python -m unittest tests.test_pii_lab`.

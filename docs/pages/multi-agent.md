@@ -19,21 +19,9 @@ The default agents:
 
 The agents are saved in your browser. **Reset agents** sets them back to the defaults. Each message starts a new run: the agents do not remember earlier messages.
 
-Results with Qwen3 4B (Reasoning on, temperature 0, 1 run each) on 2026-12-11, with the default agents and the example prompt for the orchestrator:
+Example results with Qwen3 4B and the default agents: [Example results](../results.md#multi-agent). The main lesson: the orchestration is where most problems start. One run per example shows a path, not how often it happens; use the Evaluation page for that.
 
-| Example | Path | Answer |
-|---|---|---|
-| **Save €4 a day** | Date agent: `today`, `days_between` → 1,481 days. Math agent: `multiply` | €5,924 |
-| **Two math steps** | Math agent: `add`, `multiply`, `subtract` | 42 |
-| **Days to New Year** | Date agent two times: `today`, then `days_between` | 21 days |
-| **0.5 BTC in CAD** | Before the Finance agent: Web agent `crypto_price` gives the price, then the orchestrator divides by 2 itself, against its prompt | The price × 0.5, rounded wrong by 0.01 |
-| **0.5 BTC in CAD** (2026-12-12, Finance agent on, 3 runs) | Finance agent (A2A). On its server: `crypto_price` with amount 0.5 | 34,329.75 CAD in all 3 runs |
 
-With the first version of the page (short descriptions and no system prompts), 5 runs of **Save €4 a day** were all wrong: in 3 runs the orchestrator sent its own old date (2023-10-25) to the date agent. That is the main lesson of the page: the orchestration is where most problems start. One run per example shows a path, not how often it happens; use the Evaluation page for that.
-
-Tests for the subagent runs (a subagent tool call runs a whole agent loop, and its run nests under the call): `node --test tests/evaluate.test.js`.
-
-Your saved examples are in `agent-prompts.json`. Git ignores this file.
 
 ### Remote agent (A2A)
 
@@ -79,5 +67,10 @@ curl -s http://localhost:8766/a2a -H "Content-Type: application/json" -H "A2A-Ve
   -d '{"jsonrpc":"2.0","id":1,"method":"SendMessage","params":{"message":{"messageId":"m1","role":"ROLE_USER","parts":[{"text":"What is 250 EUR in CAD?"}]}}}'
 ```
 
-Without `returnImmediately`, `SendMessage` waits until the task is done. Tests: `python -m unittest tests.test_a2a_lab`.
+Without `returnImmediately`, `SendMessage` waits until the task is done.
 
+## Files and tests
+
+- Page: `multiagent.html`. The remote agent: `a2a_lab.py`.
+- Your data, ignored by Git: `agent-prompts.json` (saved examples), `a2a-token.json` (only the hash of the token) and `a2a-agent.json`.
+- Tests: the subagent runs (a subagent tool call runs a whole agent loop, and its run nests under the call) with `node --test tests/evaluate.test.js`; the A2A agent with `python3 -m unittest tests.test_a2a_lab`.

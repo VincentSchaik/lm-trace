@@ -24,5 +24,8 @@ The page has two tabs:
 
 ![Tools: one tool call for the price of Bitcoin, with Gemma 4 12B](../t-price-of-bitcoin.png)
 
-Your tools are in `tools.json`, and your archived chats are in `chats/`. Git ignores them.
+## Files and tests
 
+- Page: `tools.html`. The built-in math and date tools are Python code in `server.py`.
+- Your data, ignored by Git: `tools.json` (your tools), `chats/` (archived chats) and `tool-prompts.json`.
+- Tests (math and date tools): `python3 -m unittest tests.test_math_tools`.

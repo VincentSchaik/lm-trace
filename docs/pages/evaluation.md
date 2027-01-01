@@ -37,7 +37,8 @@ Each run is an **experiment**, named by its settings (agent model, Reasoning, te
 
 ![Evaluation: the Business workflow suite passes all 6 trials. Below, the chart of pass@k and pass^k for a pass rate of 50%](../evaluation.png)
 
-Your suites are in `eval-benchmarks/`, and your experiments in `eval-runs/`. Git ignores them.
+## Files and tests
 
-Tests for the evaluation (pass@k and pass^k, the graders, partial credit, the prompt injection and business workflow checks): `node --test tests/evaluate.test.js`.
-
+- Page: `evaluation.html`, with the logic in `evaluate.js`.
+- Your data, ignored by Git: your suites in `eval-benchmarks/` and your experiments in `eval-runs/`. The built-in suites are in `evaluate.js`.
+- Tests (pass@k and pass^k, the graders, partial credit, the prompt injection and business workflow checks): `node --test tests/evaluate.test.js`.

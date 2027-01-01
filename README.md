@@ -82,6 +82,7 @@ The server uses only the Python standard library and has no frontend build. Deta
 
 - [Concepts: how an LLM generates text](docs/concepts.md), with chain-of-thought examples
 - [Using LM Trace](docs/using.md): the message box, examples and settings
+- [Example results](docs/results.md) of single runs
 - [Limitations](docs/limitations.md) that come from LM Studio
 - [Articles](#articles) and [references](docs/references.md)
 
@@ -117,7 +118,7 @@ The same commands run in [GitHub Actions](.github/workflows/tests.yml). More abo
 
 ## Contributing
 
-Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first, and follow the [Code of Conduct](CODE_OF_CONDUCT.md). Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Built with
 

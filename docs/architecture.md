@@ -34,7 +34,7 @@ flowchart LR
 | Pages | `*.html`, `composer.js`, `theme.css` | One page for each topic. The pages hold the agent harness logic (the loops of the Planning, Reflexion and Evaluation pages are JavaScript in `planner.js`, `reflexion.js` and `evaluate.js`). |
 | Server | `server.py` | Serves the pages, proxies `/v1/*` to LM Studio (so the pages need no CORS setup), tails `lms log stream` to capture the exact prompt with the chat template, and stores your saved data as JSON files. |
 | MCP | `mcp_lab.py` | Manages the servers in the `mcp.json` of LM Studio and exposes the tools of the Tools page as an MCP server at `/mcp`. |
-| Skills | `skills_lab.py`, `skill-starters/` | Reads, validates and stores Agent Skills, and runs skill scripts after your approval. |
+| Skills | `skills_lab.py`, `skill-starters/` | Reads, validates and stores Agent Skills, and runs skill scripts (`.py`, `.sh`, `.js`, 60 s timeout). The Skills page asks you before each run. |
 | Guardrails | `guardrail.js`, `pii_lab.py` | Input and output checks. Presidio finds PII on the server. A decision model answers the yes/no questions. |
 | Remote agent | `a2a_lab.py` | A separate server on its own port. It acts as a remote agent that the Multi-agent page calls with A2A. |
 | Local data | See `.gitignore` | Chats, saved examples, memory files and settings are files in the project folder, ignored by Git. Chroma stores vectors for the Memory page. |

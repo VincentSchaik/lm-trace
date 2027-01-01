@@ -6,6 +6,7 @@
 | [Using LM Trace](using.md) | The message box, examples, settings |
 | [Concepts](concepts.md) | How an LLM generates text, reasoning and chain-of-thought |
 | [Architecture](architecture.md) | Components, data flow, design decisions |
+| [Example results](results.md) | Dated results of single runs: Planning, Reflexion, Multi-agent, Guardrails |
 | [Limitations](limitations.md) | What LM Studio does not return |
 | [References and credits](references.md) | Papers, books and tools behind the ideas |
 

@@ -16,7 +16,6 @@ How to use it:
 
 The chat model and the embedding model are both in the model menu of the message box. Only the RAG options of long-term memory use the embedding model.
 
-The facts are in the `agent-memory/` folder. Git ignores this folder.
 
 ### Memory examples
 
@@ -50,3 +49,8 @@ The 3 new facts are in both stores: the page writes the file and embeds the fact
 
 ![Example 5: the new facts in the stores](../memory-5-stores.png)
 
+## Files and tests
+
+- Page: `memory.html`.
+- Your data, ignored by Git: the facts in `agent-memory/` (one `.md` file for each fact and a `MEMORY.md` index).
+- Tests: none yet.
