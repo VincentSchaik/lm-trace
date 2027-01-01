@@ -52,5 +52,5 @@ The 3 new facts are in both stores: the page writes the file and embeds the fact
 ## Files and tests
 
 - Page: `memory.html`.
-- Your data, ignored by Git: the facts in `agent-memory/` (one `.md` file for each fact and a `MEMORY.md` index).
+- Your data, ignored by Git: the facts in `agent-memory/` (one `.md` file for each fact and a `MEMORY.md` index), and their vectors in `agent-memory/chroma/` (with the `memory` extra).
 - Tests: none yet.

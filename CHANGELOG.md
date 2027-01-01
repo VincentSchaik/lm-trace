@@ -9,6 +9,10 @@ All notable changes to this project are listed here. The format follows [Keep a 
 ### Changed
 - The README is now a short landing page. The detail moved to `docs/` (setup, concepts, using, one document for each page, example results, limitations, references).
 
+### Fixed
+- The security notes say where each token is kept: the Multi-agent page keeps the A2A token in the browser.
+- The architecture diagrams show the direction of the MCP calls and the Tokenizer page.
+
 ### Added
 - MIT `LICENSE`.
 - `docs/architecture.md`, `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, this changelog, and issue and pull request templates.
