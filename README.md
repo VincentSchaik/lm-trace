@@ -1,6 +1,7 @@
 # LM Trace
 
 [![Tests](https://github.com/VincentSchaik/lm-trace/actions/workflows/tests.yml/badge.svg)](https://github.com/VincentSchaik/lm-trace/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
 
 **Examine AI agent architectures and trace how agents reason, plan, and act, to improve the accuracy, reliability, and policy compliance of their output.**
@@ -124,7 +125,7 @@ Python, plain HTML, CSS and JavaScript, [LM Studio](https://lmstudio.ai), open-w
 
 ## License
 
-No license file is published yet, so all rights are reserved by default. Note that the recommended Guardrails decision model, [OpenJev Flash 9B](https://huggingface.co/openjev/OpenJev-Flash-9B), is CC BY-NC 4.0: it does not permit commercial use.
+[MIT](LICENSE). Note that the recommended Guardrails decision model, [OpenJev Flash 9B](https://huggingface.co/openjev/OpenJev-Flash-9B), is CC BY-NC 4.0: it does not permit commercial use.
 
 ## Acknowledgments
 
