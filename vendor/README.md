@@ -1,4 +1,4 @@
-Libraries of the AI Dictionary page (`graphrag.html`), unchanged, from npm through jsDelivr. They are in the repo so that
+Libraries of the AI Dictionary page (`dictionary.html`), unchanged, from npm through jsDelivr. They are in the repo so that
 the page works offline and sends no request to another server. The licenses are MIT, and ISC for
 D3 (see the LICENSE files).
 

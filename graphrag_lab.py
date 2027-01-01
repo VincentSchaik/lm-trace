@@ -321,7 +321,7 @@ def static_page(html):
     """The page without the parts that need LM Trace: what is between the lm-trace marks."""
     html, n = re.subn(r"[ \t]*(<!--|/\*) lm-trace:start (?:-->|\*/).*?\1 lm-trace:end (?:-->|\*/)\n?", "", html, flags=re.S)
     if not n or "lm-trace:" in html:
-        raise ValueError("graphrag.html: an lm-trace mark has no partner")
+        raise ValueError("dictionary.html: an lm-trace mark has no partner")
     return html
 
 
@@ -335,7 +335,7 @@ def export(folder, corpus=None, drafts=False):
                 raise ValueError(f"{index} is another page. Use an empty folder.")
     elif os.path.isdir(folder) and any(not n.startswith(".") for n in os.listdir(folder)):
         raise ValueError(f"{folder} has other files. Use an empty folder.")
-    with open(os.path.join(ROOT, "graphrag.html"), encoding="utf-8") as f:
+    with open(os.path.join(ROOT, "dictionary.html"), encoding="utf-8") as f:
         page = static_page(f.read())
     result = build(corpus, os.path.join(folder, "graphrag-data", "graph.json"), ready=not drafts)
     for name in ("theme.css", "dictionary.js"):

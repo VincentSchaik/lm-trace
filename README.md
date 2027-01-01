@@ -707,7 +707,7 @@ Open **Dictionary** in the sidebar, above Settings. Each term has a definition i
 
 - **Three views:** **3D graph** shows which terms refer to each other. **Radial tree** and **Tree** show the terms in their categories.
 - **Follow the thread:** select a term to read its definition. Its connected terms stay visible. Select one of them to continue, and use the Back button of the browser to return.
-- **Share a term:** the address keeps the term and the view, for example `graphrag.html?term=token&view=tree`.
+- **Share a term:** the address keeps the term and the view, for example `dictionary.html?term=token&view=tree`.
 
 The repo has 6 sample entries in `dictionary-corpus/`. To add a term, add a Markdown file: the file name is the term, and the folder is its category. Write `[[model]]` in the text to connect it to another term. The page shows the change after a reload.
 
