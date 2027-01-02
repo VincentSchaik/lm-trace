@@ -6,9 +6,11 @@
 
 **Examine AI agent architectures and trace how agents reason, plan, and act, to improve the accuracy, reliability, and policy compliance of their output.**
 
-![LM Trace: Gemma 3 with a system prompt, few-shot examples and structured output. The right panel shows the candidates for one token.](docs/screenshot.png)
+https://github.com/user-attachments/assets/fff0ff4e-16f3-4bf4-b924-fc13071db488
 
-LM Trace connects to the local OpenAI-compatible server of [LM Studio](https://lmstudio.ai). It shows how a local model generates its answer token by token: the token it selected, the 10 most probable candidates, and a heatmap of where the model was sure. Around that core, it is a step-by-step guide to building an AI agent and the harness that controls it: memory, tools, planning, reflection, evaluation and guardrails.
+*The agent loop, step by step (2.5 minutes, no sound). Gemma 4 12B uses one tool to get the live price of Bitcoin, a second tool to calculate its value in 10 years, and a third tool to convert that value to Canadian dollars.*
+
+LM Trace runs AI agents on open-weight models in [LM Studio](https://lmstudio.ai), on your computer. It shows each step of a run: the prompt that the model receives, the tool that it asks for, the result that goes back, and the tokens of the answer. Each page covers one part of an agent and of the harness, the program that controls it: memory, tools, planning, reflection, evaluation and guardrails.
 
 > **Status:** educational and experimental. LM Trace is a learning tool, not production software. It runs on your computer and is meant for localhost only (see [Security](#security)).
 
@@ -63,6 +65,12 @@ Tell your coding agent (for example Claude Code or Codex): "Set up and start htt
 | Multi-agent | Evaluation | Guardrails |
 |---|---|---|
 | [![Multi-agent](docs/multiagent.png)](docs/pages/multi-agent.md) | [![Evaluation](docs/evaluation.png)](docs/pages/evaluation.md) | [![Guardrails](docs/guardrails.png)](docs/pages/guardrails.md) |
+
+## One tool call, step by step
+
+The question is "What is the price of Bitcoin today?". The model cannot know the answer, so it asks for a tool. The harness runs the tool and sends the result back, and the model writes the answer. Each box is a step that you can open on the [Tools](docs/pages/tools.md) page.
+
+[![The steps of one tool call in four columns: the harness, LM Studio, the model and the tool. Model call 1 asks for crypto_price. Model call 2 writes the answer.](docs/tool-call-flow.png)](docs/tool-call-flow.png)
 
 ## Architecture
 

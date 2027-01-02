@@ -8,6 +8,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - The AI Dictionary page: AI terms in plain English, in a 3D graph and two trees.
 
 ### Changed
+- The README starts with a video of the agent loop, and shows the steps of one tool call in a diagram.
 - The "Files and tests" sections of the page documents no longer list your ignored data files. `docs/setup.md` has one section about where your data is stored.
 - The architecture documents show where each agent loop runs, and which features connect to the web. The Skills document has a section for each task.
 
