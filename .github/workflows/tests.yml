@@ -31,3 +31,9 @@ jobs:
         with:
           node-version: "22"
       - run: node --test tests/*.test.js
+
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tests/check_docs.py

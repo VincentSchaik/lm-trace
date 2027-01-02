@@ -3,6 +3,7 @@ name = "lm-trace"
 version = "0.1.0"
 description = "A hands-on guide to how LLMs and agents work"
 readme = "README.md"
+license = "MIT"
 requires-python = ">=3.10"
 # The server itself uses only the Python standard library.
 dependencies = []
