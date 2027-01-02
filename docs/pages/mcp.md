@@ -16,5 +16,4 @@ Before you start, open **Developer** › **Server Settings** in LM Studio. Turn 
 ## Files and tests
 
 - Page: `mcp.html`, with the server side in `mcp_lab.py`. The sample files for the suggested servers are in `mcp-files/`.
-- Your data, ignored by Git: `mcp-chats/` (archived chats), `mcp-prompts.json` (saved examples) and `mcp-meta.json`.
 - Tests: none yet.

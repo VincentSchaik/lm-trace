@@ -32,5 +32,4 @@ Send "Is the library open on Saturday?", then "And on Sunday?", with each method
 ## Files and tests
 
 - Page: `rag.html`.
-- Your data, ignored by Git: `rag-chats/` (archived chats), `rag-prompts.json` (saved questions), `rag-docs.json` and `rag-questions.json`.
 - Tests: none yet.

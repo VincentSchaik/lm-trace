@@ -4,6 +4,9 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Changed
+- The "Files and tests" sections of the page documents no longer list your ignored data files. `docs/setup.md` has one section about where your data is stored.
+
 ## [0.1.0] - 2027-01-01
 
 ### Changed
