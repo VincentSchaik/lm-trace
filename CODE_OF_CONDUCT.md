@@ -18,6 +18,6 @@ We want LM Trace to be a friendly, respectful place for everyone who uses it or 
 
 ## Scope and enforcement
 
-This applies to issues, pull requests, discussions and other project spaces. The maintainer can edit or remove comments, and can block a person who breaks these rules. To report a problem, contact the maintainer through a private message on [GitHub](https://github.com/VincentSchaik) or, for a security problem, as described in [SECURITY.md](SECURITY.md).
+This applies to issues, pull requests, discussions and other project spaces. The maintainer can edit or remove comments, and can block a person who breaks these rules. To report a problem, send the maintainer a private message on [LinkedIn](https://www.linkedin.com/in/vincentvanschaik/) or, for a security problem, report it as described in [SECURITY.md](SECURITY.md).
 
 This text is adapted from the [Contributor Covenant](https://www.contributor-covenant.org/version/2/1/code_of_conduct/).

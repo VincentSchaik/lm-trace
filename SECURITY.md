@@ -13,9 +13,9 @@ Use [private vulnerability reporting](https://github.com/VincentSchaik/lm-trace/
 - The server binds to `127.0.0.1` and accepts only local `Host` and `Origin` values. This protects against DNS rebinding and against other websites that call the server from your browser.
 - The API token of LM Studio is kept in `lmstudio-token` (ignored by Git). Only the server uses it; the pages never receive it.
 - The server stores only a SHA-256 hash of the A2A token, in `a2a-token.json` (ignored by Git). The Multi-agent page keeps the token that you paste, as plain text, in the local storage of your browser. The agent accepts calls only from localhost and from the pages of LM Trace.
-- Skill scripts (`.py`, `.sh`, `.js`) run on your computer with a 60-second timeout. The Skills page asks you to **Allow** or **Deny** before each run; this approval is enforced by the page, not by the server. Install only skills that you trust.
+- Skill scripts (`.py`, `.sh`, `.js`) run on your computer with a 60-second timeout. By default, the Skills page asks you to **Allow** or **Deny** each run. With **Allow all**, scripts run without a question. The page enforces this approval, not the server. Install only skills that you trust.
 - MCP tool calls run in LM Studio without a prompt when you use the API. Turn on only MCP servers that you trust.
-- User-defined tools call the URLs that you give them.
+- User-defined tools call the URLs that you give them. The server rejects addresses on your computer and your local network.
 
 ## Out of scope
 
