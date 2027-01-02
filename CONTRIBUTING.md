@@ -23,7 +23,7 @@ node --test tests/*.test.js
 python3 tests/check_docs.py   # links and anchors in the documents
 ```
 
-The Python tests use only the standard library. The PII tests need the `guardrails` extra: `uv run python -m unittest tests.test_pii_lab`. GitHub Actions runs the same commands (`.github/workflows/tests.yml`).
+GitHub Actions runs the same commands (`.github/workflows/tests.yml`). The Python tests use only the standard library, except the PII tests. Those need the `guardrails` extra and are skipped without it. To run them: `uv run python -m unittest tests.test_pii_lab`.
 
 Add a test for behavior that you add or fix.
 

@@ -9,6 +9,12 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Changed
 - The "Files and tests" sections of the page documents no longer list your ignored data files. `docs/setup.md` has one section about where your data is stored.
+- The architecture documents show where each agent loop runs, and which features connect to the web. The Skills document has a section for each task.
+
+### Fixed
+- The security notes say that skill scripts run without a question when you select **Allow all**.
+- The Multi-agent document describes **Reports to** and the patterns that the page can run.
+- Smaller corrections in the setup (Windows), Tokenizer, Memory, Guardrails and message box documents.
 
 ## [0.1.0] - 2027-01-01
 

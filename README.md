@@ -17,7 +17,7 @@ LM Trace connects to the local OpenAI-compatible server of [LM Studio](https://l
 - **Transparency:** you see each step, not only the final answer.
 - **Reliability:** one correct answer is not enough. Evaluation runs each task several times.
 - **Policy compliance:** Guardrails checks the messages and the answers against your rules.
-- **Privacy:** the models run on your computer.
+- **Privacy:** the models run on your computer. Some features [connect to the web](docs/architecture.md#connections-to-the-web), for example a weather tool.
 
 ## Quick start
 
@@ -30,7 +30,7 @@ uv sync --extra embeddings --extra memory
 ./lmt start        # also starts the LM Studio server
 ```
 
-Open http://localhost:8765. Stop with `./lmt stop`. Without `uv`, run `python3 server.py`; then the Tokenizer page shows no tokens and the Memory page has no Chroma. Full steps, options and environment variables: [Requirements and setup](docs/setup.md).
+Open http://localhost:8765. Stop with `./lmt stop`. On Windows, start the server with `uv run server.py`. Without `uv`, run `python3 server.py`; then the Tokenizer page shows no tokens and the Memory page has no Chroma. Full steps, options and environment variables: [Requirements and setup](docs/setup.md).
 
 <details>
 <summary>Set it up with a coding agent</summary>
@@ -51,7 +51,7 @@ Tell your coding agent (for example Claude Code or Codex): "Set up and start htt
 
 | Page | What you see |
 |---|---|
-| **Trace**, [**Tokenizer**](docs/pages/tokenizer.md) | How a model selects each token |
+| [**Trace**](docs/using.md#the-trace-page), [**Tokenizer**](docs/pages/tokenizer.md) | How a model selects each token |
 | [**RAG**](docs/pages/rag.md), [**Memory**](docs/pages/memory.md) | What the model gets from documents and past chats |
 | [**Tools**](docs/pages/tools.md), [**MCP**](docs/pages/mcp.md), [**Skills**](docs/pages/skills.md) | How a model selects and uses a tool or a skill |
 | [**Planning**](docs/pages/planning.md), [**Reflexion**](docs/pages/planning.md#reflexion) | How an agent plans, checks its work and tries again |
@@ -68,16 +68,22 @@ Tell your coding agent (for example Claude Code or Codex): "Set up and start htt
 
 ```mermaid
 flowchart LR
-    B[Browser pages<br/>plain HTML, CSS, JS] -->|HTTP, localhost only| S[LM Trace server<br/>server.py :8765]
-    S -->|OpenAI-compatible API| L[LM Studio :1234]
-    S -->|lms CLI, SDK| L
-    S --> C[(Chroma, files<br/>local data)]
+    B[Browser pages<br/>HTML, CSS, JavaScript] -->|HTTP, localhost only| S[LM Trace server<br/>server.py :8765]
+    S -->|API proxy, lms CLI, SDK| L[LM Studio :1234<br/>runs the models]
     L -->|MCP tool calls at /mcp| S
+    S --> D[(Local files<br/>and Chroma)]
+    S -->|tool calls, imports| W[Web APIs]
     B -->|A2A 1.0| A[Finance agent<br/>a2a_lab.py :8766]
     A --> L
+    A -->|tool calls| W
 ```
 
-The server uses only the Python standard library and has no frontend build. Details and design decisions: [Architecture](docs/architecture.md).
+- **The browser pages** run the agent loops: call the model, run a tool, send the result back. You can read each loop in the page.
+- **The LM Trace server** does what a page cannot do: it sends requests to LM Studio, runs the tools, reads the exact prompt from the LM Studio log, and saves your data.
+- **LM Studio** runs the models. On the MCP page, it also runs the agent loop.
+- **The Finance agent** is a remote agent for the Multi-agent page. It starts with the LM Trace server, on its own port.
+
+The server needs only the Python standard library, and the pages need no build step. Details and design decisions: [Architecture](docs/architecture.md).
 
 ## Learn more
 
@@ -103,7 +109,7 @@ The server uses only the Python standard library and has no frontend build. Deta
 LM Trace is built for one user on one computer.
 
 - The server binds to `127.0.0.1` and rejects requests with a non-local `Host` or `Origin` header (protection against DNS rebinding and other websites). Do not expose it to a network.
-- Some features run code or call the network on your behalf: skill scripts (you approve each run), MCP tool calls (LM Studio runs them without asking), and tools that call URLs.
+- Some features run code or call the network on your behalf: skill scripts (the page asks you before each run, unless you select **Allow all**), MCP tool calls (LM Studio runs them without asking), and tools that call URLs.
 - The server keeps the LM Studio API token in a file that Git ignores, and never sends it to the pages. It keeps only a SHA-256 hash of the A2A token. The Multi-agent page keeps your copy of the A2A token in the local storage of the browser.
 
 Report a vulnerability as described in [SECURITY.md](SECURITY.md).
