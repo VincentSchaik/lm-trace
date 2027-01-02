@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Dictionary</title>
+<!-- lm-trace:start -->
+<!-- This page also runs as a static site: it reads graph.json and needs no LM Studio and no LM Trace server.
+     Paths are relative. The parts between lm-trace marks are only for LM Trace; the export removes them:
+     python3 graphrag_lab.py export FOLDER -->
+<!-- lm-trace:end -->
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--paper); color: var(--ink); font: 14px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+  .app { height: 100vh; padding: 0 24px 20px; display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); gap: 16px; }
+
+  body { display: flex; }
+  .app { flex: 1; min-width: 0; }
+  /* lm-trace:start */
+  /* Sidebar, as in LM Studio: one row per page. The toggle folds it to a rail of icons. Same block in index.html. */
+  .side {
+    position: sticky; top: 0; flex: none; width: 200px; height: 100vh; display: flex; flex-direction: column; gap: 2px;
+    padding: 0 10px 12px; background: var(--paper-2); border-right: 1px solid var(--line); overflow: hidden; transition: width .15s;
+  }
+  .side-top { display: flex; align-items: center; height: 64px; }
+  .side a, .side-toggle {
+    display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 9px; border-radius: 8px; flex: none;
+    color: var(--ink); text-decoration: none; font: 500 14px var(--sans); white-space: nowrap;
+  }
+  .side-toggle { width: 36px; justify-content: center; padding: 0; border: 0; background: transparent; color: var(--ink-2); cursor: pointer; }
+  .side a:hover, .side-toggle:hover { background: rgba(var(--shadow-rgb), .06); }
+  .side a[aria-current="page"] { background: rgba(var(--red-rgb), .14); }
+  .side svg { width: 18px; height: 18px; flex: none; color: var(--ink-2); }
+  .side a[aria-current="page"] svg { color: var(--red); }
+  :root[data-side="closed"] .side { width: 57px; }
+  :root[data-side="closed"] .side a span { display: none; }
+  .side a.side-foot { margin-top: auto; }  /* Settings: at the bottom of the sidebar */
+  /* lm-trace:end */
+
+
+  .top { display: flex; align-items: center; gap: 12px; height: 64px; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 17px; font-weight: 600; margin: 0; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+  h1::before { content: ""; width: 14px; height: 14px; background: var(--red); }
+  .top .spacer { flex: 1; }
+
+  .lede { color: var(--ink-2); }
+  .more { display: inline; }
+  .more[open] { display: block; }
+  .more > summary { display: inline; margin-left: 6px; cursor: pointer; font-weight: 500; color: var(--red); }
+  .more p { margin: 6px 0 0; max-width: 90ch; }
+
+  .stage { position: relative; min-height: 320px; border-radius: var(--r); overflow: hidden; background: var(--field); border: 1px solid var(--line); box-shadow: var(--lift); }
+  #graph, #flat { position: absolute; inset: 0; }
+  #graph[hidden], #flat[hidden], .legend[hidden] { display: none; }
+
+  /* The two tree views (SVG). */
+  #flat { overflow: hidden; }
+  #flat svg { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; font: 12.5px var(--sans); user-select: none; }
+  #flat svg:active { cursor: grabbing; }
+  #flat .branch { fill: none; stroke: var(--ink-3); stroke-opacity: .4; }
+  #flat .ref { fill: none; stroke: var(--red); stroke-opacity: .55; stroke-width: 1.3; }
+  #flat text { fill: var(--ink); stroke: var(--field); stroke-width: 4; stroke-linejoin: round; paint-order: stroke; }
+  #flat circle { fill: var(--ink-3); }
+  #flat .cat text, #flat .root text { font-weight: 600; }
+  #flat .cat circle, #flat .root circle { fill: var(--ink-2); }
+  #flat a, #flat .cat { cursor: pointer; outline: none; }
+  #flat a:hover text, #flat .cat:hover text, #flat .on text { fill: var(--red); }
+  #flat a:focus-visible text, #flat .cat:focus-visible text { fill: var(--red); text-decoration: underline; }
+  #flat .on circle { fill: var(--red); }
+  #flat .on text { font-weight: 600; }
+  #flat .dim { opacity: .3; }
+  /* Mouse over a term: the ball and the label grow from the position of the term, and the curves draw themselves. */
+  #flat a, #flat .cat, #flat .branch { transition: opacity .25s; }
+  #flat circle, #flat text { transition: transform .22s cubic-bezier(.2, .9, .3, 1.3), fill .15s; }
+  #flat .hot text { transform: scale(1.4); fill: var(--red); font-weight: 600; }
+  #flat .hot circle { transform: scale(2.2); fill: var(--red); }
+  #flat .on circle { transform: scale(1.6); }
+  #flat .ref { stroke-dasharray: 1; animation: grow .45s ease-out both; }
+  @keyframes grow { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  #flatTip { position: absolute; z-index: 3; left: 0; top: 0; pointer-events: none; opacity: 0; transition: opacity .15s; }
+  #flatTip.show { opacity: 1; }
+  .note { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--ink-3); }
+  .note:empty { display: none; }
+  .legend { position: absolute; left: 14px; bottom: 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 6px; border-radius: 10px; background: color-mix(in oklab, var(--field) 82%, transparent); }
+  .legend:empty { display: none; }
+  .legend button { display: flex; align-items: center; gap: 8px; height: 26px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--ink-2); font: 500 12.5px var(--sans); cursor: pointer; }
+  .legend button:hover { background: var(--paper-2); color: var(--ink); }
+  .legend button[aria-pressed="true"] { background: #1f6ff2; color: #fff; }
+  .legend button[aria-pressed="true"] .n { color: #fff; }
+  .legend button:focus-visible { outline: 2px solid var(--red); }
+  .legend .n { color: var(--ink-3); font-weight: 400; }
+  .tip { max-width: 280px; padding: 8px 11px; border-radius: 8px; background: var(--tip-bg); color: var(--tip-fg); font: 12.5px/1.45 var(--sans); text-align: left; }
+  .tip b { display: block; font-size: 13px; }
+
+  /* Find a term: a box over the graph, with a list of terms below it. */
+  .find { position: absolute; left: 14px; top: 14px; width: 260px; z-index: 3; }
+  .find input { width: 100%; height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); font: 14px var(--sans); outline: none; box-shadow: var(--lift); }
+  .find input:focus { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(var(--red-rgb), .18); }
+  .find input::placeholder { color: var(--ink-3); }
+  .hits { margin: 6px 0 0; padding: 4px; max-height: min(320px, 50vh); overflow: auto; list-style: none; background: var(--field); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, .12); }
+  .hits[hidden] { display: none; }
+  .hits li { padding: 6px 9px; border-radius: 6px; cursor: pointer; }
+  .hits li[aria-selected="true"], .hits li[role="option"]:hover { background: var(--paper-2); }
+  .hits .none { color: var(--ink-3); cursor: default; }
+
+  /* The Term Reader: a drawer over the graph, so nothing on the page moves. */
+  .reader { position: absolute; top: 0; right: 0; bottom: 0; width: min(380px, 100%); z-index: 4; display: flex; flex-direction: column; background: var(--field); border-left: 1px solid var(--line); box-shadow: -8px 0 24px rgba(0, 0, 0, .06); visibility: hidden; transform: translateX(100%); transition: transform .25s, visibility .25s; }
+  .reader.open { visibility: visible; transform: none; transition: transform .25s; }  /* visible at once: the title takes the focus */
+  .stage:has(.reader.open) .legend { display: none; }  /* the space is for the connected terms */
+  .reader header { display: flex; align-items: flex-start; gap: 12px; padding: 16px 14px 10px 20px; }
+  .reader header > div { flex: 1; min-width: 0; }
+  .reader .cat { font-size: 12.5px; color: var(--ink-3); }
+  .reader h2 { margin: 2px 0 0; font-size: 20px; line-height: 1.3; font-weight: 600; outline: none; overflow-wrap: anywhere; }
+  .reader .aka { font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
+  .reader .x { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 0; border-radius: 7px; background: transparent; color: var(--ink-2); cursor: pointer; }
+  .reader .x:hover { background: var(--paper-2); color: var(--ink); }
+  .reader .x svg { width: 16px; height: 16px; }
+  .reader .scroll { flex: 1; min-height: 0; overflow: auto; padding: 0 20px 20px; }
+  .reader .text { font-size: 15px; line-height: 1.6; }
+  .reader .text p { margin: 0 0 12px; }
+  .reader .text ul { margin: 0 0 12px; padding-left: 20px; }
+  .reader .text h3 { margin: 16px 0 6px; font-size: 15px; }
+  .reader .text a { color: var(--red); text-decoration: none; border-bottom: 1px solid rgba(var(--red-rgb), .35); }
+  .reader .text a:hover { border-bottom-color: currentColor; }
+  .reader .text em { font-style: normal; font-weight: 600; }
+  .reader h3.lbl { margin: 16px 0 8px; font-size: 13px; font-weight: 600; }
+  .reader h3.lbl span { color: var(--ink-3); font-weight: 400; margin-left: 4px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips a { padding: 4px 11px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); text-decoration: none; font-size: 13px; }
+  .chips a:hover { background: var(--paper-2); border-color: var(--stone-2); }
+  .chips .none { color: var(--ink-3); font-size: 13px; }
+  .stage a:focus-visible, .stage button:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+
+  /* A short message over the graph, for example for a wrong link. */
+  .msg { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 2; padding: 8px 14px; border-radius: 8px; background: var(--tip-bg); color: var(--tip-fg); font-size: 13px; }
+  .msg:empty { display: none; }
+
+  @media (max-width: 860px) {
+    .app { padding: 0 12px 12px; }
+    .reader { top: auto; left: 0; width: 100%; height: 58%; border-left: 0; border-top: 1px solid var(--line); border-radius: 12px 12px 0 0; transform: translateY(100%); }
+    .legend { flex-direction: row; flex-wrap: wrap; right: 14px; }
+    .find { width: auto; right: 14px; }
+    .msg { top: 58px; white-space: nowrap; }
+  }
+  @media (prefers-reduced-motion: reduce) { #flat * { transition: none !important; animation: none !important; } .reader, .reader.open { transition: none; } }
+</style>
+<link rel="stylesheet" href="theme.css">
+<script>
+  // Saved choice, else the system setting. Set before the page draws, so there is no flash.
+  let t = null;
+  try { t = localStorage.getItem("theme"); } catch {}
+  document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  /* lm-trace:start */
+  // Sidebar: always folded on a narrow screen; else the saved choice, or open.
+  const narrow = matchMedia("(max-width: 860px)");
+  const sideFor = () => { let v = null; try { v = localStorage.getItem("sidebar"); } catch {} return narrow.matches ? "closed" : v || "open"; };
+  document.documentElement.dataset.side = sideFor();
+  narrow.addEventListener("change", () => document.documentElement.dataset.side = sideFor());
+  /* lm-trace:end */
+</script>
+</head>
+<body>
+<!-- lm-trace:start -->
+<nav class="side" aria-label="Pages">
+  <div class="side-top"><button type="button" class="side-toggle" id="sideToggle" title="Show or hide the sidebar" aria-label="Show or hide the sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button></div>
+  <a href="/" title="Trace: tokens and their probabilities"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h5M12 6h8M4 12h10M17 12h3M4 18h3M10 18h10"/></svg><span>Trace</span></a>
+  <a href="/embeddings.html" title="Tokenizer: tokens, IDs and embeddings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="5" height="5" rx="1"/><rect x="3" y="14" width="5" height="5" rx="1"/><path d="M11 7.5h10M11 16.5h10M14 5v5M17 5v5M14 14v5M17 14v5"/></svg><span>Tokenizer</span></a>
+  <a href="/rag.html" title="RAG: answers from your documents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h10M4 9h7M4 13h5"/><circle cx="15.5" cy="15.5" r="4"/><path d="M18.5 18.5 21 21"/></svg><span>RAG</span></a>
+  <a href="/memory.html" title="Memory: what the agent remembers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg><span>Memory</span></a>
+  <a href="/tools.html" title="Tools: how a model uses tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L3 17.7 6.3 21l6.3-6.3a4 4 0 0 0 5.1-5.4l-2.6 2.6-2.4-.5-.5-2.4z"/></svg><span>Tools</span></a>
+  <a href="/mcp.html" title="MCP: connect a model to tools and data"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.97 11.84c.66-.66 1.02-1.53 1.02-2.46s-.36-1.8-1.02-2.46l-.04-.04a3.45 3.45 0 0 0-2.46-1.02c-.17 0-.34.03-.51.05c.02-.17.05-.33.05-.51c0-.93-.36-1.8-1.02-2.46s-1.53-1.02-2.46-1.02s-1.8.36-2.46 1.02L3.2 10.81a.694.694 0 0 0 .98.98l7.87-7.87c.39-.39.92-.61 1.47-.61A2.08 2.08 0 0 1 15.6 5.4c0 .56-.22 1.08-.61 1.48l-5.86 5.86l-.08.08c-.27.27-.27.71 0 .98c.14.14.31.2.49.2s.36-.07.49-.2l5.94-5.94a2.09 2.09 0 0 1 2.95 0l.04.04c.39.39.61.92.61 1.47s-.22 1.08-.61 1.48l-7.11 7.11c-.63.63-.63 1.66 0 2.29l1.46 1.46c.14.14.31.2.49.2s.36-.07.49-.2c.27-.27.27-.71 0-.98l-1.46-1.46a.235.235 0 0 1 0-.33l7.11-7.11Z"/><path d="M17.96 9.83a.694.694 0 0 0-.98-.98l-5.82 5.82c-.81.81-2.14.81-2.95 0s-.81-2.14 0-2.95l5.82-5.82a.694.694 0 0 0-.98-.98l-5.82 5.82a3.476 3.476 0 0 0 0 4.92c.68.68 1.57 1.02 2.46 1.02s1.78-.34 2.46-1.02l5.82-5.82Z"/></svg><span>MCP</span></a>
+  <a href="/skills.html" title="Skills: instructions the model loads when a task needs them"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span>Skills</span></a>
+  <a href="/planning.html" title="Planning: how an agent plans and works through a task, step by step"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg><span>Planning</span></a>
+  <a href="/evaluation.html" title="Evaluation: how well an agent does a task, and how often"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg><span>Evaluation</span></a>
+  <a href="/guardrails.html" title="Guardrails: checks around the model, before and after it"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6l-8-3z"/><path d="m9 12 2 2 4-4"/></svg><span>Guardrails</span></a>
+  <a href="/multiagent.html" title="Multi-agent systems: orchestrating agents. A lead agent gives the work to subagents, and uses each one as a tool."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-2h12v2"/></svg><span>Multi-agent</span></a>
+  <a href="/dictionary.html" class="side-foot" aria-current="page" title="Dictionary: AI terms in plain English, and how they connect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/><path d="M9 7.5h6"/></svg><span>Dictionary</span></a>
+  <a href="/settings.html" class="side-foot" title="Settings: model formats, embedding prefixes and LM Studio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></a>
+</nav>
+<!-- lm-trace:end -->
+<div class="app">
+  <header class="top">
+    <h1>AI Dictionary</h1>
+    <span class="spacer"></span>
+    <button type="button" id="theme" class="hdr-btn" aria-label="Toggle dark mode" data-tooltip="Toggle dark mode">
+      <span class="tm-sun"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span>
+      <span class="tm-moon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></span>
+    </button>
+  </header>
+  <div class="lede">AI terms in plain English, and how they connect.
+    <details class="more"><summary>How it works</summary>
+      <p>Select a term to read its definition. Its connected terms stay visible. Select one of those terms to follow the thread. Your browser's Back button returns to the term before. Click an empty area to close the definition.</p>
+      <p><b>3D graph:</b> each ball is a term. A line connects two terms when the definition of one refers to the other. The more terms refer to a term, the larger its ball. Drag to turn the graph, and scroll to zoom.</p>
+      <p><b>Radial tree</b> and <b>Tree:</b> each term is in its category. Select a term to see blue curves to its connected terms. Select a category to highlight its terms. Drag to move, and scroll to zoom. Double-click the background to go back to the start position.</p>
+    </details></div>
+  <div class="tabs" id="views" role="tablist" aria-label="View">
+    <button type="button" role="tab" data-view="3d" aria-controls="stage" aria-selected="true">3D graph</button>
+    <button type="button" role="tab" data-view="radial" aria-controls="stage" aria-selected="false" tabindex="-1">Radial tree</button>
+    <button type="button" role="tab" data-view="tree" aria-controls="stage" aria-selected="false" tabindex="-1">Tree</button>
+  </div>
+  <section class="stage" id="stage" role="tabpanel" aria-label="The terms">
+    <div id="graph"></div>
+    <div id="flat" hidden></div>
+    <div class="tip" id="flatTip" aria-hidden="true"></div>
+    <div class="legend" id="legend" role="group" aria-label="Categories"></div>
+    <div class="find" id="find" hidden>
+      <input id="q" type="text" placeholder="Find a term" autocomplete="off" spellcheck="false" role="combobox" aria-label="Find a term" aria-expanded="false" aria-controls="hits" aria-autocomplete="list">
+      <ul class="hits" id="hits" role="listbox" aria-label="Terms" hidden></ul>
+    </div>
+    <div class="msg" id="msg" role="status"></div>
+    <aside class="reader" id="reader" aria-label="Term">
+      <header><div><div class="cat" id="rCat"></div><h2 id="rTitle" tabindex="-1"></h2><div class="aka" id="rAka"></div></div>
+        <button type="button" class="x" id="rClose" aria-label="Close" title="Close (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+      <div class="scroll" id="rScroll">
+        <div class="text" id="rText"></div>
+        <h3 class="lbl">Refers to <span id="rOutN"></span></h3><div class="chips" id="rOut"></div>
+        <h3 class="lbl">Referred to by <span id="rInN"></span></h3><div class="chips" id="rIn"></div>
+      </div>
+    </aside>
+    <div class="note" id="note" role="status">Loading the dictionary…</div>
+  </section>
+</div>
+
+<script src="dictionary.js"></script>
+<script src="vendor/d3.min.js"></script>
+<script src="vendor/3d-force-graph.min.js"></script>
+<script type="module">
+const $ = id => document.getElementById(id);
+const { esc } = Dictionary;
+// One neutral colour for all terms. Blue marks only what you select.
+const LOOK = {
+  light: { bg: "#ffffff", plain: "#66738a", picked: "#1f6ff2", dim: "#dde1e8", text: "#1b1f27", line: "#7f8ca3", lineOn: "#3f6fc4", lineDim: "#e6e9ef", glow: .34 },
+  dark: { bg: "#171717", plain: "#aeb7c6", picked: "#4c8dff", dim: "#34373d", text: "#f2f4f8", line: "#8f9ab0", lineOn: "#9dbcf5", lineDim: "#2b2d31", glow: .4 },
+};
+const look = () => LOOK[document.documentElement.dataset.theme] || LOOK.light;
+
+// ---- Theme
+let G = null, ready = false;  // ready: the terms of the 3D graph have their positions
+$("theme").onclick = () => {
+  const v = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = v;
+  try { localStorage.setItem("theme", v); } catch {}
+  if (G) paint();
+};
+/* lm-trace:start */
+// ---- Sidebar
+$("sideToggle").onclick = () => {
+  const v = document.documentElement.dataset.side === "closed" ? "open" : "closed";
+  document.documentElement.dataset.side = v;
+  if (!narrow.matches) try { localStorage.setItem("sidebar", v); } catch {}
+};
+/* lm-trace:end */
+
+// ---- Data
+// Highlighted is one of: a term (and its neighbours), a category, or nothing.
+let nodes = [], links = [], cats = [], cat = null, term = null;
+let byId = new Map(), names = new Map(), outs = new Map(), ins = new Map();  // outs, ins: term id → ids of the connected terms
+const near = id => id === term || outs.get(term).includes(id) || ins.get(term).includes(id);
+const on = () => cat || term;
+const color = n => !on() ? look().plain : !lit(n) ? look().dim : term && n.id !== term ? look().plain : look().picked;
+const radius = n => 2.6 * Math.cbrt(1 + n.in_degree);
+const lit = n => term ? near(n.id) : !cat || n.category === cat;
+
+async function loadGraph() {
+  const r = await fetch("graphrag-data/graph.json"), j = await r.json().catch(() => null);
+  if (!r.ok || !Array.isArray(j?.nodes)) throw new Error(j?.error?.message || "graph.json is missing. Build it with: python3 graphrag_lab.py build");
+  return j;
+}
+// three-spritetext needs a global THREE; the graph library has its own copy inside.
+async function loadLabels() {
+  const THREE = window.THREE = await import("./vendor/three.core.js");
+  await new Promise((ok, no) => {
+    const s = document.createElement("script");
+    s.src = "vendor/three-spritetext.min.js"; s.onload = ok; s.onerror = () => no(new Error("The label library did not load."));
+    document.head.append(s);
+  });
+  return THREE;
+}
+
+// ---- The graph
+function glowTexture(THREE) {
+  const c = document.createElement("canvas"), x = c.getContext("2d");
+  c.width = c.height = 128;
+  const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, "rgba(255,255,255,.75)"); g.addColorStop(.35, "rgba(255,255,255,.28)"); g.addColorStop(1, "rgba(255,255,255,0)");
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+}
+// A weak pull to the centre of the category, so that related terms sit together.
+function categoryForce(alpha) {
+  const mid = new Map();
+  for (const n of nodes) {
+    const m = mid.get(n.category) || mid.set(n.category, { x: 0, y: 0, z: 0, k: 0 }).get(n.category);
+    m.x += n.x; m.y += n.y; m.z += n.z; m.k++;
+  }
+  for (const n of nodes) {
+    const m = mid.get(n.category), s = .35 * alpha;
+    n.vx += (m.x / m.k - n.x) * s; n.vy += (m.y / m.k - n.y) * s; n.vz += (m.z / m.k - n.z) * s;
+  }
+}
+// In a wide window, a pull to the horizontal middle line: the graph then uses the width.
+function wideForce(alpha) {
+  const k = Math.min(1.2, Math.max(0, $("stage").clientWidth / $("stage").clientHeight - 1)) * .09 * alpha;
+  for (const n of nodes) { n.vy -= n.y * k; n.vz -= n.z * k * .6; }
+}
+function draw(THREE) {
+  const glow = glowTexture(THREE);
+  G = ForceGraph3D({ controlType: "orbit" })($("graph"))
+    .showNavInfo(false).enableNodeDrag(false)
+    .nodeRelSize(2.6).nodeVal(n => 1 + n.in_degree).nodeResolution(20).nodeOpacity(1)
+    .nodeLabel(n => `<div class="tip"><b>${esc(n.title)}</b>${esc(n.summary)}</div>`)
+    .nodeThreeObjectExtend(true).nodeThreeObject(n => {
+      const g = new THREE.Group(), r = radius(n);
+      n.glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, transparent: true, depthWrite: false }));
+      n.glow.scale.setScalar(r * 5.5);
+      n.label = new SpriteText(n.title, 4.6 + r * .34);
+      n.label.fontFace = "-apple-system, BlinkMacSystemFont, system-ui, sans-serif"; n.label.fontWeight = "600";
+      n.label.strokeWidth = 1.2; n.label.material.depthWrite = false;
+      n.label.position.y = r + 5.5;
+      style(n);
+      g.add(n.glow, n.label);
+      return g;
+    })
+    .onNodeClick(n => selectTerm(n.id)).onBackgroundClick(() => closeTerm()).linkHoverPrecision(0)  // a click on a line counts as the background
+    .linkWidth(0).linkCurvature(.2).warmupTicks(200).cooldownTicks(0);
+  G.controls().zoomToCursor = true;  // for touch; the wheel has its own zoom
+  smoothWheel($("graph"));
+  G.d3Force("charge").strength(-300);
+  G.d3Force("link").distance(52);
+  G.d3Force("category", categoryForce);
+  G.d3Force("wide", wideForce);
+  // The first time only: the engine stops when the positions are known, and the next frame has drawn them.
+  let fitted = false;
+  G.onEngineStop(() => { if (!fitted) { fitted = true; requestAnimationFrame(() => requestAnimationFrame(() => { ready = true; $("graph").dataset.ready = "1"; aim(0); if (view !== "3d") G.pauseAnimation(); })); } });
+  paint();
+  G.graphData({ nodes, links });
+  const size = () => G.width($("stage").clientWidth).height($("stage").clientHeight);
+  size();
+  new ResizeObserver(size).observe($("stage"));
+}
+// The wheel zoom of the trees, in 3D: each turn of the wheel sets a goal, and each frame goes a part of the way to it.
+// The term nearest to the mouse gives the depth, so that term stays under the mouse.
+let wheel = null, flying = 0;  // flying: the time when the present camera flight ends
+function smoothWheel(box) {
+  const cam = G.camera(), ctl = G.controls();
+  const start = (x, y) => {
+    const f = ctl.target.clone().sub(cam.position).normalize(), v = cam.position.clone();
+    const depth = n => v.set(n.x, n.y, n.z).sub(cam.position).dot(f);
+    const front = nodes.filter(n => depth(n) > 10), off = n => { const p = G.graph2ScreenCoords(n.x, n.y, n.z); return Math.hypot(p.x - x, p.y - y); };
+    const n = front.length ? front.reduce((a, b) => off(b) < off(a) ? b : a) : null, d = n ? depth(n) : ctl.target.distanceTo(cam.position);
+    const ray = v.set(x / G.width() * 2 - 1, 1 - y / G.height() * 2, .5).unproject(cam).sub(cam.position).normalize().clone();
+    return { x, y, f, now: d, goal: d, at: cam.position.clone().addScaledVector(ray, d / ray.dot(f)) };
+  };
+  const glide = () => {
+    const w = wheel; if (!w) return;
+    const end = still.matches || Math.abs(w.goal / w.now - 1) < .002, next = end ? w.goal : w.now + (w.goal - w.now) * .2;
+    cam.position.sub(w.at).multiplyScalar(next / w.now).add(w.at);
+    ctl.target.copy(cam.position).addScaledVector(w.f, next);
+    w.now = next;
+    if (end) wheel = null; else requestAnimationFrame(glide);
+  };
+  box.addEventListener("wheel", e => {
+    e.preventDefault(); e.stopPropagation();
+    if (!ready || performance.now() < flying) return;
+    const b = box.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, idle = !wheel;
+    if (idle || Math.hypot(x - wheel.x, y - wheel.y) > 4) { const left = idle ? 1 : wheel.goal / wheel.now; wheel = start(x, y); wheel.goal *= left; }
+    wheel.goal = Math.min(2500, Math.max(40, wheel.goal * 2 ** (e.deltaY * (e.deltaMode === 1 ? .05 : e.ctrlKey ? .01 : .002))));
+    if (idle) requestAnimationFrame(glide);
+  }, { capture: true, passive: false });
+  box.addEventListener("pointerdown", () => { wheel = null; }, true);
+}
+function fly(eye, to, ms) { wheel = null; flying = performance.now() + ms; G.cameraPosition(eye, to, ms); }
+// The camera in front of the graph, as near as possible with every term in view. (zoomToFit of the library looks at
+// the origin and leaves wide borders.)
+function fitAll(ms = 0) {
+  const c = ["x", "y", "z"].map(k => { const v = nodes.map(n => n[k]); return (Math.min(...v) + Math.max(...v)) / 2; });
+  const ty = Math.tan(G.camera().fov * Math.PI / 360) * .9, tx = ty * G.width() / G.height();
+  const d = Math.max(...nodes.map(n => Math.max((Math.abs(n.x - c[0]) + 22) / tx, (Math.abs(n.y - c[1]) + 14) / ty) + n.z - c[2]));
+  fly({ x: c[0], y: c[1], z: c[2] + d }, { x: c[0], y: c[1], z: c[2] }, ms);
+}
+// The camera to one term, from the side where the camera is now, near enough to read the connected terms. The Reader
+// covers a part of the graph, so the term goes to the middle of the free part.
+function flyTo(n, ms) {
+  const cam = G.camera().position, to = G.controls().target, W = G.width(), H = G.height();
+  const unit = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const f = unit([to.x - cam.x, to.y - cam.y, to.z - cam.z]), side = unit(cross(f, [0, 1, 0])), up = cross(side, f);
+  const dot = (a, m) => a[0] * (m.x - n.x) + a[1] * (m.y - n.y) + a[2] * (m.z - n.z);
+  const box = $("reader"), low = narrowGraph.matches, w = low ? W : W - box.offsetWidth, h = low ? H - box.offsetHeight : H;
+  const t = Math.tan(G.camera().fov * Math.PI / 360), ty = t * .8 * h / H, tx = t * .8 * w / H;
+  // All neighbours in view; of more than 8, most of them: one far neighbour must not make the term small.
+  const need = [...outs.get(n.id), ...ins.get(n.id)].map(id => byId.get(id)).map(m => Math.max((Math.abs(dot(side, m)) + 26) / tx, (Math.abs(dot(up, m)) + 14) / ty) - dot(f, m)).sort((a, b) => a - b);
+  const d = Math.min(420, Math.max(150, need[need.length > 8 ? Math.floor(need.length * .8) : need.length - 1] || 0));
+  const sx = low ? 0 : (W - w) / H * t * d, sy = low ? (H - h) / H * t * d : 0;
+  const mid = [n.x, n.y, n.z].map((v, i) => v + side[i] * sx - up[i] * sy), eye = mid.map((v, i) => v - f[i] * d);
+  fly({ x: eye[0], y: eye[1], z: eye[2] }, { x: mid[0], y: mid[1], z: mid[2] }, ms);
+}
+// The colours of the theme, and of the highlighted category or all terms.
+function paint() {
+  const L = look(), id = x => typeof x === "object" ? x.id : x;
+  const active = l => term ? id(l.source) === term || id(l.target) === term : cat ? lit(byId.get(id(l.source))) || lit(byId.get(id(l.target))) : false;
+  G.backgroundColor(L.bg).nodeColor(color)
+    .linkColor(l => !on() ? L.line : active(l) ? L.lineOn : L.lineDim)
+    .linkOpacity(on() ? .5 : .32);
+  for (const n of nodes) if (n.label) style(n);
+}
+function style(n) {
+  const L = look();
+  n.label.color = L.text; n.label.strokeColor = L.bg;
+  n.label.material.opacity = lit(n) ? 1 : term ? .14 : .22;
+  n.glow.visible = lit(n); n.glow.material.color.set(color(n)); n.glow.material.opacity = L.glow * (n.id === term || cat ? 1.5 : 1);
+}
+function legend() {
+  $("legend").innerHTML = cats.map((c, i) => `<button type="button" data-c="${i}" aria-pressed="${c === cat}">${esc(c)} <span class="n">${nodes.filter(n => n.category === c).length}</span></button>`).join("");
+}
+const markLegend = () => $("legend").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", cats[+x.dataset.c] === cat));
+function pickCat(c) { cat = cat === c ? null : c; markLegend(); repaint(); }
+// The view that is open: its colours, and its position for the selected term or for all terms.
+const repaint = () => { if (view === "3d") { if (G) paint(); } else paintFlat(); };
+function aim(ms) {
+  if (view !== "3d") return aimFlat(ms);
+  if (!ready) return;
+  if (term) flyTo(byId.get(term), ms); else fitAll(ms);
+}
+$("legend").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const c = cats[+b.dataset.c];
+  pickCat(c);
+};
+
+// ---- Select a term: a ball, a chip, a link in the text and a search result all come here.
+const still = matchMedia("(prefers-reduced-motion: reduce)"), narrowGraph = matchMedia("(max-width: 860px)");
+const TITLE = document.title;
+const moveMs = () => still.matches ? 0 : 1100;
+function setUrl(id) {
+  const u = new URL(location.href);
+  if (view === "3d") u.searchParams.delete("view"); else u.searchParams.set("view", view);
+  if (id) u.searchParams.set("term", id); else u.searchParams.delete("term");
+  if (u.href !== location.href) history.pushState(null, "", u);
+}
+function selectTerm(id, { url = true, focus = true } = {}) {
+  const n = byId.get(id); if (!n) return;
+  term = id; cat = null; markLegend(); $("msg").textContent = "";
+  $("rCat").textContent = n.category; $("rTitle").textContent = n.title;
+  $("rAka").textContent = n.aliases.length ? "Also called: " + n.aliases.join(", ") : "";
+  $("rText").innerHTML = Dictionary.render(n.body, names);
+  for (const [box, num, ids] of [["rOut", "rOutN", outs.get(id)], ["rIn", "rInN", ins.get(id)]]) {
+    $(num).textContent = ids.length;
+    $(box).innerHTML = ids.map(x => Dictionary.termLink(x, esc(byId.get(x).title))).join("") || '<span class="none">No terms</span>';
+  }
+  $("rScroll").scrollTop = 0;
+  $("reader").classList.add("open");
+  document.title = `${n.title} · ${TITLE}`;
+  if (url) setUrl(id);
+  if (focus) $("rTitle").focus({ preventScroll: true });
+  repaint(); aim(moveMs());
+}
+function closeTerm({ url = true } = {}) {
+  if (!term) return;
+  term = null; $("reader").classList.remove("open"); document.title = TITLE;
+  if (url) setUrl(null);
+  repaint(); aim(moveMs());
+}
+// The view and the term in the address: at the start, and for the Back and Forward buttons.
+function fromUrl() {
+  const q = new URLSearchParams(location.search), v = q.get("view");
+  setView(["radial", "tree"].includes(v) ? v : "3d", { url: false });
+  const want = q.get("term"), id = want && names.get(Dictionary.slug(want));
+  $("msg").textContent = want && !id ? `There is no term "${want.slice(0, 60)}".` : "";
+  if (id) selectTerm(id, { url: false, focus: false }); else closeTerm({ url: false });
+}
+addEventListener("popstate", fromUrl);
+$("rClose").onclick = () => { closeTerm(); $("q").focus({ preventScroll: true }); hideHits(); };
+$("stage").addEventListener("click", e => {
+  const a = e.target.closest("a[data-term]");
+  if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;  // a new tab or window: the browser opens the link
+  e.preventDefault(); selectTerm(a.dataset.term);
+});
+addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("hits").hidden) hideHits(); else closeTerm(); } });
+
+// ---- The views
+let view = null, no3d = false;
+function setView(v, { url = true } = {}) {
+  if (v === "3d" && no3d) v = "tree";
+  if (v === view) return;
+  view = v;
+  for (const b of $("views").children) { const on = b.dataset.view === v; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; }
+  $("graph").hidden = v !== "3d"; $("legend").hidden = v !== "3d"; $("flat").hidden = v === "3d";
+  if (url) setUrl(term);
+  if (v === "3d") { if (G) G.resumeAnimation(); else start3d(); }
+  else { if (ready) G.pauseAnimation(); drawFlat(); }
+  repaint(); aim(0);
+}
+$("views").onclick = e => { const b = e.target.closest("button"); if (b && nodes.length) setView(b.dataset.view); };
+$("views").onkeydown = e => {
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!step || !nodes.length) return;
+  const all = [...$("views").children].filter(b => !b.disabled), b = all[(all.indexOf(document.activeElement) + step + all.length) % all.length];
+  e.preventDefault(); b.focus(); setView(b.dataset.view);
+};
+let starting = null;
+const start3d = () => starting ||= (async () => {
+  try { draw(await loadLabels()); legend(); markLegend(); }
+  catch (e) {  // no WebGL: the tree has all the terms too
+    console.warn("The 3D graph did not start:", e);
+    G = null; no3d = true; $("graph").innerHTML = ""; $("views").children[0].disabled = true;
+    if (view === "3d") setView("tree", { url: false });
+    $("msg").textContent = "This browser cannot show the 3D graph.";
+  }
+})();
+
+// ---- The tree views: dictionary → categories → terms
+let flat = null, hot = null;  // hot: the term under the mouse
+const polar = (a, d) => [d * Math.sin(a), -d * Math.cos(a)];
+// A category name in lines of about 14 letters.
+const wrap = t => t.split(" ").reduce((l, w) => { if (l.length && (l.at(-1) + " " + w).length <= 14) l[l.length - 1] += " " + w; else l.push(w); return l; }, []);
+function drawFlat() {
+  const radial = view === "radial", box = $("flat");
+  box.className = view; box.innerHTML = ""; hot = null; showTip(null);
+  const root = d3.hierarchy({ name: "AI Dictionary", children: cats.map(c => ({ cat: c, children: nodes.filter(n => n.category === c).map(n => ({ n })) })) });
+  const svg = d3.select(box).append("svg"), g = svg.append("g"), R = 250, X = [100, 340, 440], ROW = 23;
+  if (radial) d3.tree().size([2 * Math.PI, R]).separation((a, b) => (a.parent === b.parent ? 1 : 1.8) / a.depth)(root);
+  else {
+    d3.tree().nodeSize([ROW, 1]).separation((a, b) => a.parent === b.parent ? 1 : 1.7)(root);
+    root.each(d => { d.y = X[d.depth]; });
+  }
+  const place = d => radial ? polar(d.x, d.y) : [d.y, d.x];
+  g.append("g").selectAll("path").data(root.links()).join("path").attr("class", "branch")
+    .attr("d", radial ? d => d.source.depth ? d3.linkRadial().angle(d => d.x).radius(d => d.y)(d) : `M0,0L${place(d.target)}` : d3.linkHorizontal().x(d => d.y).y(d => d.x));
+  const refs = g.append("g").attr("class", "refs");
+  const spot = (sel, size) => sel.attr("transform", d => `translate(${place(d)})`).append("circle").attr("r", size);
+  const top = g.append("g").attr("class", "root").datum(root);
+  spot(top, 4); top.append("text").attr("dy", radial ? "-.9em" : ".32em").attr("x", radial ? 0 : -9).attr("text-anchor", radial ? "middle" : "end").text(d => d.data.name);
+  const c = g.append("g").selectAll("g").data(root.children).join("g").attr("class", "cat").attr("role", "button").attr("tabindex", 0);
+  spot(c, 4);
+  c.append("text").attr("text-anchor", radial ? "middle" : "end").selectAll("tspan").data(d => radial ? wrap(d.data.cat) : [d.data.cat]).join("tspan")
+    .attr("x", radial ? 0 : -9).attr("dy", (_, i) => !radial ? ".32em" : i ? "1.15em" : "1.4em").text(t => t);
+  c.on("click", (_, d) => { if (term) closeTerm(); pickCat(d.data.cat); })
+    .on("keydown", (e, d) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (term) closeTerm(); pickCat(d.data.cat); } });
+  const a = g.append("g").selectAll("a").data(root.leaves()).join("a").attr("href", d => "?term=" + encodeURIComponent(d.data.n.id) + "&view=" + view).attr("data-term", d => d.data.n.id);
+  spot(a, 3);
+  const t = a.append("g").append("text").attr("dy", ".32em").attr("x", 8).text(d => d.data.n.title);
+  if (radial) {
+    t.attr("x", d => d.x < Math.PI ? 8 : -8).attr("text-anchor", d => d.x < Math.PI ? "start" : "end");
+    a.select("g").attr("transform", d => `rotate(${d.x * 180 / Math.PI - 90 + (d.x < Math.PI ? 0 : 180)})`);  // apart from the text: the mouse-over effect uses the transform of the text
+  }
+  const at = new Map(); let long = 0;  // the longest label
+  a.each(function (d) { const [x, y] = place(d); long = Math.max(long, this.querySelector("text").getComputedTextLength()); at.set(d.data.n.id, radial ? { x, y } : { x: x + 14 + this.querySelector("text").getComputedTextLength(), y }); });
+  flat = { svg, refs, cats: c, terms: a, branches: g.selectAll(".branch"), at, r: R + long + 20, first: d3.min(root.leaves(), d => d.x) };
+  const heat = id => { if (hot === id) return; hot = id; paintFlat(); };
+  a.on("pointerenter", (e, d) => { if (e.pointerType !== "touch") { heat(d.data.n.id); showTip(d.data.n, e); } })
+    .on("pointermove", (e, d) => { if (hot) showTip(d.data.n, e); })
+    .on("pointerleave", () => { heat(null); showTip(null); })
+    .on("focus", function (_, d) { if (this.matches(":focus-visible")) { heat(d.data.n.id); if (view === "tree") panTo(at.get(d.data.n.id), 300); } })
+    .on("blur", () => heat(null));
+  c.on("pointerenter", function () { this.classList.add("hot"); }).on("pointerleave", function () { this.classList.remove("hot"); });
+  // Drag moves the tree. The wheel sets a goal, and each frame goes a part of the way to it: a smooth zoom.
+  const zoom = flat.zoom = d3.zoom().scaleExtent([.2, 5]).on("start", e => { if (e.sourceEvent) { flat.goal = null; showTip(null); } }).on("zoom", e => g.attr("transform", e.transform));
+  svg.call(zoom).on("dblclick.zoom", null).on("wheel.zoom", null)
+    .on("click", e => { if (!e.target.closest("a, .cat")) closeTerm(); })  // after a drag, d3.zoom stops the click
+    .on("dblclick", e => { if (!e.target.closest("a, .cat")) aimFlat(still.matches ? 0 : 600, true); })
+    .on("wheel", e => {
+      e.preventDefault(); svg.interrupt(); showTip(null);
+      const from = flat.goal || d3.zoomTransform(svg.node()), [x, y] = d3.pointer(e, svg.node());
+      const k = Math.min(5, Math.max(.2, from.k * 2 ** (-e.deltaY * (e.deltaMode === 1 ? .05 : e.ctrlKey ? .01 : .002)))), p = from.invert([x, y]);
+      const idle = !flat.goal; flat.goal = d3.zoomIdentity.translate(x - p[0] * k, y - p[1] * k).scale(k);
+      if (idle) requestAnimationFrame(glide);
+    }, { passive: false });
+  const mine = flat;
+  function glide() {
+    const to = mine.goal; if (!to || flat !== mine) return;
+    const now = d3.zoomTransform(svg.node()), near = still.matches || Math.abs(to.k / now.k - 1) < .002 && Math.hypot(to.x - now.x, to.y - now.y) < .5, f = near ? 1 : .2;
+    svg.call(zoom.transform, d3.zoomIdentity.translate(now.x + (to.x - now.x) * f, now.y + (to.y - now.y) * f).scale(now.k + (to.k - now.k) * f));
+    if (near) mine.goal = null; else requestAnimationFrame(glide);
+  }
+}
+// The short definition next to the mouse, as in the 3D graph.
+function showTip(n, e) {
+  const tip = $("flatTip"); tip.classList.toggle("show", !!n); if (!n) return;
+  tip.innerHTML = `<b>${esc(n.title)}</b>${esc(n.summary)}`;
+  const b = $("stage").getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.transform = `translate(${Math.max(8, Math.min(x + 16, b.width - w - 8))}px, ${y + 22 + h > b.height ? y - h - 14 : y + 22}px)`;
+}
+// What is highlighted, and blue curves from the selected term to its connected terms.
+function paintFlat() {
+  if (!flat) return;
+  // Without a selected term, the term under the mouse shows its connections.
+  const { refs, cats: c, terms, branches, at } = flat, id = d => d.data.n.id, t = term || (cat ? null : hot);
+  const others = t ? [...new Set([...outs.get(t), ...ins.get(t)])] : [], some = t || cat;
+  const shown = d => t ? id(d) === t || others.includes(id(d)) : !cat || d.data.n.category === cat;
+  const open = d => !some || (t ? byId.get(t).category : cat) === d.data.cat;
+  terms.classed("on", d => term ? id(d) === term : !!cat && d.data.n.category === cat).classed("hot", d => id(d) === hot)
+    .classed("dim", d => !shown(d) && id(d) !== hot).attr("aria-current", d => id(d) === term ? "true" : null);
+  c.classed("on", d => !term && d.data.cat === cat).classed("dim", d => !open(d)).attr("aria-pressed", d => d.data.cat === cat);
+  branches.classed("dim", d => some && !(d.target.data.n ? (t ? id(d.target) === t : d.target.data.n.category === cat) : open(d.target)));
+  const p = t && at.get(t);
+  refs.selectAll("path").data(others, x => t + ">" + x).join("path").attr("class", "ref").attr("pathLength", 1).attr("d", x => {
+    const q = at.get(x);
+    if (view === "radial") return `M${p.x},${p.y}C${p.x * .45},${p.y * .45} ${q.x * .45},${q.y * .45} ${q.x},${q.y}`;
+    const out = Math.max(p.x, q.x) + 24 + Math.min(90, Math.abs(p.y - q.y) * .12);
+    return `M${p.x},${p.y}C${out},${p.y} ${out},${q.y} ${q.x},${q.y}`;
+  });
+}
+// The part of the view that the Reader leaves free.
+function freeBox() {
+  const box = $("flat"), low = narrowGraph.matches;
+  return [box.clientWidth - (term && !low ? $("reader").offsetWidth : 0), box.clientHeight - (term && low ? $("reader").offsetHeight : 0)];
+}
+function moveTo(to, ms) {
+  flat.goal = null; flat.svg.interrupt();
+  (ms ? flat.svg.transition().duration(ms) : flat.svg).call(flat.zoom.transform, to);
+}
+function panTo(p, ms, k = d3.zoomTransform(flat.svg.node()).k) {
+  const [w, h] = freeBox(); moveTo(d3.zoomIdentity.translate(w / 2 - (p.x - 60) * k, h / 2 - p.y * k).scale(k), ms);
+}
+// Radial tree: all of it. Tree: the selected term with as many of its connected terms as are readable, or the start of the tree.
+function aimFlat(ms, start = false) {
+  if (!flat) return;
+  const [w, h] = freeBox();
+  if (view === "radial") return moveTo(d3.zoomIdentity.translate(w / 2, h / 2).scale(Math.min(w, h) / (2 * flat.r)), ms);
+  if (term) {
+    const p = flat.at.get(term), far = d3.max([...outs.get(term), ...ins.get(term)], x => Math.abs(flat.at.get(x).y - p.y)) || 0;
+    return panTo(p, ms, Math.min(1.2, Math.max(.8, h / 2 / (far + 30))));
+  }
+  if (!ms || start) moveTo(d3.zoomIdentity.translate(narrowGraph.matches ? w / 2 - 440 : Math.max(0, w / 2 - 400), 76 - flat.first), ms);
+}
+new ResizeObserver(() => { if (flat && view !== "3d") aimFlat(0); }).observe($("stage"));
+
+// ---- Find a term
+let hits = [], at = 0;
+const hideHits = () => { $("hits").hidden = true; $("q").setAttribute("aria-expanded", "false"); $("q").removeAttribute("aria-activedescendant"); };
+function showHits() {
+  $("hits").innerHTML = hits.map((n, i) => `<li role="option" id="hit${i}" data-i="${i}" aria-selected="${i === at}">${esc(n.title)}</li>`).join("") || '<li class="none">No term found</li>';
+  $("hits").hidden = false; $("q").setAttribute("aria-expanded", "true");
+  if (hits.length) { $("q").setAttribute("aria-activedescendant", "hit" + at); $("hit" + at).scrollIntoView({ block: "nearest" }); }
+}
+const search = () => { hits = Dictionary.find(nodes, $("q").value); at = 0; showHits(); };
+function pick(i) { const n = hits[i]; if (!n) return; $("q").value = ""; hideHits(); selectTerm(n.id); }
+$("q").oninput = $("q").onclick = search;
+$("q").onblur = hideHits;
+$("q").onkeydown = e => {
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    if ($("hits").hidden) return search();
+    if (hits.length) at = (at + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % hits.length;
+    showHits();
+  } else if (e.key === "Enter" && !$("hits").hidden) { e.preventDefault(); pick(at); }
+};
+$("hits").onmousedown = e => { e.preventDefault(); const li = e.target.closest("li[data-i]"); if (li) pick(+li.dataset.i); };  // before the blur of the box
+
+// ---- Start
+try {
+  const data = await loadGraph();
+  ({ nodes, links } = data);
+  cats = [...new Set(nodes.map(n => n.category))];
+  byId = new Map(nodes.map(n => [n.id, n])); names = Dictionary.nameIndex(nodes);
+  outs = new Map(nodes.map(n => [n.id, []])); ins = new Map(nodes.map(n => [n.id, []]));
+  for (const l of links) { outs.get(l.source).push(l.target); ins.get(l.target).push(l.source); }
+  $("find").hidden = false;
+  fromUrl();
+  $("note").textContent = "";
+} catch (e) { $("note").textContent = e.message; }
+</script>
+</body>
+</html>

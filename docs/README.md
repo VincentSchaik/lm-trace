@@ -12,4 +12,4 @@
 
 ## Pages
 
-[Tokenizer](pages/tokenizer.md) · [RAG](pages/rag.md) · [Memory](pages/memory.md) · [Tools](pages/tools.md) · [MCP](pages/mcp.md) · [Skills](pages/skills.md) · [Planning and Reflexion](pages/planning.md) · [Evaluation](pages/evaluation.md) · [Guardrails](pages/guardrails.md) · [Multi-agent and A2A](pages/multi-agent.md)
+[Tokenizer](pages/tokenizer.md) · [RAG](pages/rag.md) · [Memory](pages/memory.md) · [Tools](pages/tools.md) · [MCP](pages/mcp.md) · [Skills](pages/skills.md) · [Planning and Reflexion](pages/planning.md) · [Evaluation](pages/evaluation.md) · [Guardrails](pages/guardrails.md) · [Multi-agent and A2A](pages/multi-agent.md) · [AI Dictionary](pages/dictionary.md)

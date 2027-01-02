@@ -16,4 +16,5 @@ Thank you to the authors of these works. They are the basis of the ideas and exa
 - Amazon Web Services. [Amazon Bedrock Guardrails](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html). The policies, the actions and the create steps of the Guardrails page. The definitions of the topics and the threshold rule are LM Trace's own.
 - [Presidio](https://github.com/data-privacy-stack/presidio). PII detection on the Guardrails page.
 - OpenJev. [OpenJev Flash 9B](https://huggingface.co/openjev/OpenJev-Flash-9B). The decision model of the Guardrails page, its prompt format and its calibration.
+- [D3](https://d3js.org), [3d-force-graph](https://github.com/vasturiano/3d-force-graph), [three-spritetext](https://github.com/vasturiano/three-spritetext) and [three.js](https://threejs.org). The three views of the AI Dictionary. The tree views follow the D3 examples [Radial tidy tree](https://observablehq.com/@d3/radial-tree/2) and [Tidy tree](https://observablehq.com/@d3/tree/2).
 - LM Studio. [Tool Use](https://lmstudio.ai/docs/developer/openai-compat/tools). The OpenAI-compatible tool use API that the Tools page is built on.

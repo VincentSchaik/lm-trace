@@ -6,7 +6,7 @@ LM Trace is a web application that runs on your computer. It has a Python server
 flowchart LR
     P["Browser pages<br/>agent loops in JavaScript"]
     subgraph one ["One Python process"]
-        H["LM Trace server :8765<br/>server.py, mcp_lab.py,<br/>skills_lab.py, pii_lab.py"]
+        H["LM Trace server :8765<br/>server.py, mcp_lab.py,<br/>skills_lab.py, pii_lab.py,<br/>graphrag_lab.py"]
         A["Finance agent :8766<br/>a2a_lab.py"]
     end
     D[("Local files<br/>and Chroma")]
@@ -35,6 +35,7 @@ flowchart LR
 | MCP | `mcp_lab.py` | Edits the `mcp.json` of LM Studio, connects to an MCP server to show what it offers, and gives the tools of the Tools page to LM Studio at `/mcp`. |
 | Skills | `skills_lab.py`, `skill-starters/` | Reads, checks and saves Agent Skills, imports them from GitHub, and runs their scripts (`.py`, `.sh`, `.js`) with a limit of 60 seconds. By default, the page asks you before each run. |
 | PII detection | `pii_lab.py` | Finds personal data with Presidio, for the Guardrails page. |
+| AI Dictionary | `dictionary.js`, `graphrag_lab.py`, `dictionary-corpus/`, `vendor/` | Makes a graph from Markdown entries and shows it in 3D and as trees. It uses no model. `vendor/` has the graph libraries, so the page works offline. |
 | Finance agent | `a2a_lab.py` | A remote agent for the Multi-agent page. It starts with `server.py`, in the same process, but has its own port and its own token. |
 
 ## Where the agent loop runs

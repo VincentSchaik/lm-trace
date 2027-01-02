@@ -58,6 +58,7 @@ Tell your coding agent (for example Claude Code or Codex): "Set up and start htt
 | [**Multi-agent**](docs/pages/multi-agent.md) | How agents share work, also with a [remote agent (A2A)](docs/pages/multi-agent.md#remote-agent-a2a) |
 | [**Evaluation**](docs/pages/evaluation.md) | How often an agent is correct, and if it is correct every time |
 | [**Guardrails**](docs/pages/guardrails.md) | Which rule blocks a message or an answer, and why |
+| [**Dictionary**](docs/pages/dictionary.md) | What AI terms mean in plain English, and how they connect |
 
 | Multi-agent | Evaluation | Guardrails |
 |---|---|---|
