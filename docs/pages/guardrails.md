@@ -60,5 +60,4 @@ A guardrail also makes mistakes, as the false positive in the screenshot shows. 
 ## Files and tests
 
 - Page: `guardrails.html`, with the logic in `guardrail.js`. PII detection: `pii_lab.py`.
-- Your data, ignored by Git: `guardrails.json` (your guardrails), `guard-chats/` (archived chats) and `guard-prompts.json` (saved examples).
 - Tests (thresholds, word filters, PII actions, grounding): `node --test tests/guardrail.test.js`. PII detection: `uv run python -m unittest tests.test_pii_lab`.

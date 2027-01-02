@@ -69,3 +69,6 @@ To change the defaults, set these environment variables before you start the ser
 | `A2A_PORT` | `8766` | Port of the remote Finance agent (Multi-agent page) |
 | `A2A_MODEL` | `qwen/qwen3-4b` | Model of the Finance agent, until you select one in Settings › A2A server |
 
+## Where your data is stored
+
+Your own data (archived chats, saved examples, skills, memory, suites and settings) is stored in files and folders next to the server. Git ignores them, so they stay on your computer. The list is in `.gitignore`.

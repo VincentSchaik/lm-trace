@@ -56,5 +56,4 @@ Example results (Evaluator and Self-Reflection: Gemma 4 12B): [Example results](
 ## Files and tests
 
 - Page: `planning.html`, with the logic in `planner.js` and `reflexion.js`.
-- Your data, ignored by Git: `plan-chats/` (archived chats), `plan-prompts.json` (saved examples) and `reflexion-memory/lessons.md` (the lessons).
 - Tests: the planners (ReAct parsing, plan checks, the last-step rule) with `node --test tests/planner.test.js`; the math and date tools with `python3 -m unittest tests.test_math_tools`; Reflexion (prompts, verdict, criteria, the lessons file) with `node --test tests/reflexion.test.js`.

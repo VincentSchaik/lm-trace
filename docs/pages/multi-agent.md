@@ -72,5 +72,4 @@ Without `returnImmediately`, `SendMessage` waits until the task is done.
 ## Files and tests
 
 - Page: `multiagent.html`. The remote agent: `a2a_lab.py`.
-- Your data, ignored by Git: `agent-prompts.json` (saved examples), `a2a-token.json` (only the hash of the token) and `a2a-agent.json`.
 - Tests: the subagent runs (a subagent tool call runs a whole agent loop, and its run nests under the call) with `node --test tests/evaluate.test.js`; the A2A agent with `python3 -m unittest tests.test_a2a_lab`.

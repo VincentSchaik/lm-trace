@@ -27,5 +27,4 @@ The page has two tabs:
 ## Files and tests
 
 - Page: `tools.html`. The built-in math and date tools are Python code in `server.py`.
-- Your data, ignored by Git: `tools.json` (your tools), `chats/` (archived chats) and `tool-prompts.json`.
 - Tests (math and date tools): `python3 -m unittest tests.test_math_tools`.
