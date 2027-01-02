@@ -6,20 +6,51 @@ LM Studio has no skills of its own, so LM Trace is the harness, as on the Tools 
 
 1. **Discovery** · Metadata (~100 tokens, always loaded): the harness puts the name and description of each skill that is on into the system prompt, as an `<available_skills>` block in the format of `skills-ref to-prompt`.
 2. **Activation** · Instructions (fewer than 5,000 tokens recommended, loaded when the skill is activated): the model calls `load_skill`, and gets the body of `SKILL.md` and the list of its files. You can also activate a skill yourself: type `/` at the start of the message and pick a skill that is on (↑ ↓, then Enter or Tab), then type your task, for example `/meeting-notes Team standup. …`. The harness puts the instructions before your message in a `<skill_content>` block, so the model does not call `load_skill` ("User-explicit activation" in the [client guide](https://agentskills.io/integrate-skills)). A skill that is already in the chat is not added again, by `/` or by `load_skill`.
-3. **Execution** · Resources (as needed): files in `scripts/`, `references/`, `assets/` or any other folder. The model calls `read_skill_file` to read one, or `run_skill_script` to run a script. A script runs on your computer, so the page asks you before each run: **Allow** or **Deny**.
+3. **Execution** · Resources (as needed): files in `scripts/`, `references/`, `assets/` or any other folder. The model calls `read_skill_file` to read one, or `run_skill_script` to run a script. A script runs on your computer, so by default the page asks you before each run: **Allow** or **Deny**. The **Permissions** menu (the shield in the message box) can also deny or allow all scripts.
 
 The page has two tabs:
 
-- **Skills:** each skill with its source and an **On** switch. The **⋯** menu has **Open**, **Details** and **Uninstall**. **Details** also has **Download**: the skill folder as a `.zip` file. **Try now** in **Details** puts the example message of the skill in the message box (also under the example in **Open**). Edit the example in **Open**, in its own card under the skill: LM Trace keeps it; it is not part of the skill. A starter skill has a built-in example; **Reset** brings it back. **Open** shows the file tree of the skill, its metadata, the tokens of each layer, and the result of the validation. In **Open**, **Add files** adds resources: drag and drop files or folders (or **Browse files**), at most 1 MB each, with the progress of each file. **Auto** puts each file in the folder that the specification recommends: code in `scripts/`, documentation in `references/`, and static resources in `assets/`: templates (document and configuration templates, any file with "template" in its name), images (diagrams, examples) and data files (lookup tables, schemas). You can change each path. You can also write a file. The icons at the top of **Open** edit, download or delete the file on screen (`SKILL.md` can only be edited); you can also drop files on the **Open** view.
-- **Validation:** the page runs the checks of [`skills-ref validate`](https://github.com/agentskills/agentskills/tree/main/skills-ref), the reference library of the specification, with the same messages: the allowed frontmatter fields, the name rules, and the length of the description and compatibility. A skill that is not valid cannot be turned on. **Validate**, in **Create skill** and **Edit**, runs the same checks on the text before you save it. Best-practice hints show apart. **Create skill** writes a new `SKILL.md`, with the name and description checked against the standard. **Import from GitHub** downloads a skill folder, for example from [anthropics/skills](https://github.com/anthropics/skills); an imported skill starts off.
 - **Chat:** the same rows as on the Tools page. A **Skill** row shows each layer as it joins the context, with its tokens.
-
-The starter skills show the three layers and the best practices of the standard: **meeting-notes** (format files in `references/` and a script in `scripts/`), **skill-creator-lite** (makes a new skill with you: it asks, writes the `SKILL.md`, checks it with `scripts/validate_skill.py`, and gives it back; a light version of [skill-creator](https://github.com/anthropics/skills/tree/main/skills/skill-creator), one step after the other, without subagents), **release-notes**, which follows the best practices of agentskills.io, and **release-notes-verbose**, which breaks them: a vague description, text that the model already knows, a menu of formats, and rules hidden in a reference file. **release-notes-verbose** starts off. Use the **Good vs. bad skill** example: turn **release-notes** off and **release-notes-verbose** on, send the same message, and compare the tokens and the answers.
+- **Skills:** each skill, with its source and an **On** switch.
 
 ![Skills: the model loads the skill Daily Standup Test, then writes the standup update from the notes](../skills.png)
 
+## Manage your skills
 
-When an answer has a `SKILL.md` in it, **Create skill** under the answer opens the editor with that text (**Update skill** when you have a skill with that name); you check it and save; the test message of the model becomes the example message of the new skill. In **Open**, **Edit** on **Example message** has a sparkle in the corner of the box: it lets the loaded model write an example from the `SKILL.md`. Use the **Create a skill** example with Max tokens at 4,096. A new starter joins your `skills/` folder once; a starter you uninstall does not come back (**Reset** brings all of them back).
+On the **Skills** tab, the **⋯** menu of a skill has three commands:
+
+- **Open** shows the files of the skill, its metadata, the tokens of each layer and the result of the validation. The icons at the top edit, download or delete the file on screen. (You cannot delete `SKILL.md`.)
+- **Details** has **Try now**, which puts the example message of the skill in the message box, and **Download**, which saves the skill folder as a `.zip` file.
+- **Uninstall** removes the skill. A starter skill that you uninstall does not come back until you click **Reset skills**.
+
+**Add files.** In **Open**, click **Add files**, then drag files or folders into it (at most 1 MB for each file). **Auto** puts each file in the folder that the specification recommends. You can change each path.
+
+| Folder | Files |
+|---|---|
+| `scripts/` | Code |
+| `references/` | Documentation |
+| `assets/` | Templates, images and data files |
+
+**Example message.** Each skill can have an example message, to test it. Edit it in **Open**. The sparkle in the box lets the loaded model write one from the `SKILL.md`. LM Trace keeps the example; it is not part of the skill.
+
+## Add a skill
+
+- **Create skill** opens an editor for a new `SKILL.md`.
+- **Import from GitHub** downloads a skill folder, for example from [anthropics/skills](https://github.com/anthropics/skills). An imported skill starts off, so you can read it first.
+- **Let the model write one.** Use the **Create a skill** example, with Max tokens at 4,096. When an answer has a `SKILL.md` in it, **Create skill** under the answer opens the editor with that text. If you already have a skill with that name, the button is **Update skill**.
+
+**Validation.** The page runs the checks of [`skills-ref validate`](https://github.com/agentskills/agentskills/tree/main/skills-ref), the reference library of the specification: the allowed fields, the name rules, and the length of the description. You cannot turn on a skill that is not valid. **Validate** in the editor runs the same checks before you save. Best-practice hints are shown separately.
+
+## Starter skills
+
+| Skill | What it shows |
+|---|---|
+| **meeting-notes** | The three layers: format files in `references/` and a script in `scripts/` |
+| **skill-creator-lite** | A skill that makes skills: it asks you questions, writes the `SKILL.md` and checks it with a script. It is a light version of [skill-creator](https://github.com/anthropics/skills/tree/main/skills/skill-creator) |
+| **release-notes** | A good skill: it follows the best practices of agentskills.io |
+| **release-notes-verbose** (starts off) | A bad skill: a vague description, text that the model already knows, too many format choices, and rules hidden in a reference file |
+
+To compare the good and the bad skill, use the **Good vs. bad skill** example. Send the message with **release-notes** on. Then turn it off, turn **release-notes-verbose** on, and send the same message again. Compare the tokens and the answers.
 
 ## Files and tests
 

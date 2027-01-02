@@ -2,7 +2,7 @@
 
 ## The message box
 
-All pages use the same message box. Type your text, select a model, and click the round **Send** button (↑). While the model runs, the same button is **Stop** (■).
+All pages with a prompt or a chat use the same message box. (The Evaluation page has no message box: its tasks come from a suite.) Type your text, select a model, and click the round **Send** button (↑). You can also press Enter on the chat pages, and ⌘ or Ctrl + Enter on the Trace and Tokenizer pages. While the model runs, the same button is **Stop** (■).
 
 Click the model name in the box to open the model menu:
 
@@ -17,7 +17,7 @@ Hold the pointer on the model name to see the model card: the data of LM Studio 
 
 1. Select an example, or type a prompt.
 2. Optional: open **System prompt**, **In-context examples** or **Structured output**.
-3. Select a model in the message box, and click **Send** (or press ⌘ + Enter).
+3. Select a model in the message box, and click **Send** (or press ⌘ or Ctrl + Enter).
 4. In **Step** mode, press → or Space to add one token at a time. In **Auto** mode, the tokens appear as the model generates them.
 5. Click a token to see its candidates.
 
@@ -33,6 +33,7 @@ You can change these settings for each run:
   | Gemma 4, Qwen3 | On or off |
   | DeepSeek-R1, GLM-4.6V | Always on |
   | Gemma 3 | Not a reasoning model |
+
 - **Step** mode or **Auto** mode.
 
 The **Example** list has three groups:

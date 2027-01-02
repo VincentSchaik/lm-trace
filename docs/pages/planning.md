@@ -26,7 +26,7 @@ Gemma 4 12B does not complete the ReAct prompt format: it writes the THOUGHT, th
 
 ![Planning: Plan first with Gemma 4 12B. The plan has 4 steps, and the answer comes in 10 model calls](../planning.png)
 
-### Reflexion
+## Reflexion
 
 Open the **Reflexion** tab on the Planning page. Reflexion is an option of the harness: it runs the agent of the Chat tab again, with feedback, until the answer is correct. Three model roles work together:
 

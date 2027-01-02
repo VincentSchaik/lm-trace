@@ -1,56 +1,78 @@
 # Architecture
 
-LM Trace is a small local web application. It has a Python server, static pages, and a few optional helper modules. It has no frontend build step and no required dependency.
+LM Trace is a web application that runs on your computer. It has a Python server and static pages. The server needs only the Python standard library, and the pages need no build step.
 
 ```mermaid
 flowchart LR
-    subgraph Browser
-        P[Pages: index, embeddings, rag, memory, tools, mcp,<br/>skills, planning, evaluation,<br/>guardrails, multiagent, settings]
+    P["Browser pages<br/>agent loops in JavaScript"]
+    subgraph one ["One Python process"]
+        H["LM Trace server :8765<br/>server.py, mcp_lab.py,<br/>skills_lab.py, pii_lab.py"]
+        A["Finance agent :8766<br/>a2a_lab.py"]
     end
-    subgraph "LM Trace server (server.py, 127.0.0.1:8765)"
-        H[Static pages and /v1 proxy]
-        M[MCP endpoint /mcp<br/>mcp_lab.py]
-        K[Skills<br/>skills_lab.py]
-        G[PII detection<br/>pii_lab.py]
-    end
-    A[Finance agent, A2A 1.0<br/>a2a_lab.py, 127.0.0.1:8766]
-    L[LM Studio<br/>:1234]
-    D[(Local files and Chroma)]
+    D[("Local files<br/>and Chroma")]
+    L["LM Studio :1234<br/>runs the models"]
+    W["Web APIs"]
+    M["Other MCP servers"]
 
-    P --> H
-    P -->|A2A over HTTP| A
-    H -->|OpenAI-compatible API| L
-    H -->|lms log stream, SDK| L
-    L -->|MCP tool calls| M
-    A --> L
+    P -->|HTTP| H
+    P -->|A2A 1.0| A
     H --> D
-    K --> D
+    H -->|API proxy, lms CLI, SDK| L
+    L -->|MCP tool calls at /mcp| H
+    H -->|tool calls, imports| W
+    A --> L
+    A -->|tool calls| W
+    L -->|MCP tool calls| M
 ```
 
 ## Components
 
-| Component | Files | Role |
+| Component | Files | What it does |
 |---|---|---|
-| Pages | `*.html`, `composer.js`, `theme.css` | One page for each topic. The pages hold the agent harness logic (the loops of the Planning, Reflexion and Evaluation pages are JavaScript in `planner.js`, `reflexion.js` and `evaluate.js`). |
-| Server | `server.py` | Serves the pages, proxies `/v1/*` to LM Studio (so the pages need no CORS setup), tails `lms log stream` to capture the exact prompt with the chat template, and stores your saved data as JSON files. |
-| MCP | `mcp_lab.py` | Manages the servers in the `mcp.json` of LM Studio and exposes the tools of the Tools page as an MCP server at `/mcp`. |
-| Skills | `skills_lab.py`, `skill-starters/` | Reads, validates and stores Agent Skills, and runs skill scripts (`.py`, `.sh`, `.js`, 60 s timeout). The Skills page asks you before each run. |
-| Guardrails | `guardrail.js`, `pii_lab.py` | Input and output checks. Presidio finds PII on the server. A decision model answers the yes/no questions. |
-| Remote agent | `a2a_lab.py` | A separate server on its own port. It acts as a remote agent that the Multi-agent page calls with A2A. |
-| Local data | See `.gitignore` | Chats, saved examples, memory files and settings are files in the project folder, ignored by Git. Chroma stores vectors for the Memory page. |
+| Pages | `*.html`, `composer.js`, `theme.css` | One page for each topic. `composer.js` is the shared message box and model menu. |
+| Agent logic | `planner.js`, `reflexion.js`, `evaluate.js`, `guardrail.js` | The logic of the Planning, Evaluation, Multi-agent and Guardrails pages. It runs in the browser. |
+| Server | `server.py` | Serves the pages and sends their requests to LM Studio. Runs the tools. Reads the exact prompt from `lms log stream`. Saves your data as files. |
+| MCP | `mcp_lab.py` | Edits the `mcp.json` of LM Studio, connects to an MCP server to show what it offers, and gives the tools of the Tools page to LM Studio at `/mcp`. |
+| Skills | `skills_lab.py`, `skill-starters/` | Reads, checks and saves Agent Skills, imports them from GitHub, and runs their scripts (`.py`, `.sh`, `.js`) with a limit of 60 seconds. By default, the page asks you before each run. |
+| PII detection | `pii_lab.py` | Finds personal data with Presidio, for the Guardrails page. |
+| Finance agent | `a2a_lab.py` | A remote agent for the Multi-agent page. It starts with `server.py`, in the same process, but has its own port and its own token. |
+
+## Where the agent loop runs
+
+An agent loop calls the model, runs the tool that the model asks for, sends the result back, and calls the model again. The program that runs this loop is the harness.
+
+| Page | The loop runs in |
+|---|---|
+| RAG, Tools, Skills, Planning, Evaluation, Multi-agent | The page, in JavaScript. The server runs most tools. The page runs its own tools, for example the document search on the RAG page and the simulated apps on the Evaluation page. |
+| MCP | LM Studio. The page sends one request and shows each step that LM Studio reports. |
+| The Finance agent | `a2a_lab.py`, in Python. |
+
+The other pages have no agent loop.
+
+## Steps of one trace
+
+This is what happens when you click **Send** on the Trace page:
+
+1. The page sends a chat request to `/v1/chat/completions` on the LM Trace server. The request asks for the probabilities of the tokens (`logprobs`).
+2. The server sends the request to LM Studio, and streams the reply to the page.
+3. At the same time, the server reads the LM Studio log. The log has the full prompt, with the chat template and the special tokens.
+4. The page gets this prompt from the server and shows it above the tokens of the reply.
+
+## Connections to the web
+
+The models run on your computer, and the server accepts requests only from your computer. These features send requests to the web:
+
+- **Tools** that call a web API, for example weather, crypto prices and the Finance agent. The request contains the arguments that the model wrote.
+- **Remote MCP servers** that you add, and the directory of MCP servers.
+- **Skills** that you import from GitHub.
+- **Model cards** from Hugging Face, when you hold the pointer on a model name.
+- **Icons** from Iconify, when a tool, a skill or an MCP server uses one.
 
 ## Design decisions
 
-1. **The harness, not the model, is the subject.** The model is one component. LM Trace shows what the harness sends (tools, memory, plans, retrieved chunks) and what comes back, so the logic of an agent is visible.
-2. **Standard library first.** The server needs no package. Optional extras add features (`embeddings`, `memory`, `guardrails`) and the page explains what is missing when an extra is not installed.
-3. **No frontend build.** Plain HTML, CSS and JavaScript keep every step readable in the browser and easy to change.
-4. **Local by default.** The server binds to `127.0.0.1`, and only local `Host` and `Origin` values are accepted. The models, the vectors and the data stay on your computer.
-5. **A real remote agent.** The A2A agent runs on its own port with its own token, so the Multi-agent page meets a real cross-server boundary and not a function call.
-6. **Report what LM Studio reports.** The pages show real probabilities, prompts and token IDs. Where LM Studio gives no data, [Limitations](limitations.md) says so instead of inventing it.
-
-## Data flow of one trace
-
-1. The page sends a chat request to `/v1/chat/completions` on the LM Trace server, with `logprobs` on.
-2. The server forwards it to LM Studio and streams the response back.
-3. In parallel, the server records the formatted model input and raw output from the LM Studio log.
-4. The page joins the two: tokens and candidates from the response, and the full prompt from the log.
+1. **The subject is the harness, not the model.** LM Trace shows what the harness sends to the model (tools, memory, plans, chunks of documents) and what comes back.
+2. **No required packages.** Three optional extras add features: `embeddings`, `memory` and `guardrails`. When an extra is not installed, the page tells you what is missing.
+3. **No build step.** The browser runs the same HTML, CSS and JavaScript that you read in the repository.
+4. **Local only.** The server binds to `127.0.0.1` and rejects requests from other websites.
+5. **A real connection to the remote agent.** The page calls the Finance agent over HTTP, with an agent card and a token, as it would call an agent on another computer.
+6. **Only real data.** The pages show the probabilities, prompts and token IDs that LM Studio gives. [Limitations](limitations.md) lists what it does not give.
