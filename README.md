@@ -17,7 +17,7 @@ LM Trace connects to the local OpenAI-compatible server of [LM Studio](https://l
 - **Transparency:** you see each step, not only the final answer.
 - **Reliability:** one correct answer is not enough. Evaluation runs each task several times.
 - **Policy compliance:** Guardrails checks the messages and the answers against your rules.
-- **Privacy:** the models run on your computer. Only the tools, MCP servers and imports that you use connect to the web.
+- **Privacy:** the models run on your computer. Some features [connect to the web](docs/architecture.md#connections-to-the-web), for example a weather tool.
 
 ## Quick start
 

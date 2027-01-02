@@ -5,29 +5,24 @@ LM Trace is a web application that runs on your computer. It has a Python server
 ```mermaid
 flowchart LR
     P["Browser pages<br/>agent loops in JavaScript"]
-    subgraph one ["One Python process, 127.0.0.1"]
-        H["server.py :8765<br/>pages, API proxy, tools, saved data"]
-        X["Helper modules<br/>mcp_lab.py, skills_lab.py, pii_lab.py"]
-        A["a2a_lab.py :8766<br/>Finance agent, A2A 1.0"]
+    subgraph one ["One Python process"]
+        H["LM Trace server :8765<br/>server.py, mcp_lab.py,<br/>skills_lab.py, pii_lab.py"]
+        A["Finance agent :8766<br/>a2a_lab.py"]
     end
-    L["LM Studio :1234<br/>runs the models"]
-    M["MCP servers<br/>in mcp.json"]
     D[("Local files<br/>and Chroma")]
+    L["LM Studio :1234<br/>runs the models"]
     W["Web APIs"]
+    M["Other MCP servers"]
 
     P -->|HTTP| H
-    P -->|A2A| A
-    H --> X
-    H -->|API proxy, lms CLI, SDK| L
-    A -->|chat requests| L
-    L -->|MCP tool calls at /mcp| H
-    L -->|MCP tool calls| M
-    X -->|MCP inspection| M
+    P -->|A2A 1.0| A
     H --> D
-    X --> D
-    H -->|tool calls| W
-    X -->|imports| W
+    H -->|API proxy, lms CLI, SDK| L
+    L -->|MCP tool calls at /mcp| H
+    H -->|tool calls, imports| W
+    A --> L
     A -->|tool calls| W
+    L -->|MCP tool calls| M
 ```
 
 ## Components
