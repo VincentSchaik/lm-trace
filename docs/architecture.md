@@ -5,7 +5,7 @@ LM Trace is a small local web application. It has a Python server, static pages,
 ```mermaid
 flowchart LR
     subgraph Browser
-        P[Pages: index, embeddings, rag, memory, tools, mcp,<br/>skills, planning, evaluation,<br/>guardrails, multiagent, settings]
+        P[Pages: index, embeddings, rag, memory, tools, mcp,<br/>skills, planning, evaluation,<br/>guardrails, multiagent, dictionary, settings]
     end
     subgraph "LM Trace server (server.py, 127.0.0.1:8765)"
         H[Static pages and /v1 proxy]
@@ -37,6 +37,7 @@ flowchart LR
 | Skills | `skills_lab.py`, `skill-starters/` | Reads, validates and stores Agent Skills, and runs skill scripts (`.py`, `.sh`, `.js`, 60 s timeout). The Skills page asks you before each run. |
 | Guardrails | `guardrail.js`, `pii_lab.py` | Input and output checks. Presidio finds PII on the server. A decision model answers the yes/no questions. |
 | Remote agent | `a2a_lab.py` | A separate server on its own port. It acts as a remote agent that the Multi-agent page calls with A2A. |
+| AI Dictionary | `dictionary.html`, `dictionary.js`, `graphrag_lab.py`, `dictionary-corpus/`, `vendor/` | Makes a graph from Markdown entries and shows it in 3D and as trees. It uses no model. |
 | Local data | See `.gitignore` | Chats, saved examples, memory files and settings are files in the project folder, ignored by Git. Chroma stores vectors for the Memory page. |
 
 ## Design decisions
